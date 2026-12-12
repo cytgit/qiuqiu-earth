@@ -91,3 +91,15 @@
 | 地球自转知识点和 12 印章 | Content/build tests | Verified locally |
 | 本地纹理与 PWA 离线 | Build + offline test | Verified locally |
 | 响应式、减少动效和性能 | Playwright visual/performance | Verified locally |
+
+
+## v0.1.3 Solar Activity Acceptance
+
+| Requirement | Verification | Result |
+|---|---|---|
+| 太阳颗粒表面、日冕、日珥和耀斑 | Browser screenshot + visual test | Verified locally |
+| 地球昼夜 Shader 与城市灯光 | Browser screenshot + shader integration | Verified locally |
+| 公转时太阳方向变化 | Movement test + browser observation | Verified locally |
+| 暂停与减少动效 | Playwright | Verified locally |
+| PWA 纹理离线缓存 | Build + offline E2E | Verified locally |
+| 性能与资源预算 | Playwright performance | 1.42MB / 60.7fps |

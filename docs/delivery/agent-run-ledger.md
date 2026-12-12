@@ -90,3 +90,12 @@
 - Verification: Vitest 26 项、Playwright 15 项通过；首屏约 1.15MB；60.7fps。
 - Commit: `c9ba4f8`。
 - Deployment: 用户明确接受暂不线上部署。
+
+
+## v0.1.3 solar activity and day-night
+
+- Trigger: 用户要求太阳具有耀斑而不是黄色球，并要求地球公转时明显模拟白天与黑夜。
+- Changes: 程序化太阳颗粒、日冕、7 组日珥、周期性粒子耀斑；地球昼夜双纹理 Shader、城市灯光、实时太阳方向。
+- Verification: Vitest 26 项、Playwright 15 项通过；首屏约 1.42MB；60.7fps。
+- Commit: `6034971`。
+- Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
