@@ -172,8 +172,8 @@
 
 ### 6.2 字体
 
-- 标题：`LXGW WenKai`，仅打包所需子集
-- 正文：`PingFang SC / Noto Sans SC / sans-serif`
+- 标题与正文统一：`PingFang SC / Noto Sans SC / Microsoft YaHei / sans-serif`
+- 不使用楷体、宋体或手写体；标题通过字号、字重和留白建立层级
 - 数字：正文系统字体，启用 `font-variant-numeric: tabular-nums`
 - 儿童正文最小 `20px/30px`
 - 家长说明 `14px/22px`
@@ -412,7 +412,6 @@ PWA 缓存应用壳、内容 JSON、地球纹理、插画和音频。内容版�
 | Radix UI | MIT |
 | Zod | MIT |
 | vite-plugin-pwa | MIT |
-| LXGW WenKai 字体 | SIL Open Font License 1.1 |
 
 正式引入前仍需锁定具体版本并复核许可证、安全公告和维护状态。
 
@@ -483,3 +482,11 @@ PWA 缓存应用壳、内容 JSON、地球纹理、插画和音频。内容版�
 - 引入 EffectComposer + UnrealBloomPass，只对太阳、日珥与耀斑形成 HDR 高光扩散。
 - 渲染像素比上限调整为 1.5，保持平板性能。
 - 地球昼夜 Shader、城市灯光和公转联动保持不变。
+
+
+## 20. v0.1.6 全页面无衬线字体
+
+- 删除全局标题字体中的 `Kaiti SC`、`STKaiti`、`LXGW WenKai` 和 `Songti SC`。
+- 标题、正文、知识卡、标签、印章册和提示文字统一使用 `PingFang SC / Noto Sans SC / Microsoft YaHei / sans-serif`。
+- 品牌标题字重调整为 `600`，并缩小字距，使无衬线标题保持清晰但不过重。
+- 新增 Playwright 计算样式测试，检查主场景、太阳知识卡和地球主页不再出现楷体或宋体。

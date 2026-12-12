@@ -14,6 +14,25 @@ async function enterEarth(page: Page) {
   await expect(page.getByText('现在探索')).toBeVisible();
 }
 
+async function expectUnifiedSansTypography(page: Page) {
+  const families = await page.evaluate(() => {
+    const values = new Set<string>();
+    for (const element of document.querySelectorAll('body *')) {
+      if (!(element instanceof HTMLElement || element instanceof SVGElement)) continue;
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+      const hasVisibleText = Array.from(element.childNodes).some(
+        (node) => node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim()),
+      );
+      if (hasVisibleText) values.add(style.fontFamily);
+    }
+    return [...values];
+  });
+
+  expect(families).toContain('"PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif');
+  expect(families.every((family) => !/Kaiti|STKaiti|WenKai|Songti/i.test(family))).toBe(true);
+}
+
 for (const viewport of viewports) {
   test(`no horizontal overflow at ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -65,6 +84,24 @@ test('reduced motion pauses the cosmos simulation and guided pulse', async ({ pa
       ),
     )
     .toBeLessThan(0.1);
+});
+
+test('all visible text uses the shared sans-serif font stack', async ({ page }) => {
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
+  await page.waitForTimeout(500);
+  await expectUnifiedSansTypography(page);
+
+  await page.getByRole('button', { name: '探索恒星：太阳' }).click({ force: true });
+  await page.waitForTimeout(350);
+  await expectUnifiedSansTypography(page);
+
+  await page.goto('/');
+  const skipAgain = page.getByRole('button', { name: '跳过引导' });
+  if (await skipAgain.isVisible()) await skipAgain.click();
+  await enterEarth(page);
+  await expectUnifiedSansTypography(page);
 });
 
 test('hotspots meet touch and focus requirements', async ({ page }) => {

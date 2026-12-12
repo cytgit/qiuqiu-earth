@@ -30,8 +30,9 @@
   --button-secondary: 56px;
   --touch-min: 56px;
   --hotspot-hit: 64px;
-  --font-display: "Kaiti SC", "STKaiti", "LXGW WenKai", "Songti SC", serif;
-  --font-body: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
   color: var(--ink);
   font-family: var(--font-body);
   font-synthesis: none;
@@ -136,8 +137,8 @@ button {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(34px, 4vw, 48px);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   line-height: 1.08;
 }
 
