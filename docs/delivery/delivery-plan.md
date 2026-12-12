@@ -64,3 +64,17 @@
 - Session ID: `01a2699e-fa4e-7393-8e6f-40db74854762`
 - Evidence directory: `docs/delivery/`
 - Unverified items: 见验收证据文档
+
+
+## v0.1.1 Interaction Redesign Acceptance
+
+| Requirement | Verification | Result |
+|---|---|---|
+| 标签可直接点击 | Playwright label click | Verified locally |
+| 12 个知识点无选项 | Zod content test | Verified locally |
+| 对象拖到目标完成 | Playwright pointer drag | Verified locally |
+| 天空为全屏星空 | Playwright + screenshot | Verified locally |
+| 月球拖入夜空并得印章 | Playwright + screenshot | Verified locally |
+| 无障碍先点后点替代 | Component test | Verified locally |
+| 响应式、触控、减少动效 | Playwright visual suite | Verified locally |
+| 离线与性能 | Playwright offline/performance suite | Verified locally |

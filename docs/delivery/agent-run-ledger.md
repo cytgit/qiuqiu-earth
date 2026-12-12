@@ -70,3 +70,13 @@
 - [ ] 完成真实儿童可用性观察。
 - [ ] 完成儿童科普专家内容终审。
 - [ ] 完成 VoiceOver / TalkBack 人工测试。
+
+
+## v0.1.1 interaction redesign
+
+- Trigger: 用户反馈热点标签不可点击、动画弱、天空不是星空、三选一不符合不识字儿童预期。
+- Research: 补做 GitHub 代码级参考，见 `github-code-reference.md`。
+- Changes: React 热点覆盖层、12 个 drag-to-target 任务、全屏星空、拖拽磁吸与完成反馈、动画增强。
+- Verification: Vitest 25 项、Playwright 13 项通过；首屏约 759,853 bytes；60.7fps。
+- Commit: `d0585e6`。
+- Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
