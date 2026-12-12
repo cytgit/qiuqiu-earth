@@ -6,9 +6,10 @@
 
 - 可旋转、缩放的 3D 地球，以及 WebGL 不可用时的 2D 地图降级
 - 4 个主题、12 个本地知识点
+- 12 个知识点全部使用“拖动对象到目标”的直接操作，同时支持先点对象再点目标
 - 中文语音、同步字幕和音频失败降级
+- 沉浸式全屏星空，月球、太阳和太阳系漂浮入口
 - 首次 30 秒引导、发现印章、长按家长入口
-- 月球、太阳和太阳系天空模式
 - 离线预缓存、安装到主屏幕、无账号和无追踪
 
 ## 本地运行
@@ -57,4 +58,5 @@ pnpm test:e2e
 - [实施计划](docs/superpowers/plans/2026-12-12-earth-explorer.md)
 - [交付计划](docs/delivery/delivery-plan.md)
 - [验收证据](docs/delivery/acceptance-evidence.md)
+- [GitHub 代码级参考](docs/delivery/github-code-reference.md)
 - [后续优化项](docs/future-optimizations.md)

@@ -1,14 +1,35 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
-async function completeFirstGuide(page: import('@playwright/test').Page) {
+async function dragTo(page: Page, from: Locator, to: Locator) {
+  await to.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(120);
+  const fromBox = await from.boundingBox();
+  const toBox = await to.boundingBox();
+  expect(fromBox).not.toBeNull();
+  expect(toBox).not.toBeNull();
+  if (!fromBox || !toBox) return;
+
+  await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, { steps: 14 });
+  await page.mouse.up();
+}
+
+async function completeFirstGuide(page: Page) {
   await page.getByRole('button', { name: /帮我找非洲象/ }).click();
   await page.locator('button[aria-label="探索非洲象"]').dispatchEvent('click');
   await expect(page.getByRole('complementary', { name: '非洲象知识卡' })).toBeVisible();
+  await dragTo(
+    page,
+    page.getByTestId('drag-object-african-elephant'),
+    page.getByTestId('drop-target-african-elephant'),
+  );
 }
 
-test('first guide opens elephant, plays narration, and grants a stamp', async ({ page }) => {
+test('first guide drags water to the elephant and grants a stamp', async ({ page }) => {
   await page.goto('/');
   await completeFirstGuide(page);
+  await expect(page.getByText(/大象喝到水啦/)).toBeVisible();
 
   await page.getByRole('button', { name: '播放讲解' }).click();
   await expect
@@ -20,25 +41,37 @@ test('first guide opens elephant, plays narration, and grants a stamp', async ({
     )
     .toBe(true);
 
-  await page.getByRole('button', { name: '小河', exact: true }).click();
-  await expect(page.getByText(/找到大象脚印/)).toBeVisible();
-
   await page.reload();
   await page.getByRole('button', { name: '打开印章册' }).click();
   await expect(page.getByTestId('stamp-slot-african-elephant')).toHaveAttribute('data-discovered', 'true');
 });
 
-test('wrong answer gives gentle retry and sky mode opens', async ({ page }) => {
+test('earth labels are clickable and target feedback is gentle', async ({ page }) => {
   await page.goto('/');
-  await completeFirstGuide(page);
-  await page.getByRole('button', { name: '云朵', exact: true }).click();
-  await expect(page.getByText(/再找找看/)).toBeVisible();
+  await page.getByRole('button', { name: /帮我找非洲象/ }).click();
+  await page.locator('button[aria-label="探索非洲象"] .globe-hotspot__label').dispatchEvent('click');
+  await expect(page.getByRole('complementary', { name: '非洲象知识卡' })).toBeVisible();
 
-  await page.getByRole('button', { name: '回到地球' }).click();
+  await page.getByTestId('drop-target-african-elephant').click();
+  await expect(page.getByText(/再试一次/)).toBeVisible();
+  await expect(page.getByTestId('drop-target-african-elephant')).toBeVisible();
+});
+
+test('sky mode becomes a full star scene and moon drag completes', async ({ page }) => {
+  await page.goto('/');
   await page.getByRole('button', { name: '只看天空' }).click();
-  await expect(page.getByRole('heading', { name: '地球的好邻居' })).toBeVisible();
-  await page.getByRole('button', { name: '探索月球' }).click();
+  await expect(page.getByRole('heading', { name: '今晚的星空' })).toBeVisible();
+  await page.getByRole('button', { name: '探索月球' }).click({ force: true });
   await expect(page.getByRole('complementary', { name: '月球知识卡' })).toBeVisible();
+
+  await dragTo(
+    page,
+    page.getByTestId('drag-object-moon'),
+    page.getByTestId('drop-target-moon'),
+  );
+  await expect(page.getByText(/夜空亮起来了/)).toBeVisible();
+  await page.getByRole('button', { name: '打开印章册' }).click();
+  await expect(page.getByTestId('stamp-slot-moon')).toHaveAttribute('data-discovered', 'true');
 });
 
 test('parent gate only opens after a two second hold', async ({ page }) => {

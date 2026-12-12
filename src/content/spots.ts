@@ -22,15 +22,17 @@ const rawKnowledgeSpots = [
       '大耳朵像两把扇子，帮助身体散热。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '帮大象找到可以喝水的地方。',
-      successText: '找到啦！大象用长鼻子把水吸起来。',
-      retryText: '再找找看，大象需要水。',
-      options: [
-        { id: 'river', label: '小河', correct: true },
-        { id: 'cloud', label: '云朵', correct: false },
-        { id: 'rock', label: '大石头', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '把清水送到大象的长鼻子旁。',
+      successText: '大象喝到水啦，长鼻子把水吸了起来。',
+      retryText: '再试一次，把清水送到大象身边。',
+      object: {
+        label: '清水',
+        icon: 'water',
+      },
+      target: {
+        label: '大象的长鼻子',
+      },
     },
     stamp: { icon: 'paw', label: '大象脚印' },
     sources: [
@@ -58,15 +60,17 @@ const rawKnowledgeSpots = [
       '熊猫宝宝刚出生时只有一小团那么大。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '把熊猫最喜欢的食物送给它。',
-      successText: '答对了！熊猫抱着竹子吃得香。',
-      retryText: '再想一想，熊猫最爱的是哪一种植物？',
-      options: [
-        { id: 'bamboo', label: '竹子', correct: true },
-        { id: 'fish', label: '小鱼', correct: false },
-        { id: 'banana', label: '香蕉', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '把竹子送到熊猫怀里。',
+      successText: '熊猫抱住竹子，吃得香极了。',
+      retryText: '再试一次，把竹子送给熊猫。',
+      object: {
+        label: '竹子',
+        icon: 'bamboo',
+      },
+      target: {
+        label: '熊猫的怀里',
+      },
     },
     stamp: { icon: 'bamboo', label: '熊猫竹叶' },
     sources: [
@@ -94,15 +98,17 @@ const rawKnowledgeSpots = [
       '宽大的脚掌帮助它在冰面上行走。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '给北极熊选一块能站立的浮冰。',
-      successText: '好稳！北极熊的脚掌像雪地靴。',
-      retryText: '再找找看，北极熊需要能站住的冰。',
-      options: [
-        { id: 'ice', label: '浮冰', correct: true },
-        { id: 'lava', label: '岩浆', correct: false },
-        { id: 'desert', label: '沙丘', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '把浮冰送到北极熊脚下。',
+      successText: '北极熊稳稳站在浮冰上。',
+      retryText: '再试一次，北极熊需要一块浮冰。',
+      object: {
+        label: '浮冰',
+        icon: 'ice',
+      },
+      target: {
+        label: '北极熊脚下',
+      },
     },
     stamp: { icon: 'snowflake', label: '北极雪花' },
     sources: [
@@ -130,15 +136,17 @@ const rawKnowledgeSpots = [
       '火山灰和岩石慢慢堆积，会改变大地。',
     ],
     interaction: {
-      type: 'tap-choice',
+      type: 'drag-to-target',
       prompt: '把热热的岩浆送回火山口。',
-      successText: '答对了！岩浆从火山口喷出来。',
-      retryText: '再试一次，找找红红的岩浆。',
-      options: [
-        { id: 'magma', label: '岩浆', correct: true },
-        { id: 'snow', label: '雪花', correct: false },
-        { id: 'sea', label: '海水', correct: false },
-      ],
+      successText: '岩浆冲上天空，火山口亮了起来。',
+      retryText: '再试一次，把岩浆送回火山口。',
+      object: {
+        label: '岩浆',
+        icon: 'magma',
+      },
+      target: {
+        label: '火山口',
+      },
     },
     stamp: { icon: 'volcano', label: '火山印记' },
     sources: [
@@ -166,15 +174,17 @@ const rawKnowledgeSpots = [
       '雨林还帮助地球保存水分。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '帮雨林找到它最需要的礼物。',
-      successText: '对啦！雨水让雨林长得又高又密。',
-      retryText: '再想想，雨林的名字里藏着答案。',
-      options: [
-        { id: 'rain', label: '雨水', correct: true },
-        { id: 'sand', label: '沙子', correct: false },
-        { id: 'ice', label: '冰块', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '把雨云送到雨林上方。',
+      successText: '雨水落下来，雨林变得更绿了。',
+      retryText: '再试一次，雨林需要一场雨。',
+      object: {
+        label: '雨云',
+        icon: 'rain',
+      },
+      target: {
+        label: '雨林上方',
+      },
     },
     stamp: { icon: 'leaf', label: '雨林叶子' },
     sources: [
@@ -205,15 +215,17 @@ const rawKnowledgeSpots = [
       '海浪和洋流让海水不停地移动。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '给海洋生物找到它们的家。',
-      successText: '答对了，海洋就是它们的家。',
-      retryText: '再找找看，海洋生物住在水里。',
-      options: [
-        { id: 'ocean', label: '海洋', correct: true },
-        { id: 'moon', label: '月球', correct: false },
-        { id: 'forest', label: '森林', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '把小鱼送回大海里。',
+      successText: '小鱼摆摆尾巴，回到海洋的家。',
+      retryText: '再试一次，小鱼住在海里。',
+      object: {
+        label: '小鱼',
+        icon: 'fish',
+      },
+      target: {
+        label: '海洋里',
+      },
     },
     stamp: { icon: 'wave', label: '海浪印章' },
     sources: [
@@ -241,15 +253,17 @@ const rawKnowledgeSpots = [
       '科学家比较化石，拼出恐龙的样子。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '帮科学家找到恐龙留下的线索。',
-      successText: '对啦！化石是来自很久以前的线索。',
-      retryText: '再找找看，答案藏在地下。',
-      options: [
-        { id: 'fossil', label: '化石', correct: true },
-        { id: 'phone', label: '电话', correct: false },
-        { id: 'umbrella', label: '雨伞', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '用小刷子清理恐龙化石。',
+      successText: '化石露出来了，这是来自远古的线索！',
+      retryText: '再试一次，把小刷子放到化石上。',
+      object: {
+        label: '小刷子',
+        icon: 'brush',
+      },
+      target: {
+        label: '恐龙化石',
+      },
     },
     stamp: { icon: 'fossil', label: '恐龙化石' },
     sources: [
@@ -280,15 +294,17 @@ const rawKnowledgeSpots = [
       '一起生活能帮助大家寻找食物和保护自己。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '帮早期人类选一种能制作工具的材料。',
-      successText: '答对了！石头可以敲打出锋利的边。',
-      retryText: '再想想，远古的时候还没有塑料。',
-      options: [
-        { id: 'stone', label: '石头', correct: true },
-        { id: 'plastic', label: '塑料', correct: false },
-        { id: 'glass', label: '玻璃', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '把石头送到早期人类手中。',
+      successText: '早期人类用石头做出了工具。',
+      retryText: '再试一次，把石头送给他。',
+      object: {
+        label: '石头',
+        icon: 'stone',
+      },
+      target: {
+        label: '早期人类的手',
+      },
     },
     stamp: { icon: 'footprint', label: '人类脚印' },
     sources: [
@@ -319,15 +335,17 @@ const rawKnowledgeSpots = [
       '它们经过很久很久，慢慢改变了地球。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '把最早的生命送回它的家。',
-      successText: '答对了！最早的生命住在海洋里。',
-      retryText: '再想一想，生命最早从哪里出现？',
-      options: [
-        { id: 'ancient-sea', label: '远古海洋', correct: true },
-        { id: 'desert', label: '沙漠', correct: false },
-        { id: 'cloud', label: '云朵', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '把微小生命送回远古海洋。',
+      successText: '最早的生命在远古海洋里出现了。',
+      retryText: '再试一次，生命最早住在海洋里。',
+      object: {
+        label: '微小生命',
+        icon: 'microbe',
+      },
+      target: {
+        label: '远古海洋',
+      },
     },
     stamp: { icon: 'shell', label: '远古贝壳' },
     sources: [
@@ -358,15 +376,17 @@ const rawKnowledgeSpots = [
       '月球绕着地球转动。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '把月亮放到夜空里。',
-      successText: '夜空亮起来了。月球反射太阳的光。',
-      retryText: '再试一次，月亮属于夜空。',
-      options: [
-        { id: 'night-sky', label: '夜空', correct: true },
-        { id: 'ocean', label: '海底', correct: false },
-        { id: 'volcano', label: '火山口', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '把月球拖进夜空。',
+      successText: '夜空亮起来了，月球反射着太阳的光。',
+      retryText: '再试一次，把月球放进夜空。',
+      object: {
+        label: '月球',
+        icon: 'moon',
+      },
+      target: {
+        label: '夜空',
+      },
     },
     stamp: { icon: 'moon', label: '月亮印章' },
     sources: [{ title: 'NASA: Moon', url: 'https://science.nasa.gov/moon/' }],
@@ -392,15 +412,17 @@ const rawKnowledgeSpots = [
       '地球绕着太阳运行，形成昼夜变化。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '把太阳光带回地球。',
-      successText: '太阳出来啦，白天变得温暖明亮。',
-      retryText: '再找找看，太阳会发出光。',
-      options: [
-        { id: 'light', label: '光和热', correct: true },
-        { id: 'snow', label: '雪花', correct: false },
-        { id: 'night', label: '黑夜', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '把太阳拖到地平线上。',
+      successText: '太阳升起来了，白天变得温暖明亮。',
+      retryText: '再试一次，让太阳从地平线升起。',
+      object: {
+        label: '太阳',
+        icon: 'sun',
+      },
+      target: {
+        label: '地平线',
+      },
     },
     stamp: { icon: 'sun', label: '太阳印章' },
     sources: [{ title: 'NASA: Sun', url: 'https://science.nasa.gov/sun/' }],
@@ -426,15 +448,17 @@ const rawKnowledgeSpots = [
       '地球排在离太阳第三近的位置。',
     ],
     interaction: {
-      type: 'tap-choice',
-      prompt: '从太阳往外数，找出第三颗行星。',
-      successText: '答对了！第三颗就是我们的地球。',
-      retryText: '从太阳开始，一颗一颗往外数。',
-      options: [
-        { id: 'earth', label: '地球', correct: true },
-        { id: 'sun', label: '太阳', correct: false },
-        { id: 'neptune', label: '海王星', correct: false },
-      ],
+      type: 'drag-to-target',
+      prompt: '把地球拖到第三条轨道。',
+      successText: '地球找到自己的轨道，开始绕着太阳转。',
+      retryText: '再试一次，从太阳往外数第三条轨道。',
+      object: {
+        label: '地球',
+        icon: 'earth',
+      },
+      target: {
+        label: '第三条轨道',
+      },
     },
     stamp: { icon: 'orbit', label: '行星轨道' },
     sources: [{ title: 'NASA: Solar system', url: 'https://science.nasa.gov/solar-system/' }],

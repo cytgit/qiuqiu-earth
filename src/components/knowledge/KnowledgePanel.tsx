@@ -11,6 +11,7 @@ type KnowledgePanelProps = {
   isCompleted: boolean;
   onClose: () => void;
   onComplete: (id: string) => void;
+  className?: string;
 };
 
 type AudioStatus = 'idle' | 'playing' | 'paused' | 'failed';
@@ -21,6 +22,7 @@ export function KnowledgePanel({
   isCompleted,
   onClose,
   onComplete,
+  className = '',
 }: KnowledgePanelProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [audioStatus, setAudioStatus] = useState<AudioStatus>('idle');
@@ -66,7 +68,7 @@ export function KnowledgePanel({
   };
 
   return (
-    <aside className="knowledge-panel" aria-label={`${spot.title}知识卡`}>
+    <aside className={`knowledge-panel ${className}`.trim()} aria-label={`${spot.title}知识卡`}>
       <div className="knowledge-panel__topbar">
         <button type="button" className="knowledge-panel__back" onClick={onClose}>
           <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -126,13 +128,19 @@ export function KnowledgePanel({
         </div>
       ) : null}
 
+      <InteractionPrompt
+        key={spot.id}
+        spot={spot}
+        isCompleted={isCompleted}
+        variant={spot.theme === 'astronomy' ? 'sky' : 'earth'}
+        onComplete={onComplete}
+      />
+
       <ul className="fact-list">
         {spot.facts.map((fact) => (
           <li key={fact}>{fact}</li>
         ))}
       </ul>
-
-      <InteractionPrompt key={spot.id} spot={spot} onComplete={onComplete} />
 
       <footer className="knowledge-panel__footer">
         <span>内容来源</span>

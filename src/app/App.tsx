@@ -101,12 +101,14 @@ export function App() {
     [activeTheme],
   );
 
-  const isSkyOpen = activeTheme === 'astronomy' && !activeSpot;
-  const shellClass = activeSpot
-    ? 'explorer-shell--detail'
-    : isSkyOpen
-      ? 'explorer-shell--sky'
-      : '';
+  const isSkyTheme = activeTheme === 'astronomy';
+  const shellClass = activeSpot?.theme === 'astronomy'
+    ? 'explorer-shell--sky-detail'
+    : activeSpot
+      ? 'explorer-shell--detail'
+      : isSkyTheme
+        ? 'explorer-shell--sky'
+        : '';
 
   useEffect(() => {
     if (!stampToast) return;
@@ -214,20 +216,33 @@ export function App() {
         </div>
       </header>
 
-      <section className={`globe-stage ${isSkyOpen || activeSpot ? 'globe-stage--dimmed' : ''}`.trim()} aria-label="可转动的地球探索区">
-        <div className="globe-stage__halo" aria-hidden="true" />
-        <div className="globe-stage__label">
-          <span className="globe-stage__eyebrow">现在探索</span>
-          <strong>{activeTheme === 'all' ? '整个地球' : themeLabels[activeTheme]}</strong>
-        </div>
-        <EarthGlobe
-          spots={visibleSpots}
-          onSelectSpot={(spot) => setActiveSpotId(spot.id)}
-          focusSpot={activeSpot ?? (guideSpotId ? guideFocusSpot : null)}
-          autoRotate={!activeSpot && !isSkyOpen && !guideSpotId}
-          guideSpotId={guideSpotId}
-          activeSpotId={activeSpotId}
-        />
+      <section className={`globe-stage ${isSkyTheme ? 'globe-stage--sky' : ''} ${activeSpot && !isSkyTheme ? 'globe-stage--dimmed' : ''}`.trim()} aria-label={isSkyTheme ? '沉浸式星空探索区' : '可转动的地球探索区'}>
+        {isSkyTheme ? (
+          <SkyMode
+            spots={skySpots}
+            onSelect={(spot) => setActiveSpotId(spot.id)}
+            onBack={() => {
+              setActiveSpotId(null);
+              setActiveTheme('all');
+            }}
+          />
+        ) : (
+          <>
+            <div className="globe-stage__halo" aria-hidden="true" />
+            <div className="globe-stage__label">
+              <span className="globe-stage__eyebrow">现在探索</span>
+              <strong>{activeTheme === 'all' ? '整个地球' : themeLabels[activeTheme]}</strong>
+            </div>
+            <EarthGlobe
+              spots={visibleSpots}
+              onSelectSpot={(spot) => setActiveSpotId(spot.id)}
+              focusSpot={activeSpot ?? (guideSpotId ? guideFocusSpot : null)}
+              autoRotate={!activeSpot && !guideSpotId}
+              guideSpotId={guideSpotId}
+              activeSpotId={activeSpotId}
+            />
+          </>
+        )}
       </section>
 
       <nav className="theme-dock" aria-label="探索主题">
@@ -254,19 +269,13 @@ export function App() {
 
       {activeSpot ? (
         <KnowledgePanel
+          key={activeSpot.id}
           spot={activeSpot}
           soundOn={soundOn}
           isCompleted={progress.discoveredIds.includes(activeSpot.id)}
           onClose={() => setActiveSpotId(null)}
           onComplete={completeSpot}
-        />
-      ) : null}
-
-      {isSkyOpen ? (
-        <SkyMode
-          spots={skySpots}
-          onSelect={(spot) => setActiveSpotId(spot.id)}
-          onClose={() => setActiveTheme('all')}
+          className={activeSpot.theme === 'astronomy' ? 'knowledge-panel--sky' : ''}
         />
       ) : null}
 

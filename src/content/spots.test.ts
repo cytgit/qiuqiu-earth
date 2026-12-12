@@ -24,7 +24,16 @@ describe('knowledge spots', () => {
     expect(() => parseKnowledgeSpots([knowledgeSpots[0], knowledgeSpots[0]])).toThrow(/duplicate/i);
   });
 
-  it('requires a transcript and a correct answer', () => {
+  it('requires every interaction to be direct manipulation', () => {
+    for (const spot of knowledgeSpots) {
+      expect(spot.interaction.type).toBe('drag-to-target');
+      expect(spot.interaction.object.label).not.toBe(spot.interaction.target.label);
+      expect(spot.interaction.object.icon).toBeTruthy();
+      expect(spot.interaction).not.toHaveProperty('options');
+    }
+  });
+
+  it('requires a transcript', () => {
     expect(() =>
       parseKnowledgeSpots([
         {
