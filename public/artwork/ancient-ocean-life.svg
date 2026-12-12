@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" role="img">
+  <rect width="800" height="560" rx="18" fill="#F7EEDC"/>
+  <g fill="none" stroke="#20312F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="0" y="0" width="800" height="560" rx="18" fill="#C9D9CF" stroke="none"/>
+  <path d="M0 208 C122 181 230 202 335 178 C464 149 576 183 800 151 V560 H0Z" fill="#6E9190" stroke="none"/>
+  <path d="M0 241 C112 215 218 231 321 211 C454 185 588 215 800 184" stroke="#DCEAE3" stroke-width="8" fill="none"/>
+  <path d="M0 431 C152 397 307 428 460 401 C600 376 712 399 800 392 V560 H0Z" fill="#B7A47C" stroke="none"/>
+  <g fill="#8B7656" stroke="#20312F" stroke-width="4">
+    <path d="M95 430 C66 382 85 324 125 304 C167 283 213 314 222 359 C231 404 208 444 174 455 C143 465 116 452 95 430Z"/>
+    <path d="M504 438 C479 399 493 349 529 330 C568 309 611 334 623 373 C635 414 610 451 576 461 C549 469 521 459 504 438Z"/>
+    <path d="M646 431 C629 402 641 368 668 354 C697 339 729 357 738 385 C746 414 726 442 701 449 C679 456 658 447 646 431Z"/>
+  </g>
+  <g stroke="#FFF9EE" stroke-width="4" fill="none" opacity=".75">
+    <path d="M101 380 C120 355 142 344 166 350"/>
+    <path d="M110 404 C128 382 150 373 174 377"/>
+    <path d="M517 373 C538 350 562 343 582 352"/>
+    <path d="M527 400 C546 382 566 374 588 378"/>
+  </g>
+  <g fill="#E8B44F" stroke="#20312F" stroke-width="3">
+    <circle cx="330" cy="319" r="15"/>
+    <circle cx="366" cy="289" r="10"/>
+    <circle cx="403" cy="334" r="13"/>
+    <circle cx="446" cy="303" r="8"/>
+  </g>
+  <g stroke="#20312F" stroke-width="3">
+    <path d="M330 304 C320 290 321 285 330 275 C340 286 340 294 330 304Z" fill="#E8B44F"/>
+    <path d="M403 321 C393 309 395 302 403 292 C413 304 413 312 403 321Z" fill="#E8B44F"/>
+  </g>
+  <g fill="none" stroke="#FFF9EE" stroke-width="4" opacity=".55">
+    <path d="M244 116 C274 96 303 99 325 119"/>
+    <path d="M430 106 C461 87 489 90 511 111"/>
+  </g>
+
+  </g>
+</svg>

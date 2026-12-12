@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" role="img">
+  <rect width="800" height="560" rx="18" fill="#F7EEDC"/>
+  <g fill="none" stroke="#20312F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="0" y="0" width="800" height="560" rx="18" fill="#D9C2A0" stroke="none"/>
+  <path d="M0 453 C128 420 266 447 397 425 C535 402 680 420 800 438 V560 H0Z" fill="#A97A52" stroke="none"/>
+  <path d="M0 190 C80 126 184 104 280 166 C331 198 329 290 285 331 C233 379 123 387 0 337Z" fill="#B9916B"/>
+  <path d="M72 251 C95 198 153 171 210 191 C248 205 268 244 255 278 C235 327 155 347 97 315 C72 300 64 276 72 251Z" fill="#6C5145"/>
+  <path d="M287 408 C315 349 351 307 402 282 C455 256 510 272 538 318 C557 349 555 390 533 420 C479 452 355 455 287 408Z" fill="#D7824A"/>
+  <g fill="#E8B44F" stroke="#20312F" stroke-width="4">
+    <path d="M401 421 C417 384 440 368 465 378 C483 386 484 411 468 432 C451 454 418 446 401 421Z"/>
+    <path d="M453 368 C466 342 486 332 507 344 C522 353 520 376 504 390 C488 404 467 395 453 368Z"/>
+  </g>
+  <g stroke="#20312F" stroke-width="4">
+    <circle cx="248" cy="313" r="44" fill="#9D6A4E"/>
+    <path d="M207 316 C206 277 228 252 258 253 C288 253 307 280 297 318 C284 352 227 355 207 316Z" fill="#8A6045"/>
+    <circle cx="238" cy="311" r="5" fill="#20312F" stroke="none"/>
+    <circle cx="267" cy="311" r="5" fill="#20312F" stroke="none"/>
+    <path d="M241 331 C252 338 264 337 272 328" stroke="#20312F" stroke-width="4"/>
+    <path d="M227 370 C210 400 215 433 236 458 M279 369 C300 395 304 425 292 455" stroke="#20312F" stroke-width="16"/>
+    <path d="M238 458 C221 470 235 482 252 477 M292 455 C310 468 297 480 281 476" fill="#8A6045"/>
+    <path d="M323 354 C337 334 356 320 379 314" />
+  </g>
+  <g stroke="#8A6045" stroke-width="7">
+    <path d="M347 440 L386 377"/>
+    <path d="M384 375 L402 352"/>
+  </g>
+  <g fill="#77706A" stroke="#20312F" stroke-width="3">
+    <path d="M555 434 L581 421 L602 437 L581 452Z"/>
+    <path d="M594 450 L621 438 L643 452 L621 468Z"/>
+  </g>
+
+  </g>
+</svg>
