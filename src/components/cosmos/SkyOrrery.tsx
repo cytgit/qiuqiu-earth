@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { supportsWebGL } from '../../lib/webgl';
@@ -102,20 +103,181 @@ function createOrbit(radius: number, color: string, opacity: number) {
   return new THREE.LineLoop(geometry, material);
 }
 
-function createGlowTexture() {
+function createFlareTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
   const context = canvas.getContext('2d');
   if (!context) return new THREE.CanvasTexture(canvas);
   const gradient = context.createRadialGradient(128, 128, 5, 128, 128, 128);
-  gradient.addColorStop(0, 'rgba(255, 246, 198, 1)');
-  gradient.addColorStop(0.18, 'rgba(255, 194, 85, .95)');
-  gradient.addColorStop(0.48, 'rgba(241, 133, 36, .28)');
-  gradient.addColorStop(1, 'rgba(241, 133, 36, 0)');
+  gradient.addColorStop(0, 'rgba(255, 255, 248, 1)');
+  gradient.addColorStop(0.08, 'rgba(255, 244, 196, .96)');
+  gradient.addColorStop(0.22, 'rgba(255, 184, 81, .58)');
+  gradient.addColorStop(0.58, 'rgba(255, 98, 31, .14)');
+  gradient.addColorStop(1, 'rgba(255, 70, 20, 0)');
   context.fillStyle = gradient;
   context.fillRect(0, 0, 256, 256);
   return new THREE.CanvasTexture(canvas);
+}
+
+function estimateTextureLuminance(texture: THREE.Texture, target: { value: number }) {
+  const image = texture.image as HTMLImageElement | HTMLCanvasElement | ImageBitmap | undefined;
+  if (!image || !image.width || typeof document === 'undefined') return;
+
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 32;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let total = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      total +=
+        0.2126 * Math.pow(pixels[index] / 255, 2.2) +
+        0.7152 * Math.pow(pixels[index + 1] / 255, 2.2) +
+        0.0722 * Math.pow(pixels[index + 2] / 255, 2.2);
+    }
+    const mean = total / (pixels.length / 4);
+    if (mean > 1e-4) target.value = mean;
+  } catch (error) {
+    console.warn('Unable to estimate solar texture luminance; using the calibrated default.', error);
+  }
+}
+
+type PlasmaArc = {
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  material: THREE.ShaderMaterial;
+  phase: number;
+};
+
+function createPlasmaArc(
+  startDirection: THREE.Vector3,
+  endDirection: THREE.Vector3,
+  height: number,
+  width: number,
+  hot: number,
+  phase: number,
+): PlasmaArc {
+  const start = startDirection.clone().normalize();
+  const end = endDirection.clone().normalize();
+  const middle = start.clone().add(end).normalize();
+  const bend = new THREE.Vector3().crossVectors(start, end).normalize();
+  const surfaceRadius = 1.9;
+  const points = [
+    start.clone().multiplyScalar(surfaceRadius),
+    start
+      .clone()
+      .lerp(middle, 0.44)
+      .normalize()
+      .multiplyScalar(surfaceRadius + (height - surfaceRadius) * 0.48)
+      .addScaledVector(bend, width * 1.4),
+    middle.clone().multiplyScalar(height),
+    end
+      .clone()
+      .lerp(middle, 0.44)
+      .normalize()
+      .multiplyScalar(surfaceRadius + (height - surfaceRadius) * 0.58)
+      .addScaledVector(bend, width * 0.35),
+    end.clone().multiplyScalar(surfaceRadius),
+  ];
+  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
+  const segments = 42;
+  const positions = new Float32Array((segments + 1) * 2 * 3);
+  const uvs = new Float32Array((segments + 1) * 2 * 2);
+  const indices: number[] = [];
+
+  for (let index = 0; index <= segments; index += 1) {
+    const t = index / segments;
+    const center = curve.getPointAt(t);
+    const tangent = curve.getTangentAt(t).normalize();
+    const radial = center.clone().normalize();
+    const side = new THREE.Vector3().crossVectors(tangent, radial).normalize();
+    const taper = Math.pow(Math.sin(Math.PI * t), 0.62) * width;
+    const left = center.clone().addScaledVector(side, taper);
+    const right = center.clone().addScaledVector(side, -taper);
+    positions.set([left.x, left.y, left.z, right.x, right.y, right.z], index * 6);
+    uvs.set([0, t, 1, t], index * 4);
+    if (index < segments) {
+      const offset = index * 2;
+      indices.push(offset, offset + 1, offset + 2, offset + 1, offset + 3, offset + 2);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      time: { value: 0 },
+      activity: { value: 0.8 },
+      hot: { value: hot },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float time;
+      uniform float activity;
+      uniform float hot;
+      varying vec2 vUv;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+
+      float fbm(vec2 p) {
+        float value = 0.0;
+        float amplitude = 0.55;
+        for (int index = 0; index < 4; index += 1) {
+          value += amplitude * noise(p);
+          p = p * 2.03 + vec2(7.1, 11.7);
+          amplitude *= 0.48;
+        }
+        return value;
+      }
+
+      void main() {
+        float widthFade = smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x);
+        float endFade = smoothstep(0.0, 0.09, vUv.y) * smoothstep(1.0, 0.91, vUv.y);
+        float flow = fbm(vec2(vUv.y * 12.0 - time * 0.34, vUv.x * 4.0 + time * 0.08));
+        float core = exp(-pow((vUv.x - 0.5) * 7.5, 2.0));
+        float filaments = pow(flow, 1.7);
+        float alpha = widthFade * endFade * (0.035 + filaments * 0.34 + core * 0.16) * activity;
+        vec3 deep = mix(vec3(0.75, 0.035, 0.008), vec3(1.7, 0.31, 0.025), hot);
+        vec3 plasma = mix(vec3(1.45, 0.22, 0.018), vec3(2.7, 1.15, 0.36), hot);
+        vec3 color = mix(deep, plasma, filaments + core * 0.55);
+        gl_FragColor = vec4(color * (0.82 + filaments * 0.9), alpha);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.renderOrder = 2;
+  return { mesh, material, phase };
 }
 
 function FallbackScene({ onSelectBody }: Pick<SkyOrreryProps, 'onSelectBody'>) {
@@ -174,7 +336,7 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 0.92;
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.className = 'cosmos-canvas';
     container.append(renderer.domElement);
@@ -187,8 +349,9 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
 
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.62, 0.34, 0.8);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.22, 0.92);
     composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
@@ -212,53 +375,64 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
     scene.add(starField, farStars, milkyWay);
 
     const textureLoader = new THREE.TextureLoader();
-    const sunTexture = textureLoader.load('/textures/sun-1k.jpg');
+    // Photosphere and K-corona response adapted from Solar Wanderer (MIT).
+    // Source and license: docs/delivery/space-assets.md.
+    const mapMean = { value: 0.34 };
+    const sunTexture = textureLoader.load('/textures/sun-2k.jpg', (texture) => {
+      estimateTextureLuminance(texture, mapMean);
+    });
     sunTexture.colorSpace = THREE.SRGBColorSpace;
     sunTexture.wrapS = THREE.RepeatWrapping;
     sunTexture.wrapT = THREE.ClampToEdgeWrapping;
-    sunTexture.repeat.set(1.35, 1);
+    sunTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const sunMaterial = new THREE.ShaderMaterial({
       uniforms: {
         time: { value: 0 },
         sunMap: { value: sunTexture },
+        mapMean,
+        flareDirection: { value: new THREE.Vector3(0.46, 0.28, 0.84).normalize() },
+        flareIntensity: { value: 0 },
       },
       vertexShader: `
         varying vec2 vUv;
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        varying vec3 vLocalPosition;
+        varying vec3 vPos;
+        varying vec3 vNormalV;
+        varying vec3 vViewV;
         void main() {
           vUv = uv;
-          vLocalPosition = position;
+          vPos = position;
           vec4 modelViewPosition = modelViewMatrix * vec4(position, 1.0);
-          vNormal = normalize(normalMatrix * normal);
-          vViewDir = normalize(-modelViewPosition.xyz);
+          vNormalV = normalize(normalMatrix * normal);
+          vViewV = -modelViewPosition.xyz;
           gl_Position = projectionMatrix * modelViewPosition;
         }
       `,
       fragmentShader: `
         uniform float time;
         uniform sampler2D sunMap;
+        uniform float mapMean;
+        uniform vec3 flareDirection;
+        uniform float flareIntensity;
         varying vec2 vUv;
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        varying vec3 vLocalPosition;
+        varying vec3 vPos;
+        varying vec3 vNormalV;
+        varying vec3 vViewV;
 
         float hash(vec3 p) {
-          p = fract(p * 0.3183099 + 0.1);
-          p *= 17.0;
-          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
         }
 
-        float noise(vec3 p) {
+        float noise3(vec3 p) {
           vec3 i = floor(p);
           vec3 f = fract(p);
           f = f * f * (3.0 - 2.0 * f);
           return mix(
-            mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
-                mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-            mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
-                mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+            mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x),
+                mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+            mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x),
+                mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
             f.z
           );
         }
@@ -266,76 +440,60 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
         float fbm(vec3 p) {
           float value = 0.0;
           float amplitude = 0.5;
-          for (int i = 0; i < 4; i++) {
-            value += amplitude * noise(p);
-            p = p * 2.03 + vec3(13.7, 7.1, 5.3);
+          for (int index = 0; index < 5; index += 1) {
+            value += amplitude * noise3(p);
+            p = p * 2.07 + vec3(13.7, 7.1, 5.3);
             amplitude *= 0.5;
           }
           return value;
         }
 
         void main() {
-          vec3 n = normalize(vLocalPosition);
-          vec3 flow = n * 3.4 + vec3(time * 0.018, time * 0.011, -time * 0.014);
-          float fine = fbm(flow * 2.6);
-          float coarse = fbm(flow * 1.2 + 9.4);
-          float granules = smoothstep(0.32, 0.82, coarse * 0.68 + fine * 0.32);
-          float active = smoothstep(0.62, 0.9, fbm(n * 2.1 + vec3(time * 0.02, 0.0, 0.0)));
-          float spots = smoothstep(0.77, 0.95, fbm(n * 4.8 + 21.0));
+          vec3 p = normalize(vPos);
+          vec3 sampled = texture2D(sunMap, vUv).rgb;
+          vec3 base = sampled * (0.85 / max(mapMean, 0.001));
 
-          vec3 deep = vec3(0.78, 0.12, 0.008);
-          vec3 orange = vec3(1.0, 0.33, 0.025);
-          vec3 bright = vec3(1.0, 0.82, 0.28);
-          vec3 whiteHot = vec3(1.0, 0.97, 0.78);
-          vec3 color = mix(deep, orange, granules);
-          color = mix(color, bright, pow(granules, 2.6) * 0.72);
-          color = mix(color, whiteHot, active * 0.22);
-          color = mix(color, vec3(0.24, 0.035, 0.005), spots * 0.62);
+          float granule = 1.0 + (noise3(p * 92.0 + vec3(time * 0.001)) - 0.5) * 0.045;
 
-          float rim = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0), 1.7);
-          color = mix(color, vec3(1.0, 0.22, 0.01), rim * 0.7);
-          vec3 textureDetail = texture2D(sunMap, vUv + vec2(time * 0.0015, 0.0)).rgb;
-          color *= 0.86 + textureDetail * 0.22;
-          gl_FragColor = vec4(color * 1.32, 1.0);
+          float spotThreshold = 0.19 + 0.02 * sin(time * 0.002);
+          float spots = 1.0 - smoothstep(
+            spotThreshold - 0.018,
+            spotThreshold + 0.026,
+            fbm(p * 39.0 + 13.7 + time * 0.003)
+          );
+          vec3 color = base * granule * (1.0 - spots * 0.45);
+          color *= vec3(1.0, 0.975, 0.93);
+
+          float flareMask = pow(max(dot(p, normalize(flareDirection)), 0.0), 130.0);
+          color = mix(color, vec3(3.4, 2.7, 1.7), flareMask * flareIntensity * 0.42);
+
+          float mu = clamp(dot(normalize(vNormalV), normalize(vViewV)), 0.0, 1.0);
+          float limbDarkening = 0.30 + 0.93 * mu - 0.23 * mu * mu + 0.14 * mu * mu * mu
+                              - 0.16 * mu * mu * mu * mu + 0.02 * mu * mu * mu * mu * mu;
+          color *= vec3(limbDarkening, pow(limbDarkening, 1.1), pow(limbDarkening, 1.3));
+          gl_FragColor = vec4(color * 0.85, 1.0);
         }
       `,
     });
     const sun = new THREE.Mesh(new THREE.SphereGeometry(1.9, 96, 96), sunMaterial);
     sun.userData.body = 'sun';
     scene.add(sun);
-    const sunlight = new THREE.PointLight('#ffd688', 3.4, 72, 1.15);
+    const sunlight = new THREE.PointLight('#fff0cf', 3.8, 72, 1.15);
     scene.add(sunlight);
-    scene.add(new THREE.AmbientLight('#7ca4a1', 0.55));
-
-    const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: createGlowTexture(),
-        color: '#ffd984',
-        transparent: true,
-        opacity: 0.9,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    glow.scale.set(8.6, 8.6, 1);
-    scene.add(glow);
+    scene.add(new THREE.AmbientLight('#7ca4a1', 0.82));
 
     const coronaMaterial = new THREE.ShaderMaterial({
       uniforms: { time: { value: 0 } },
       vertexShader: `
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
+        varying vec2 vUvC;
         void main() {
-          vec4 modelViewPosition = modelViewMatrix * vec4(position, 1.0);
-          vNormal = normalize(normalMatrix * normal);
-          vViewDir = normalize(-modelViewPosition.xyz);
-          gl_Position = projectionMatrix * modelViewPosition;
+          vUvC = uv * 2.0 - 1.0;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: `
         uniform float time;
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
+        varying vec2 vUvC;
         float hash(vec2 p) {
           return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
         }
@@ -346,59 +504,115 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
           return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y);
         }
         void main() {
-          float rim = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0), 2.1);
-          float turbulence = noise(gl_FragCoord.xy * 0.012 + vec2(time * 0.08, -time * 0.05));
-          float alpha = rim * (0.18 + turbulence * 0.3);
-          vec3 color = mix(vec3(1.0, 0.22, 0.02), vec3(1.0, 0.66, 0.16), turbulence);
-          gl_FragColor = vec4(color, alpha);
+          float radius = length(vUvC) * 6.0;
+          if (radius < 0.995) discard;
+          float attenuation = pow(radius, -2.5);
+          float angle = atan(vUvC.y, vUvC.x);
+          float streamer = 0.65 + 0.35 * (0.5 + 0.5 * sin(angle * 4.0 + time * 0.02))
+                         * (0.7 + 0.6 * noise(vec2(angle * 2.0, radius * 1.5 - time * 0.03)));
+          float polarDim = 0.55 + 0.45 * abs(cos(angle));
+          float intensity = attenuation * streamer * polarDim;
+          vec3 color = mix(vec3(1.0, 0.93, 0.78), vec3(0.85, 0.9, 1.0), smoothstep(1.0, 4.0, radius));
+          float alpha = clamp(intensity * 0.85 * 0.55, 0.0, 1.0);
+          gl_FragColor = vec4(color * intensity * 0.0025, alpha);
         }
       `,
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      depthTest: true,
     });
-    const corona = new THREE.Mesh(new THREE.SphereGeometry(2.06, 64, 64), coronaMaterial);
+    const corona = new THREE.Mesh(new THREE.PlaneGeometry(22.8, 22.8), coronaMaterial);
+    corona.renderOrder = 4;
+    corona.frustumCulled = false;
+    corona.onBeforeRender = (_renderer, _scene, activeCamera) => {
+      corona.quaternion.copy(activeCamera.quaternion);
+    };
     scene.add(corona);
 
-    const prominences: Array<{ mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; phase: number }> = [];
+    const prominences: PlasmaArc[] = [];
     const prominenceGroup = new THREE.Group();
     const prominenceRandom = seededRandom(4119);
-    for (let index = 0; index < 12; index += 1) {
-      const angle = (index / 12) * Math.PI * 2 + prominenceRandom() * 0.2;
-      const span = 0.35 + prominenceRandom() * 0.34;
-      const height = 2.15 + prominenceRandom() * 0.95;
-      const points = [
-        new THREE.Vector3(Math.cos(angle) * 1.91, Math.sin(angle) * 1.91, 0),
-        new THREE.Vector3(Math.cos(angle + span * 0.35) * height, Math.sin(angle + span * 0.35) * height, 0.18),
-        new THREE.Vector3(Math.cos(angle + span * 0.7) * (height + 0.4), Math.sin(angle + span * 0.7) * (height + 0.4), -0.1),
-        new THREE.Vector3(Math.cos(angle + span) * 1.91, Math.sin(angle + span) * 1.91, 0),
-      ];
-      const curve = new THREE.CatmullRomCurve3(points);
-      const geometry = new THREE.TubeGeometry(curve, 44, 0.011 + prominenceRandom() * 0.011, 4, false);
-      const material = new THREE.MeshBasicMaterial({
-        color: index % 2 === 0 ? '#FFB43E' : '#FF7A24',
+    for (let index = 0; index < 9; index += 1) {
+      const startDirection = new THREE.Vector3(
+        (prominenceRandom() - 0.5) * 1.55,
+        (prominenceRandom() - 0.5) * 1.0,
+        0.32 + prominenceRandom() * 0.68,
+      ).normalize();
+      const side = new THREE.Vector3(-startDirection.y, startDirection.x, 0.2).normalize();
+      const lift = new THREE.Vector3(0, prominenceRandom() - 0.5, 0);
+      const endDirection = startDirection
+        .clone()
+        .addScaledVector(side, 0.12 + prominenceRandom() * 0.22)
+        .addScaledVector(lift, 0.08)
+        .normalize();
+      const arc = createPlasmaArc(
+        startDirection,
+        endDirection,
+        1.99 + prominenceRandom() * 0.28,
+        0.024 + prominenceRandom() * 0.032,
+        0.22 + prominenceRandom() * 0.34,
+        prominenceRandom() * Math.PI * 2,
+      );
+      prominenceGroup.add(arc.mesh);
+      prominences.push(arc);
+    }
+    sun.add(prominenceGroup);
+
+    const flareGroup = new THREE.Group();
+    const activeDirection = new THREE.Vector3(0.46, 0.28, 0.84).normalize();
+    sunMaterial.uniforms.flareDirection.value.copy(activeDirection);
+    const activeTangentA = new THREE.Vector3(-activeDirection.y, activeDirection.x, 0).normalize();
+    const activeTangentB = new THREE.Vector3().crossVectors(activeDirection, activeTangentA).normalize();
+    const flareArcs: PlasmaArc[] = [];
+    for (let index = 0; index < 4; index += 1) {
+      const offset = (index - 1.5) * 0.018;
+      const startDirection = activeDirection
+        .clone()
+        .addScaledVector(activeTangentA, offset)
+        .addScaledVector(activeTangentB, (index % 2 === 0 ? -1 : 1) * 0.012)
+        .normalize();
+      const endDirection = activeDirection
+        .clone()
+        .addScaledVector(activeTangentA, offset + 0.025)
+        .addScaledVector(activeTangentB, 0.022)
+        .normalize();
+      const arc = createPlasmaArc(
+        startDirection,
+        endDirection,
+        2.03 + index * 0.025,
+        0.022 + index * 0.002,
+        0.86,
+        index * 0.8,
+      );
+      arc.material.uniforms.activity.value = 0.08;
+      flareArcs.push(arc);
+      flareGroup.add(arc.mesh);
+    }
+
+    const flareTexture = createFlareTexture();
+    const flareGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: flareTexture,
+        color: '#fff1c4',
         transparent: true,
-        opacity: 0.42,
+        opacity: 0,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-      });
-      const mesh = new THREE.Mesh(geometry, material);
-      const orient = new THREE.Group();
-      orient.rotation.set(prominenceRandom() * 1.8 - 0.9, prominenceRandom() * 1.8 - 0.9, prominenceRandom() * 1.8 - 0.9);
-      orient.add(mesh);
-      prominenceGroup.add(orient);
-      prominences.push({ mesh, material, phase: prominenceRandom() * Math.PI * 2 });
-    }
-    scene.add(prominenceGroup);
+      }),
+    );
+    flareGlow.position.copy(activeDirection).multiplyScalar(2.02);
+    flareGlow.scale.setScalar(0.24);
+    flareGroup.add(flareGlow);
 
-    const flareCount = 112;
+    const flareCount = 76;
     const flarePositions = new Float32Array(flareCount * 3);
     const flareVelocities: THREE.Vector3[] = [];
     const flareGeometry = new THREE.BufferGeometry();
     flareGeometry.setAttribute('position', new THREE.BufferAttribute(flarePositions, 3));
     const flareMaterial = new THREE.PointsMaterial({
       color: '#FFD27A',
-      size: 0.09,
+      size: 0.032,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
@@ -406,33 +620,32 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
       sizeAttenuation: true,
     });
     const flareParticles = new THREE.Points(flareGeometry, flareMaterial);
-    scene.add(flareParticles);
+    flareGroup.add(flareParticles);
     const flareRandom = seededRandom(8104);
-    let flareAge = 2.2;
+    let flareAge = 0;
     const resetFlare = () => {
-      const theta = flareRandom() * Math.PI * 2;
-      const phi = Math.acos(2 * flareRandom() - 1);
-      const origin = new THREE.Vector3(
-        Math.sin(phi) * Math.cos(theta),
-        Math.cos(phi),
-        Math.sin(phi) * Math.sin(theta),
-      ).multiplyScalar(1.94);
+      const activeOrigin = activeDirection.clone().multiplyScalar(1.94);
       flareVelocities.length = 0;
       for (let index = 0; index < flareCount; index += 1) {
-        const direction = origin.clone().normalize();
-        const tangent = new THREE.Vector3(-direction.y, direction.x, flareRandom() - 0.5).normalize();
-        const velocity = direction
+        const origin = activeOrigin
           .clone()
-          .multiplyScalar(0.8 + flareRandom() * 1.5)
-          .addScaledVector(tangent, (flareRandom() - 0.5) * 0.75);
+          .addScaledVector(activeTangentA, (flareRandom() - 0.5) * 0.18)
+          .addScaledVector(activeTangentB, (flareRandom() - 0.5) * 0.14)
+          .addScaledVector(activeDirection, flareRandom() * 0.035);
+        const velocity = activeDirection
+          .clone()
+          .multiplyScalar(0.35 + flareRandom() * 0.85)
+          .addScaledVector(activeTangentA, (flareRandom() - 0.5) * 0.42)
+          .addScaledVector(activeTangentB, (flareRandom() - 0.5) * 0.3);
         flareVelocities.push(velocity);
-        flarePositions[index * 3] = origin.x + direction.x * flareRandom() * 0.24;
-        flarePositions[index * 3 + 1] = origin.y + direction.y * flareRandom() * 0.24;
-        flarePositions[index * 3 + 2] = origin.z + direction.z * flareRandom() * 0.24;
+        flarePositions[index * 3] = origin.x;
+        flarePositions[index * 3 + 1] = origin.y;
+        flarePositions[index * 3 + 2] = origin.z;
       }
       flareGeometry.attributes.position.needsUpdate = true;
     };
     resetFlare();
+    sun.add(flareGroup);
 
     const earthOrbit = new THREE.Group();
     scene.add(earthOrbit);
@@ -589,10 +802,11 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
 
-    const clock = new THREE.Clock();
     let simulationTime = 0;
-    const animate = () => {
-      const delta = Math.min(clock.getDelta(), 0.05);
+    let previousFrameTime = performance.now();
+    const animate = (frameTime: number) => {
+      const delta = Math.min((frameTime - previousFrameTime) / 1000, 0.05);
+      previousFrameTime = frameTime;
       if (!pausedRef.current) {
         simulationTime += delta;
         sunMaterial.uniforms.time.value = simulationTime;
@@ -602,28 +816,30 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
         moonOrbit.rotation.y += delta * 0.92;
         moon.rotation.y = -moonOrbit.rotation.y;
         sun.rotation.y += delta * 0.08;
-        sunTexture.offset.x += delta * 0.004;
         starField.rotation.y += delta * 0.003;
         farStars.rotation.y -= delta * 0.0015;
         milkyWay.rotation.y += delta * 0.001;
 
         const pulse = 0.5 + 0.5 * Math.sin(simulationTime * 1.6);
-        glow.scale.setScalar(8.45 + pulse * 0.45);
-        glow.material.opacity = 0.72 + pulse * 0.24;
-        sunlight.intensity = 3.1 + pulse * 0.42;
+        sunlight.intensity = 3.68 + pulse * 0.2;
         for (const prominence of prominences) {
           const wave = 0.5 + 0.5 * Math.sin(simulationTime * 1.25 + prominence.phase);
-          prominence.material.opacity = 0.42 + wave * 0.32;
-          prominence.mesh.scale.setScalar(0.97 + wave * 0.055);
+          prominence.material.uniforms.time.value = simulationTime;
+          prominence.material.uniforms.activity.value = 0.36 + wave * 0.54;
         }
 
         flareAge += delta;
-        if (flareAge > 7.2) {
+        if (flareAge > 8.6) {
           flareAge = 0;
           resetFlare();
         }
-        const flareVisible = flareAge < 2.4;
-        flareMaterial.opacity = flareVisible ? Math.max(0, 0.92 - flareAge * 0.34) : 0;
+        const flareVisible = flareAge < 2.8;
+        const flareEnvelope = flareVisible ? Math.sin((flareAge / 2.8) * Math.PI) : 0;
+        sunMaterial.uniforms.flareIntensity.value = flareEnvelope;
+        flareMaterial.opacity = flareEnvelope * 0.72;
+        flareGlow.material.opacity = flareEnvelope * 0.8;
+        flareGlow.scale.setScalar(0.18 + flareEnvelope * 0.34);
+        for (const arc of flareArcs) arc.material.uniforms.activity.value = 0.1 + flareEnvelope * 1.9;
         if (flareVisible) {
           for (let index = 0; index < flareVelocities.length; index += 1) {
             const velocity = flareVelocities[index];
@@ -643,7 +859,7 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
       composer.render();
       animationFrame = window.requestAnimationFrame(animate);
     };
-    animate();
+    animationFrame = window.requestAnimationFrame(animate);
 
     return () => {
       window.cancelAnimationFrame(animationFrame);
@@ -663,6 +879,7 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
       earthNightTexture.dispose();
       moonTexture.dispose();
       sunTexture.dispose();
+      flareTexture.dispose();
       controls.dispose();
       renderer.dispose();
       renderer.domElement.remove();
