@@ -29,7 +29,7 @@ export function StampBook({ open, onOpenChange, discoveredIds }: StampBookProps)
         {themeOrder.map((theme) => (
           <section key={theme} className="stamp-book-group">
             <h3>{themeLabels[theme]}</h3>
-            <div className="stamp-book-grid">
+            <div className="stamp-book-grid" role="list" aria-label={`${themeLabels[theme]}印章`}>
               {knowledgeSpots
                 .filter((spot) => spot.theme === theme)
                 .map((spot) => {
@@ -39,6 +39,8 @@ export function StampBook({ open, onOpenChange, discoveredIds }: StampBookProps)
                       key={spot.id}
                       data-testid={`stamp-slot-${spot.id}`}
                       data-discovered={discovered}
+                      role="listitem"
+                      aria-label={`${spot.title}，${discovered ? '已获得' : '尚未发现'}`}
                       className={`stamp-slot ${discovered ? 'is-discovered' : ''}`}
                     >
                       <span className="stamp-slot__mark" aria-hidden="true">

@@ -55,12 +55,17 @@ function useElementSize(ref: React.RefObject<HTMLElement | null>) {
   return size;
 }
 
-function createHotspotElement(spot: HotspotDatum, guideSpotId?: string | null) {
+function createHotspotElement(
+  spot: HotspotDatum,
+  onSelectSpot: (spot: KnowledgeSpot) => void,
+  guideSpotId?: string | null,
+) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `globe-hotspot globe-hotspot--${spot.theme}`;
   if (guideSpotId === spot.id) button.classList.add('is-guided');
   button.setAttribute('aria-label', `探索${spot.title}`);
+  button.addEventListener('click', () => onSelectSpot(spot));
 
   const glyph = document.createElement('span');
   glyph.className = 'globe-hotspot__glyph';
@@ -176,7 +181,7 @@ export function EarthGlobe({
           htmlLat={(spot) => (spot as HotspotDatum).location.lat}
           htmlLng={(spot) => (spot as HotspotDatum).location.lng}
           htmlAltitude={0.045}
-          htmlElement={(spot) => createHotspotElement(spot as HotspotDatum, guideSpotId)}
+          htmlElement={(spot) => createHotspotElement(spot as HotspotDatum, onSelectSpot, guideSpotId)}
           htmlElementVisibilityModifier={(element, isVisible) => {
             element.classList.toggle('is-behind-globe', !isVisible);
           }}

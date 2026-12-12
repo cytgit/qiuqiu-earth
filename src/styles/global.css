@@ -669,10 +669,17 @@ button {
 
 .knowledge-panel__topbar,
 .sky-mode__topbar {
+  position: sticky;
+  top: calc(var(--space-4) * -1);
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  margin: calc(var(--space-4) * -1) calc(var(--space-6) * -1) 0;
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid transparent;
+  background: var(--surface);
 }
 
 .knowledge-panel__back,
@@ -1169,7 +1176,7 @@ button {
 }
 
 .modal-content__body {
-  padding: var(--space-5, 20px) var(--space-6) var(--space-6);
+  padding: var(--space-4) var(--space-6) var(--space-6);
 }
 
 .guide-overlay {
@@ -1292,7 +1299,7 @@ button {
 
 .stamp-book-groups {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .stamp-book-group h3 {
@@ -1310,7 +1317,7 @@ button {
 
 .stamp-slot {
   display: grid;
-  min-height: 86px;
+  min-height: 72px;
   place-items: center;
   align-content: center;
   gap: 6px;
@@ -1491,5 +1498,124 @@ button {
 
   .parent-danger-zone {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 900px), (orientation: portrait) {
+  .explorer-shell,
+  .explorer-shell--detail,
+  .explorer-shell--sky {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 82px minmax(0, 1fr) 76px;
+  }
+
+  .explorer-header {
+    padding: var(--space-3) var(--space-4) 0;
+  }
+
+  .brand-lockup--compact .brand-title {
+    font-size: 28px;
+  }
+
+  .brand-kicker {
+    font-size: 11px;
+  }
+
+  .header-actions {
+    gap: var(--space-1);
+  }
+
+  .header-actions .ui-icon-button {
+    width: 52px;
+    height: 52px;
+  }
+
+  .globe-stage {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .globe-stage--dimmed .earth-globe,
+  .globe-stage--dimmed .world-map-fallback {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+
+  .theme-dock {
+    grid-column: 1;
+    grid-row: 3;
+    gap: var(--space-1);
+    padding: 0 var(--space-3) var(--space-3);
+  }
+
+  .explorer-shell--detail .theme-dock,
+  .explorer-shell--sky .theme-dock {
+    display: none;
+  }
+
+  .theme-dock__item {
+    min-width: 0;
+    height: 56px;
+    flex: 1;
+    padding-inline: var(--space-2);
+  }
+
+  .theme-dock__item span {
+    font-size: 11px;
+  }
+
+  .knowledge-panel,
+  .sky-mode {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    left: var(--space-3);
+    grid-column: 1;
+    grid-row: auto;
+    max-height: 56dvh;
+    margin: 0;
+  }
+
+  .knowledge-panel {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .knowledge-panel .spot-artwork {
+    max-height: 180px;
+    aspect-ratio: 16 / 7;
+  }
+
+  .sky-mode {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .sky-mode__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sky-card {
+    grid-template-columns: 1fr;
+  }
+
+  .sky-card .spot-artwork {
+    height: 118px;
+  }
+
+  .sky-card__copy {
+    padding: var(--space-2) var(--space-3) var(--space-3);
+  }
+
+  .guide-overlay {
+    right: var(--space-3);
+    bottom: 88px;
+    left: var(--space-3);
+  }
+
+  .guide-overlay__mascot {
+    width: 92px;
+  }
+
+  .guide-overlay__bubble p {
+    font-size: 16px;
   }
 }
