@@ -103,3 +103,15 @@
 | 暂停与减少动效 | Playwright | Verified locally |
 | PWA 纹理离线缓存 | Build + offline E2E | Verified locally |
 | 性能与资源预算 | Playwright performance | 1.42MB / 60.7fps |
+
+
+## v0.1.4 Realistic Sun Acceptance
+
+| Requirement | Verification | Result |
+|---|---|---|
+| FBM 太阳表面与边缘变暗 | Browser screenshot | Verified locally |
+| Shader 日冕与细薄日珥 | Browser screenshot | Verified locally |
+| 周期性耀斑与 HDR Bloom | Browser + performance test | Verified locally |
+| 地球昼夜模拟不回归 | Browser screenshot + E2E | Verified locally |
+| 暂停与减少动效 | Playwright | Verified locally |
+| 离线与性能预算 | Build + Playwright | 1.42MB / 60.7fps |

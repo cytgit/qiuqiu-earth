@@ -99,3 +99,12 @@
 - Verification: Vitest 26 项、Playwright 15 项通过；首屏约 1.42MB；60.7fps。
 - Commit: `6034971`。
 - Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
+
+
+## v0.1.4 realistic sun
+
+- Trigger: 用户认为太阳效果过于抽象，要求 Three.js 呈现更真实的太阳。
+- Changes: FBM 颗粒表面、边缘变暗、Shader 日冕、12 组细薄日珥、增强耀斑粒子和 HDR Bloom。
+- Verification: Vitest 26 项、Playwright 15 项通过；首屏约 1.42MB；60.7fps。
+- Commit: `bff2f02`。
+- Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
