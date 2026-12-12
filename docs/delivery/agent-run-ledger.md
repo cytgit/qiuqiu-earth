@@ -108,3 +108,13 @@
 - Verification: Vitest 26 项、Playwright 15 项通过；首屏约 1.42MB；60.7fps。
 - Commit: `bff2f02`。
 - Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
+
+
+## v0.1.5 realistic photosphere rebuild
+
+- Trigger: 用户复核截图后指出旧版仍不像真实太阳表面，要求继续重做。
+- Research: 检查 Solar Wanderer（MIT）`src/scene/sun.js` 和 Solar System Scope 太阳纹理（CC BY 4.0），记录在 `github-code-reference.md` 与 `space-assets.md`。
+- Changes: 真实纹理结构、平均亮度归一、暖白色温、五阶临边昏暗、`r^-2.5` K 日冕、等离子日珥、局部耀斑、`OutputPass` 与低强度 Bloom。
+- Verification: Vitest 26 项；Playwright 15 项；首屏 1,681,256 bytes；60.7fps；三种视口无横向溢出；离线与暂停回归通过。
+- Commit: `c892b60`。
+- Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
