@@ -105,6 +105,7 @@ test('portrait knowledge card becomes a bottom drawer', async ({ page }) => {
 
 test('capture cosmic system and direct moon manipulation', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('.cosmos-scene')).toHaveAttribute('data-effects', 'sun-prominences-flares earth-day-night');
   const skipGuide = page.getByRole('button', { name: '跳过引导' });
   if (await skipGuide.isVisible()) await skipGuide.click();
   await page.waitForTimeout(700);

@@ -459,3 +459,15 @@ PWA 缓存应用壳、内容 JSON、地球纹理、插画和音频。内容版�
 - 使用本地地球和月球纹理，NASA 与 Natural Earth 来源记录在 `docs/delivery/space-assets.md`。
 - 动画提供暂停、重置视角和 `prefers-reduced-motion` 默认暂停。
 - 上海天文馆公开展陈资料的参考与取舍记录在 `docs/delivery/shanghai-astronomy-reference.md`。
+
+
+## 18. v0.1.3 太阳活动与地球昼夜模拟
+
+- 太阳不再使用纯黄色基础材质，改为程序化颗粒纹理、动态日冕、7 组日珥和周期性粒子耀斑。
+- 耀斑约每 7 秒循环一次，粒子从太阳表面向外释放并逐渐衰减。
+- 地球使用昼夜双纹理 Shader，根据地球与太阳的实时世界方向计算昼夜分界。
+- 夜面显示深蓝地表和暖色城市灯光，地球自转时城市灯光随纹理旋转。
+- 地球绕太阳公转时每帧更新太阳方向，使受光面随公转变化。
+- 暂停运动时同时停止自转、公转、日珥脉动和耀斑粒子。
+- `prefers-reduced-motion` 默认暂停自动运动，可由用户手动继续。
+- 新增 `earth-night-2k.jpg`、`sun-1k.jpg` 和对应生成脚本，来源记录见 `docs/delivery/space-assets.md`。

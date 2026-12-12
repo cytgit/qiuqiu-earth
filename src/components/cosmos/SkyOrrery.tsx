@@ -201,10 +201,17 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
     const milkyWay = createMilkyWay(1300);
     scene.add(starField, farStars, milkyWay);
 
-    const sun = new THREE.Mesh(
-      new THREE.SphereGeometry(1.9, 64, 64),
-      new THREE.MeshBasicMaterial({ color: '#f6b84a' }),
-    );
+    const textureLoader = new THREE.TextureLoader();
+    const sunTexture = textureLoader.load('/textures/sun-1k.jpg');
+    sunTexture.colorSpace = THREE.SRGBColorSpace;
+    sunTexture.wrapS = THREE.RepeatWrapping;
+    sunTexture.wrapT = THREE.ClampToEdgeWrapping;
+    sunTexture.repeat.set(1.4, 1);
+    const sunMaterial = new THREE.MeshBasicMaterial({
+      map: sunTexture,
+      color: '#ffc55c',
+    });
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(1.9, 64, 64), sunMaterial);
     sun.userData.body = 'sun';
     scene.add(sun);
     const sunlight = new THREE.PointLight('#ffd688', 3.4, 72, 1.15);
@@ -224,6 +231,80 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
     glow.scale.set(8.6, 8.6, 1);
     scene.add(glow);
 
+    const prominences: Array<{ mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; phase: number }> = [];
+    const prominenceGroup = new THREE.Group();
+    const prominenceRandom = seededRandom(4119);
+    for (let index = 0; index < 7; index += 1) {
+      const angle = (index / 7) * Math.PI * 2 + prominenceRandom() * 0.22;
+      const span = 0.42 + prominenceRandom() * 0.28;
+      const height = 2.25 + prominenceRandom() * 0.75;
+      const points = [
+        new THREE.Vector3(Math.cos(angle) * 1.91, Math.sin(angle) * 1.91, 0),
+        new THREE.Vector3(Math.cos(angle + span * 0.35) * height, Math.sin(angle + span * 0.35) * height, 0.18),
+        new THREE.Vector3(Math.cos(angle + span * 0.7) * (height + 0.4), Math.sin(angle + span * 0.7) * (height + 0.4), -0.1),
+        new THREE.Vector3(Math.cos(angle + span) * 1.91, Math.sin(angle + span) * 1.91, 0),
+      ];
+      const curve = new THREE.CatmullRomCurve3(points);
+      const geometry = new THREE.TubeGeometry(curve, 34, 0.028 + prominenceRandom() * 0.02, 6, false);
+      const material = new THREE.MeshBasicMaterial({
+        color: index % 2 === 0 ? '#FFB43E' : '#FF7A24',
+        transparent: true,
+        opacity: 0.58,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(geometry, material);
+      const orient = new THREE.Group();
+      orient.rotation.set(prominenceRandom() * 1.8 - 0.9, prominenceRandom() * 1.8 - 0.9, prominenceRandom() * 1.8 - 0.9);
+      orient.add(mesh);
+      prominenceGroup.add(orient);
+      prominences.push({ mesh, material, phase: prominenceRandom() * Math.PI * 2 });
+    }
+    scene.add(prominenceGroup);
+
+    const flareCount = 64;
+    const flarePositions = new Float32Array(flareCount * 3);
+    const flareVelocities: THREE.Vector3[] = [];
+    const flareGeometry = new THREE.BufferGeometry();
+    flareGeometry.setAttribute('position', new THREE.BufferAttribute(flarePositions, 3));
+    const flareMaterial = new THREE.PointsMaterial({
+      color: '#FFD27A',
+      size: 0.12,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    const flareParticles = new THREE.Points(flareGeometry, flareMaterial);
+    scene.add(flareParticles);
+    const flareRandom = seededRandom(8104);
+    let flareAge = 2.2;
+    const resetFlare = () => {
+      const theta = flareRandom() * Math.PI * 2;
+      const phi = Math.acos(2 * flareRandom() - 1);
+      const origin = new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta),
+        Math.cos(phi),
+        Math.sin(phi) * Math.sin(theta),
+      ).multiplyScalar(1.94);
+      flareVelocities.length = 0;
+      for (let index = 0; index < flareCount; index += 1) {
+        const direction = origin.clone().normalize();
+        const tangent = new THREE.Vector3(-direction.y, direction.x, flareRandom() - 0.5).normalize();
+        const velocity = direction
+          .clone()
+          .multiplyScalar(0.8 + flareRandom() * 1.5)
+          .addScaledVector(tangent, (flareRandom() - 0.5) * 0.75);
+        flareVelocities.push(velocity);
+        flarePositions[index * 3] = origin.x + direction.x * flareRandom() * 0.24;
+        flarePositions[index * 3 + 1] = origin.y + direction.y * flareRandom() * 0.24;
+        flarePositions[index * 3 + 2] = origin.z + direction.z * flareRandom() * 0.24;
+      }
+      flareGeometry.attributes.position.needsUpdate = true;
+    };
+    resetFlare();
+
     const earthOrbit = new THREE.Group();
     scene.add(earthOrbit);
     earthOrbit.add(createOrbit(7.4, '#77d6d0', 0.26));
@@ -236,17 +317,43 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
     earthTilt.rotation.z = THREE.MathUtils.degToRad(23.4);
     earthGroup.add(earthTilt);
 
-    const textureLoader = new THREE.TextureLoader();
     const earthTexture = textureLoader.load('/textures/earth-2k.jpg');
     earthTexture.colorSpace = THREE.SRGBColorSpace;
-    const earth = new THREE.Mesh(
-      new THREE.SphereGeometry(1.05, 64, 64),
-      new THREE.MeshPhongMaterial({
-        map: earthTexture,
-        shininess: 7,
-        specular: new THREE.Color('#2e6572'),
-      }),
-    );
+    const earthNightTexture = textureLoader.load('/textures/earth-night-2k.jpg');
+    earthNightTexture.colorSpace = THREE.SRGBColorSpace;
+    const earthSunDirection = new THREE.Vector3(1, 0, 0);
+    const earthMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        dayMap: { value: earthTexture },
+        nightMap: { value: earthNightTexture },
+        sunDirection: { value: earthSunDirection },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          vUv = uv;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D dayMap;
+        uniform sampler2D nightMap;
+        uniform vec3 sunDirection;
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          vec3 normal = normalize(vWorldNormal);
+          float sunDot = dot(normal, normalize(sunDirection));
+          float daylight = smoothstep(-0.16, 0.2, sunDot);
+          vec3 dayColor = texture2D(dayMap, vUv).rgb * (0.42 + 0.72 * max(sunDot, 0.0));
+          vec3 nightColor = texture2D(nightMap, vUv).rgb;
+          gl_FragColor = vec4(mix(nightColor, dayColor, daylight), 1.0);
+        }
+      `,
+    });
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(1.05, 64, 64), earthMaterial);
     earth.userData.body = 'earth';
     earthTilt.add(earth);
 
@@ -361,10 +468,42 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
         moonOrbit.rotation.y += delta * 0.92;
         moon.rotation.y = -moonOrbit.rotation.y;
         sun.rotation.y += delta * 0.08;
+        sunTexture.offset.x += delta * 0.006;
         starField.rotation.y += delta * 0.003;
         farStars.rotation.y -= delta * 0.0015;
         milkyWay.rotation.y += delta * 0.001;
+
+        const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 1.6);
+        glow.scale.setScalar(8.45 + pulse * 0.45);
+        glow.material.opacity = 0.72 + pulse * 0.24;
+        sunlight.intensity = 3.1 + pulse * 0.42;
+        for (const prominence of prominences) {
+          const wave = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 1.25 + prominence.phase);
+          prominence.material.opacity = 0.42 + wave * 0.32;
+          prominence.mesh.scale.setScalar(0.97 + wave * 0.055);
+        }
+
+        flareAge += delta;
+        if (flareAge > 7.2) {
+          flareAge = 0;
+          resetFlare();
+        }
+        const flareVisible = flareAge < 2.4;
+        flareMaterial.opacity = flareVisible ? Math.max(0, 0.92 - flareAge * 0.34) : 0;
+        if (flareVisible) {
+          for (let index = 0; index < flareVelocities.length; index += 1) {
+            const velocity = flareVelocities[index];
+            flarePositions[index * 3] += velocity.x * delta;
+            flarePositions[index * 3 + 1] += velocity.y * delta;
+            flarePositions[index * 3 + 2] += velocity.z * delta;
+            velocity.multiplyScalar(0.986);
+          }
+          flareGeometry.attributes.position.needsUpdate = true;
+        }
       }
+      const earthWorldPosition = new THREE.Vector3();
+      earth.getWorldPosition(earthWorldPosition);
+      earthSunDirection.copy(sun.position).sub(earthWorldPosition).normalize();
       controls.update();
       updateLabels();
       renderer.render(scene, camera);
@@ -386,7 +525,9 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
         }
       });
       earthTexture.dispose();
+      earthNightTexture.dispose();
       moonTexture.dispose();
+      sunTexture.dispose();
       controls.dispose();
       renderer.dispose();
       renderer.domElement.remove();
@@ -398,7 +539,7 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
   }
 
   return (
-    <section className="cosmos-scene" aria-label="太阳—地球—月球三维场景">
+    <section className="cosmos-scene" aria-label="太阳—地球—月球三维场景" data-effects="sun-prominences-flares earth-day-night">
       <div ref={containerRef} className="cosmos-canvas-host" />
       <div className="cosmos-title">
         <span>天体运行系统</span>
@@ -427,7 +568,7 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
       <div className="cosmos-hud">
         <div className="cosmos-hud__status">
           <span className="cosmos-hud__dot" />
-          <span>{paused ? '运动已暂停' : '自转与公转演示中'}</span>
+          <span>{paused ? '运动已暂停' : '自转 · 公转 · 昼夜演示中'}</span>
         </div>
         <div className="cosmos-hud__actions">
           <button type="button" aria-label={paused ? '继续运动' : '暂停运动'} onClick={() => setPaused((value) => !value)}>
