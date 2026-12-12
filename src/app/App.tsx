@@ -1,12 +1,18 @@
 import { BookOpen, Settings2, Volume2, VolumeX } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { EarthGlobe } from '../components/globe/EarthGlobe';
+import { GuideOverlay } from '../components/guide/GuideOverlay';
 import { KnowledgePanel } from '../components/knowledge/KnowledgePanel';
+import { ParentGate } from '../components/parent/ParentGate';
+import { StampBook } from '../components/stamps/StampBook';
 import { SkyMode } from '../components/sky/SkyMode';
 import { IconButton } from '../components/ui/IconButton';
 import { knowledgeSpots, skySpots } from '../content/spots';
 import { themeLabels, themeOrder, type Theme } from '../content/schema';
 import {
+  clearProgress,
+  completeGuide,
+  defaultProgress,
   getProgressStorage,
   loadProgress,
   markDiscovered,
@@ -75,10 +81,19 @@ export function App() {
   const [soundOn, setSoundOn] = useState(true);
   const [progress, setProgress] = useState(() => loadProgress());
   const [stampToast, setStampToast] = useState<string | null>(null);
+  const [stampBookOpen, setStampBookOpen] = useState(false);
+  const [parentOpen, setParentOpen] = useState(false);
+  const [guideSpotId, setGuideSpotId] = useState<string | null>(null);
+  const parentHoldTimer = useRef<number | null>(null);
 
   const activeSpot = useMemo(
     () => knowledgeSpots.find((spot) => spot.id === activeSpotId) ?? null,
     [activeSpotId],
+  );
+
+  const guideFocusSpot = useMemo(
+    () => knowledgeSpots.find((spot) => spot.id === guideSpotId) ?? null,
+    [guideSpotId],
   );
 
   const visibleSpots = useMemo(
@@ -103,11 +118,51 @@ export function App() {
     const spot = knowledgeSpots.find((item) => item.id === id);
     if (!spot) return;
     setProgress((current) => {
-      const next = markDiscovered(current, id);
+      let next = markDiscovered(current, id);
+      if (guideSpotId === id) next = completeGuide(next);
       saveProgress(getProgressStorage(), next);
       return next;
     });
+    if (guideSpotId === id) setGuideSpotId(null);
     setStampToast(`找到${spot.stamp.label}，收进印章册啦！`);
+  };
+
+  const startGuide = () => {
+    setActiveTheme('life');
+    setActiveSpotId(null);
+    setGuideSpotId('african-elephant');
+  };
+
+  const skipGuide = () => {
+    setProgress((current) => {
+      const next = completeGuide(current);
+      saveProgress(getProgressStorage(), next);
+      return next;
+    });
+    setGuideSpotId(null);
+  };
+
+  const cancelParentHold = () => {
+    if (parentHoldTimer.current !== null) {
+      window.clearTimeout(parentHoldTimer.current);
+      parentHoldTimer.current = null;
+    }
+  };
+
+  const startParentHold = () => {
+    cancelParentHold();
+    parentHoldTimer.current = window.setTimeout(() => {
+      setParentOpen(true);
+      parentHoldTimer.current = null;
+    }, 2000);
+  };
+
+  const clearAllProgress = () => {
+    clearProgress(getProgressStorage());
+    setProgress(defaultProgress());
+    setGuideSpotId(null);
+    setActiveSpotId(null);
+    setStampToast('探索进度已清除');
   };
 
   return (
@@ -129,10 +184,24 @@ export function App() {
           <IconButton
             label="打开印章册"
             visualLabel={`印章 ${progress.discoveredIds.length}/12`}
+            onClick={() => setStampBookOpen(true)}
           >
             <BookOpen size={23} strokeWidth={1.75} />
           </IconButton>
-          <IconButton label="家长设置" visualLabel="家长">
+          <IconButton
+            label="长按进入家长设置"
+            visualLabel="家长"
+            aria-description="长按两秒进入家长设置"
+            onPointerDown={startParentHold}
+            onPointerUp={cancelParentHold}
+            onPointerLeave={cancelParentHold}
+            onPointerCancel={cancelParentHold}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') startParentHold();
+            }}
+            onKeyUp={cancelParentHold}
+            onContextMenu={(event) => event.preventDefault()}
+          >
             <Settings2 size={23} strokeWidth={1.75} />
           </IconButton>
         </div>
@@ -147,9 +216,9 @@ export function App() {
         <EarthGlobe
           spots={visibleSpots}
           onSelectSpot={(spot) => setActiveSpotId(spot.id)}
-          focusSpot={activeSpot}
-          autoRotate={!activeSpot && !isSkyOpen}
-          guideSpotId={null}
+          focusSpot={activeSpot ?? (guideSpotId ? guideFocusSpot : null)}
+          autoRotate={!activeSpot && !isSkyOpen && !guideSpotId}
+          guideSpotId={guideSpotId}
           activeSpotId={activeSpotId}
         />
       </section>
@@ -193,6 +262,28 @@ export function App() {
           onClose={() => setActiveTheme('all')}
         />
       ) : null}
+
+      {!progress.guideCompleted && !activeSpot ? (
+        <GuideOverlay
+          mode={guideSpotId ? 'search' : 'intro'}
+          onFindElephant={startGuide}
+          onSkip={skipGuide}
+        />
+      ) : null}
+
+      <StampBook
+        open={stampBookOpen}
+        onOpenChange={setStampBookOpen}
+        discoveredIds={progress.discoveredIds}
+      />
+
+      <ParentGate
+        open={parentOpen}
+        onOpenChange={setParentOpen}
+        soundOn={soundOn}
+        onSoundChange={setSoundOn}
+        onClearProgress={clearAllProgress}
+      />
 
       {stampToast ? (
         <div className="stamp-toast" role="status" aria-live="polite">
