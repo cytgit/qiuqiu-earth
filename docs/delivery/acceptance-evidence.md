@@ -2,8 +2,8 @@
 
 ## Delivery
 
-- Scope: 《地球转转》v0.1.5，写实太阳光球层、临边昏暗、K 日冕、等离子日珥和局部耀斑。
-- Version/commit: `v0.1.5` / `c892b60`。
+- Scope: 《地球转转》v0.1.6，写实太阳场景与全页面无衬线字体统一。
+- Version/commit: `v0.1.6` / `6d2a5a5`。
 - Environment: macOS，Node `v24.22.3`，pnpm `10.34.9`，Vite `8.4.2`，Playwright `1.66.0`，Chrome headless。
 - Deployment: 用户明确接受暂不线上部署，本次仅本地交付。
 - Date: 2026-12-13。
@@ -12,6 +12,7 @@
 
 | Requirement | Method | Command/observation | Result | Artifact | Verified by |
 |---|---|---|---|---|---|
+| 全页面不再出现楷体或宋体 | Playwright 计算样式检查 | 主场景、太阳知识卡、印章册、地球主页 | 所有可见文字仅计算出一套 `PingFang SC / Noto Sans SC / Microsoft YaHei / sans-serif` 字体栈 | 测试日志 | 当前执行者 |
 | 太阳表面不再由程序化色块覆盖 | 真实太阳纹理 + Shader 归一化 | 默认和缩放视角检查 | 米粒组织、活动区和明暗结构连续可辨 | [cosmos-main.png](screenshots/cosmos-main.png) | 当前执行者 |
 | 日面颜色与临边昏暗可信 | 暖白黑体色 + 五阶临边昏暗 | 真实浏览器截图 | 日面为暖白色，边缘更暗且略偏红 | cosmos 截图 | 当前执行者 |
 | 日冕不再是均匀放射状光晕 | `r^-2.5` K 冕、低频冕流、极区变暗 | 默认视角检查 | 日冕低亮度贴合日面，未遮盖米粒组织 | cosmos 截图 | 当前执行者 |
@@ -23,22 +24,22 @@
 | 暂停与减少动效 | Playwright | 视觉测试 | 暂停后自转、公转和耀斑停止推进；减少动效默认暂停 | 测试日志 | 当前执行者 |
 | 3 种视口无横向溢出 | Playwright | 1180×820、1024×768、820×1180 | 通过 | cosmos/Earth 截图 | 当前执行者 |
 | 离线重新打开 | Playwright `context.setOffline(true)` | E2E | 通过，太阳纹理已预缓存 | 测试日志 | 当前执行者 |
-| 首屏资源预算 | Playwright resource timing | `tests/performance.spec.ts` | 1,681,256 bytes | 测试日志 | 当前执行者 |
+| 首屏资源预算 | Playwright resource timing | `tests/performance.spec.ts` | 1,681,227 bytes | 测试日志 | 当前执行者 |
 | 动画性能 | requestAnimationFrame 采样 | `tests/performance.spec.ts` | 60.7fps | 测试日志 | 当前执行者 |
 | 单元/组件测试 | Vitest | `pnpm test` | 26 项通过 | 测试日志 | 当前执行者 |
-| 真实浏览器测试 | Playwright | `pnpm test:e2e` | 15 项通过 | 测试日志 | 当前执行者 |
-| 生产构建与 PWA | Vite + Workbox | `pnpm build` | 38 项预缓存，约 4,798.68KiB | `dist/` | 当前执行者 |
+| 真实浏览器测试 | Playwright | `pnpm test:e2e` | 16 项通过 | 测试日志 | 当前执行者 |
+| 生产构建与 PWA | Vite + Workbox | `pnpm build` | 38 项预缓存，约 4,798.69KiB | `dist/` | 当前执行者 |
 | 纹理授权与来源 | 素材文档与许可证 | 文档检查 | Solar System Scope，CC BY 4.0；代码参考 MIT | [space-assets.md](space-assets.md) | 当前执行者 |
 
 ## Risk-specific checks
 
-- Functional: 太阳光球层、临边昏暗、日冕、日珥、耀斑、地球昼夜和原有交互均正常。
+- Functional: 太阳光球层、临边昏暗、日冕、日珥、耀斑、地球昼夜、无衬线字体和原有交互均正常。
 - Interface/contract: 内容 Schema、进度存储和页面接口无变化；没有新增外部运行时服务。
 - Regression: 首屏引导、印章、家长入口、太阳/月球任务和地球主页往返继续通过。
 - Security: 所有纹理和 Shader 本地化，无账号、追踪或外部运行时纹理请求。
-- Performance: 首屏约 1.68MB，动画采样 60.7fps，PWA 预缓存 38 项。
+- Performance: 首屏约 1.68MB，动画采样 60.7fps，PWA 预缓存 38 项，字体切换没有新增网络字体请求。
 - Accessibility / UX / AX: 减少动效默认暂停，所有天体入口保留按钮语义和可点击标签。
-- Data migration / rollback: 无数据迁移；可回退到 v0.1.4 提交 `d35a009`。
+- Data migration / rollback: 无数据迁移；可回退到 v0.1.5 提交 `2342562`。
 - ML evaluation / drift: 不适用。
 
 ## Not verified

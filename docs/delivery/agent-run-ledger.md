@@ -118,3 +118,12 @@
 - Verification: Vitest 26 项；Playwright 15 项；首屏 1,681,256 bytes；60.7fps；三种视口无横向溢出；离线与暂停回归通过。
 - Commit: `c892b60`。
 - Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
+
+
+## v0.1.6 unified sans-serif typography
+
+- Trigger: 用户指出品牌标题楷体不符合参考图，要求全页面移除并统一为无衬线字体。
+- Changes: 合并字体令牌为系统无衬线字体栈；删除楷体、宋体和 WenKai 回退；品牌标题字重改为 600；新增 Playwright 计算字体检查。
+- Verification: Vitest 26 项；Playwright 16 项；首屏 1,681,227 bytes；60.7fps；主场景、太阳知识卡、印章册和地球主页均无楷体或宋体。
+- Commit: `6d2a5a5`。
+- Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
