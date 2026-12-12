@@ -12,10 +12,12 @@
 
 | Agent/role | Deliverable | Write set | Parallel lane | Outcome |
 |---|---|---|---|---|
-| Coordinator / Implementer | 调研、设计、实现、测试、验收 | 全项目 | 主链 | 完成本地首版 |
+| Coordinator / Implementer | 调研、设计、实现、测试、验收、合并 | 全项目 | 主链 | 完成本地首版并合并 master |
 | Verifier | Vitest、Playwright、截图、性能 | `tests/`、`docs/delivery/` | 主链 | 通过 |
 
 未启用子代理：用户未明确授权委派，且当前实现可按顺序完成。
+
+集成结果：实现分支已合并到 `master`，合并提交 `8cf7d7c`，随后补充减少动效测试稳定性提交 `4433c54`，临时分支已删除。
 
 ## Budget
 

@@ -3,7 +3,7 @@
 ## Delivery
 
 - Scope: 《地球转转》v0.1.0，12 个知识点、3D 地球、语音、互动、印章、天空模式、家长设置和离线 PWA。
-- Version/commit: `eafaaa4`（实现与 E2E 提交）；设计基线 `7f2091d`。
+- Version/commit: `4433c54`（验证稳定化）；合并提交 `8cf7d7c`；设计基线 `7f2091d`。
 - Environment: macOS，Node `v24.22.3`，pnpm `10.34.9`，Vite `8.4.2`，Playwright `1.66.0`，Chrome headless。
 - Date: 2026-12-12。
 
