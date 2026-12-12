@@ -27,7 +27,7 @@ function isProgressState(value: unknown): value is ProgressState {
   );
 }
 
-function browserStorage(): StorageLike | null {
+export function getProgressStorage(): StorageLike | null {
   if (typeof window === 'undefined') return null;
   try {
     return window.localStorage;
@@ -36,7 +36,7 @@ function browserStorage(): StorageLike | null {
   }
 }
 
-export function loadProgress(storage: StorageLike | null = browserStorage()): ProgressState {
+export function loadProgress(storage: StorageLike | null = getProgressStorage()): ProgressState {
   if (!storage) return defaultProgress();
   try {
     const raw = storage.getItem(PROGRESS_STORAGE_KEY);
@@ -68,7 +68,7 @@ export function completeGuide(progress: ProgressState): ProgressState {
   return { ...progress, guideCompleted: true };
 }
 
-export function clearProgress(storage: StorageLike | null = browserStorage()): void {
+export function clearProgress(storage: StorageLike | null = getProgressStorage()): void {
   if (!storage) return;
   try {
     storage.removeItem(PROGRESS_STORAGE_KEY);

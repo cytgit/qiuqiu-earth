@@ -1,9 +1,17 @@
 import { BookOpen, Settings2, Volume2, VolumeX } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { EarthGlobe } from '../components/globe/EarthGlobe';
+import { KnowledgePanel } from '../components/knowledge/KnowledgePanel';
+import { SkyMode } from '../components/sky/SkyMode';
 import { IconButton } from '../components/ui/IconButton';
-import { knowledgeSpots } from '../content/spots';
+import { knowledgeSpots, skySpots } from '../content/spots';
 import { themeLabels, themeOrder, type Theme } from '../content/schema';
+import {
+  getProgressStorage,
+  loadProgress,
+  markDiscovered,
+  saveProgress,
+} from '../lib/progress';
 
 type ThemeIconProps = {
   theme: Theme;
@@ -65,6 +73,8 @@ export function App() {
   const [activeTheme, setActiveTheme] = useState<Theme | 'all'>('all');
   const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(true);
+  const [progress, setProgress] = useState(() => loadProgress());
+  const [stampToast, setStampToast] = useState<string | null>(null);
 
   const activeSpot = useMemo(
     () => knowledgeSpots.find((spot) => spot.id === activeSpotId) ?? null,
@@ -76,8 +86,32 @@ export function App() {
     [activeTheme],
   );
 
+  const isSkyOpen = activeTheme === 'astronomy' && !activeSpot;
+  const shellClass = activeSpot
+    ? 'explorer-shell--detail'
+    : isSkyOpen
+      ? 'explorer-shell--sky'
+      : '';
+
+  useEffect(() => {
+    if (!stampToast) return;
+    const timer = window.setTimeout(() => setStampToast(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [stampToast]);
+
+  const completeSpot = (id: string) => {
+    const spot = knowledgeSpots.find((item) => item.id === id);
+    if (!spot) return;
+    setProgress((current) => {
+      const next = markDiscovered(current, id);
+      saveProgress(getProgressStorage(), next);
+      return next;
+    });
+    setStampToast(`找到${spot.stamp.label}，收进印章册啦！`);
+  };
+
   return (
-    <main className={`explorer-shell ${activeSpot ? 'explorer-shell--detail' : ''}`}>
+    <main className={`explorer-shell ${shellClass}`.trim()}>
       <header className="explorer-header">
         <div className="brand-lockup brand-lockup--compact">
           <span className="brand-kicker">亲子探索</span>
@@ -92,7 +126,10 @@ export function App() {
           >
             {soundOn ? <Volume2 size={23} strokeWidth={1.75} /> : <VolumeX size={23} strokeWidth={1.75} />}
           </IconButton>
-          <IconButton label="打开印章册" visualLabel="印章">
+          <IconButton
+            label="打开印章册"
+            visualLabel={`印章 ${progress.discoveredIds.length}/12`}
+          >
             <BookOpen size={23} strokeWidth={1.75} />
           </IconButton>
           <IconButton label="家长设置" visualLabel="家长">
@@ -101,7 +138,7 @@ export function App() {
         </div>
       </header>
 
-      <section className="globe-stage" aria-label="可转动的地球探索区">
+      <section className={`globe-stage ${isSkyOpen || activeSpot ? 'globe-stage--dimmed' : ''}`.trim()} aria-label="可转动的地球探索区">
         <div className="globe-stage__halo" aria-hidden="true" />
         <div className="globe-stage__label">
           <span className="globe-stage__eyebrow">现在探索</span>
@@ -111,7 +148,7 @@ export function App() {
           spots={visibleSpots}
           onSelectSpot={(spot) => setActiveSpotId(spot.id)}
           focusSpot={activeSpot}
-          autoRotate={!activeSpot}
+          autoRotate={!activeSpot && !isSkyOpen}
           guideSpotId={null}
           activeSpotId={activeSpotId}
         />
@@ -127,7 +164,10 @@ export function App() {
               className={`theme-dock__item ${pressed ? 'is-active' : ''}`}
               aria-label={`只看${themeLabels[theme]}`}
               aria-pressed={pressed}
-              onClick={() => setActiveTheme((current) => (current === theme ? 'all' : theme))}
+              onClick={() => {
+                setActiveSpotId(null);
+                setActiveTheme((current) => (current === theme ? 'all' : theme));
+              }}
             >
               <ThemeIcon theme={theme} />
               <span>{themeLabels[theme]}</span>
@@ -137,14 +177,27 @@ export function App() {
       </nav>
 
       {activeSpot ? (
-        <aside className="spot-peek" aria-label={`${activeSpot.title}知识卡`}>
-          <button type="button" className="spot-peek__close" onClick={() => setActiveSpotId(null)}>
-            回到地球
-          </button>
-          <span className="spot-peek__eyebrow">{themeLabels[activeSpot.theme]}</span>
-          <h2>{activeSpot.title}</h2>
-          <p>{activeSpot.narration.transcript}</p>
-        </aside>
+        <KnowledgePanel
+          spot={activeSpot}
+          soundOn={soundOn}
+          isCompleted={progress.discoveredIds.includes(activeSpot.id)}
+          onClose={() => setActiveSpotId(null)}
+          onComplete={completeSpot}
+        />
+      ) : null}
+
+      {isSkyOpen ? (
+        <SkyMode
+          spots={skySpots}
+          onSelect={(spot) => setActiveSpotId(spot.id)}
+          onClose={() => setActiveTheme('all')}
+        />
+      ) : null}
+
+      {stampToast ? (
+        <div className="stamp-toast" role="status" aria-live="polite">
+          {stampToast}
+        </div>
       ) : null}
     </main>
   );
