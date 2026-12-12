@@ -35,10 +35,15 @@ test('reduced motion disables the guided pulse animation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.getByRole('button', { name: /帮我找非洲象/ }).click();
-  const duration = await page
-    .locator('button[aria-label="探索非洲象"]')
-    .evaluate((element) => getComputedStyle(element, '::after').animationDuration);
-  expect(Number.parseFloat(duration)).toBeLessThan(0.1);
+  const hotspot = page.locator('button[aria-label="探索非洲象"]');
+  await expect(hotspot).toHaveClass(/is-guided/);
+  await expect
+    .poll(async () =>
+      Number.parseFloat(
+        await hotspot.evaluate((element) => getComputedStyle(element, '::after').animationDuration),
+      ),
+    )
+    .toBeLessThan(0.1);
 });
 
 test('hotspots meet touch and focus requirements', async ({ page }) => {
