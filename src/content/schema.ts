@@ -28,6 +28,7 @@ export const interactionIconSchema = z.enum([
   'moon',
   'sun',
   'earth',
+  'rotate',
 ]);
 
 const directManipulationSchema = z.object({

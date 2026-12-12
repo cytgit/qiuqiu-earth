@@ -2528,3 +2528,490 @@ button {
     transform: translateX(-50%) translateY(0) scale(1);
   }
 }
+
+.explorer-shell--cosmos,
+.explorer-shell--cosmos-detail {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 96px minmax(0, 1fr);
+  background: #071a20;
+}
+
+.explorer-shell--cosmos .explorer-header,
+.explorer-shell--cosmos-detail .explorer-header {
+  background: color-mix(in srgb, #071a20 82%, transparent);
+}
+
+.explorer-shell--cosmos .brand-title,
+.explorer-shell--cosmos-detail .brand-title,
+.explorer-shell--cosmos .brand-kicker,
+.explorer-shell--cosmos-detail .brand-kicker {
+  color: #fff6df;
+}
+
+.explorer-shell--cosmos .globe-stage,
+.explorer-shell--cosmos-detail .globe-stage {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.explorer-shell--cosmos .theme-dock,
+.explorer-shell--cosmos-detail .theme-dock {
+  display: none;
+}
+
+.explorer-shell--cosmos .ui-icon-button,
+.explorer-shell--cosmos-detail .ui-icon-button {
+  border-color: rgba(190, 224, 216, 0.24);
+  background: rgba(13, 43, 48, 0.8);
+  color: #fff6df;
+}
+
+.cosmos-scene,
+.cosmos-canvas-host,
+.cosmos-fallback {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.cosmos-scene {
+  background:
+    linear-gradient(180deg, rgba(5, 22, 28, 0.2), rgba(14, 53, 55, 0.16)),
+    #071a20;
+  animation: cosmos-enter 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cosmos-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.cosmos-label-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.cosmos-body-label {
+  position: absolute;
+  display: grid;
+  min-width: 96px;
+  min-height: 50px;
+  place-items: center;
+  gap: 1px;
+  padding: 6px 11px;
+  border: 1px solid rgba(172, 222, 214, 0.34);
+  border-radius: var(--radius-control);
+  background: rgba(7, 26, 32, 0.78);
+  color: #fff6df;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    scale 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.cosmos-body-label:hover,
+.cosmos-body-label:focus-visible,
+.cosmos-body-label.is-active {
+  border-color: #79d7d0;
+  background: rgba(17, 61, 62, 0.94);
+  box-shadow: 0 0 0 7px rgba(121, 215, 208, 0.08), 0 12px 28px rgba(0, 12, 16, 0.35);
+  scale: 1.06;
+}
+
+.cosmos-body-label strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.cosmos-body-label span {
+  color: #a7d5cf;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cosmos-body-label--sun {
+  border-color: rgba(245, 191, 92, 0.48);
+}
+
+.cosmos-body-label--earth {
+  border-color: rgba(121, 215, 208, 0.55);
+}
+
+.cosmos-hud {
+  position: absolute;
+  top: 20px;
+  right: 28px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(167, 213, 207, 0.2);
+  border-radius: var(--radius-control);
+  background: rgba(7, 26, 32, 0.74);
+  color: #c7e2dc;
+  font-size: 12px;
+}
+
+.cosmos-hud__status,
+.cosmos-hud__actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cosmos-hud__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-round);
+  background: #79d7d0;
+  box-shadow: 0 0 0 4px rgba(121, 215, 208, 0.12);
+  animation: cosmos-status-pulse 2s ease-in-out infinite;
+}
+
+.cosmos-hud__actions button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(167, 213, 207, 0.22);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: #d9ece7;
+  cursor: pointer;
+}
+
+.cosmos-hud__actions button:hover {
+  border-color: #79d7d0;
+  background: rgba(121, 215, 208, 0.1);
+}
+
+.cosmos-hint {
+  position: absolute;
+  bottom: 26px;
+  left: 30px;
+  z-index: 8;
+  display: grid;
+  gap: 2px;
+  padding-left: 13px;
+  border-left: 2px solid #79d7d0;
+  color: #c7e2dc;
+}
+
+.cosmos-hint strong {
+  color: #fff6df;
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.cosmos-hint span {
+  font-size: 13px;
+}
+
+.cosmos-hint small {
+  margin-top: 4px;
+  color: #789f9b;
+  font-size: 10px;
+}
+
+.explorer-shell--cosmos-detail .knowledge-panel--cosmos {
+  position: absolute;
+  top: 104px;
+  right: auto;
+  bottom: 72px;
+  left: var(--space-8);
+  z-index: 14;
+  grid-column: 1;
+  grid-row: 2;
+  width: clamp(390px, 38vw, 520px);
+  margin: 0;
+  border-color: rgba(222, 236, 229, 0.34);
+  background: rgba(255, 249, 238, 0.97);
+  box-shadow: 0 22px 70px rgba(2, 22, 25, 0.5);
+  animation: sky-panel-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.earth-portal-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  gap: 18px;
+  background: #071a20;
+  color: #fff6df;
+  animation: portal-fade-in 520ms ease both;
+}
+
+.earth-portal-transition__globe {
+  display: grid;
+  width: min(42vw, 360px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgba(121, 215, 208, 0.45);
+  border-radius: var(--radius-round);
+  box-shadow: 0 0 0 18px rgba(121, 215, 208, 0.06), 0 0 80px rgba(121, 215, 208, 0.16);
+  animation: portal-earth-zoom 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.earth-portal-transition__globe img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-round);
+}
+
+.earth-portal-transition strong {
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.theme-dock__item--portal {
+  border-style: dashed;
+  color: var(--primary);
+}
+
+.cosmos-fallback {
+  display: grid;
+  place-items: center;
+  background: #071a20;
+}
+
+.cosmos-fallback__stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 15% 25%, #fff6d7 0 1px, transparent 1.5px),
+    radial-gradient(circle at 72% 18%, #b9ded8 0 1px, transparent 1.5px),
+    radial-gradient(circle at 35% 67%, #fff6d7 0 1px, transparent 1.5px),
+    radial-gradient(circle at 84% 61%, #b9ded8 0 1px, transparent 1.5px);
+  background-size: 190px 170px, 240px 220px, 280px 250px, 320px 300px;
+  opacity: 0.72;
+}
+
+.cosmos-fallback__sun,
+.cosmos-fallback__earth,
+.cosmos-fallback__moon {
+  position: absolute;
+  border-radius: var(--radius-round);
+}
+
+.cosmos-fallback__sun {
+  top: 36%;
+  left: 24%;
+  width: 170px;
+  height: 170px;
+  background: #e8b44f;
+  box-shadow: 0 0 0 20px rgba(232, 180, 79, 0.08), 0 0 60px rgba(232, 180, 79, 0.34);
+}
+
+.cosmos-fallback__earth {
+  top: 34%;
+  right: 22%;
+  width: 130px;
+  height: 130px;
+  background: #5d8f9a;
+  border: 3px solid #cfe7df;
+}
+
+.cosmos-fallback__moon {
+  top: 52%;
+  right: 13%;
+  width: 38px;
+  height: 38px;
+  background: #aaa69a;
+}
+
+.cosmos-fallback__body {
+  position: absolute;
+  display: grid;
+  min-width: 120px;
+  min-height: 58px;
+  place-items: center;
+  gap: 1px;
+  padding: 8px 12px;
+  border: 1px solid rgba(167, 213, 207, 0.32);
+  border-radius: var(--radius-control);
+  background: rgba(7, 26, 32, 0.86);
+  color: #fff6df;
+  cursor: pointer;
+}
+
+.cosmos-fallback__body strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.cosmos-fallback__body span {
+  color: #a7d5cf;
+  font-size: 11px;
+}
+
+.cosmos-fallback__body--sun {
+  top: calc(36% + 188px);
+  left: calc(24% + 35px);
+}
+
+.cosmos-fallback__body--earth {
+  top: calc(34% + 148px);
+  right: calc(22% + 5px);
+}
+
+.cosmos-fallback__body--moon {
+  top: calc(52% + 50px);
+  right: calc(13% - 42px);
+}
+
+.cosmos-fallback__note {
+  position: absolute;
+  bottom: 22px;
+  color: #789f9b;
+  font-size: 12px;
+}
+
+@keyframes cosmos-enter {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cosmos-status-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes portal-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes portal-earth-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.62);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 900px), (orientation: portrait) {
+  .cosmos-hud {
+    top: 12px;
+    right: 12px;
+  }
+
+  .cosmos-hint {
+    bottom: 18px;
+    left: 18px;
+  }
+
+  .cosmos-body-label {
+    min-width: 86px;
+    min-height: 50px;
+    padding: 6px 9px;
+  }
+
+  .explorer-shell--cosmos-detail .knowledge-panel--cosmos {
+    top: auto;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    left: var(--space-3);
+    width: auto;
+    max-height: 58dvh;
+  }
+
+  .cosmos-fallback__sun {
+    top: 30%;
+    left: 16%;
+    width: 120px;
+    height: 120px;
+  }
+
+  .cosmos-fallback__earth {
+    top: 32%;
+    right: 14%;
+    width: 98px;
+    height: 98px;
+  }
+
+  .cosmos-fallback__moon {
+    top: 49%;
+    right: 8%;
+  }
+
+  .cosmos-fallback__body--sun {
+    top: calc(30% + 132px);
+    left: 11%;
+  }
+
+  .cosmos-fallback__body--earth {
+    top: calc(32% + 112px);
+    right: 6%;
+  }
+
+  .cosmos-fallback__body--moon {
+    top: calc(49% + 46px);
+    right: 0;
+  }
+}
+
+.cosmos-title {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  z-index: 8;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  color: #fff6df;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.cosmos-title span {
+  color: #79d7d0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.cosmos-title strong {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.4vw, 28px);
+  letter-spacing: 0.08em;
+  text-shadow: 0 4px 18px rgba(0, 10, 14, 0.65);
+}
+
+@media (max-width: 700px) {
+  .cosmos-title {
+    top: 12px;
+  }
+
+  .cosmos-title strong {
+    font-size: 18px;
+  }
+}

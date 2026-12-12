@@ -1,13 +1,13 @@
 import { BookOpen, Settings2, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SkyOrrery, type CosmicBody } from '../components/cosmos/SkyOrrery';
 import { EarthGlobe } from '../components/globe/EarthGlobe';
 import { GuideOverlay } from '../components/guide/GuideOverlay';
 import { KnowledgePanel } from '../components/knowledge/KnowledgePanel';
 import { ParentGate } from '../components/parent/ParentGate';
 import { StampBook } from '../components/stamps/StampBook';
-import { SkyMode } from '../components/sky/SkyMode';
 import { IconButton } from '../components/ui/IconButton';
-import { knowledgeSpots, skySpots } from '../content/spots';
+import { earthSpots, knowledgeSpots } from '../content/spots';
 import { themeLabels, themeOrder, type Theme } from '../content/schema';
 import {
   clearProgress,
@@ -69,14 +69,19 @@ function ThemeIcon({ theme, size = 26 }: ThemeIconProps) {
 
   return (
     <svg {...common}>
-      <path d="M19.7 14.3A7.7 7.7 0 0 1 9.7 4.3a7.8 7.8 0 1 0 10 10Z" />
-      <path d="m17.1 5.4.7 1.5 1.6.2-1.2 1.2.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.2 1.6-.2.7-1.5Z" />
+      <path d="M4.8 12a7.2 7.2 0 1 0 14.4 0A7.2 7.2 0 1 0 4.8 12Z" />
+      <path d="M12 4.8c2.1 1.7 3.2 4.1 3.2 7.2S14.1 17.5 12 19.2M12 4.8C9.9 6.5 8.8 8.9 8.8 12s1.1 5.5 3.2 7.2" />
+      <circle cx="17.7" cy="6.3" r="2.1" />
     </svg>
   );
 }
 
+type EarthTheme = Exclude<Theme, 'astronomy'>;
+type AppView = 'cosmos' | 'earth';
+
 export function App() {
-  const [activeTheme, setActiveTheme] = useState<Theme | 'all'>('all');
+  const [view, setView] = useState<AppView>('cosmos');
+  const [activeTheme, setActiveTheme] = useState<EarthTheme | 'all'>('all');
   const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [progress, setProgress] = useState(() => loadProgress());
@@ -84,12 +89,20 @@ export function App() {
   const [stampBookOpen, setStampBookOpen] = useState(false);
   const [parentOpen, setParentOpen] = useState(false);
   const [guideSpotId, setGuideSpotId] = useState<string | null>(null);
+  const [earthTransition, setEarthTransition] = useState(false);
   const parentHoldTimer = useRef<number | null>(null);
+  const earthTransitionTimer = useRef<number | null>(null);
 
   const activeSpot = useMemo(
     () => knowledgeSpots.find((spot) => spot.id === activeSpotId) ?? null,
     [activeSpotId],
   );
+
+  const activeCosmicBody = useMemo<CosmicBody | null>(() => {
+    if (activeSpot?.id === 'sun') return 'sun';
+    if (activeSpot?.id === 'moon') return 'moon';
+    return null;
+  }, [activeSpot]);
 
   const guideFocusSpot = useMemo(
     () => knowledgeSpots.find((spot) => spot.id === guideSpotId) ?? null,
@@ -97,17 +110,19 @@ export function App() {
   );
 
   const visibleSpots = useMemo(
-    () => (activeTheme === 'all' ? knowledgeSpots : knowledgeSpots.filter((spot) => spot.theme === activeTheme)),
+    () => (activeTheme === 'all' ? earthSpots : earthSpots.filter((spot) => spot.theme === activeTheme)),
     [activeTheme],
   );
 
-  const isSkyTheme = activeTheme === 'astronomy';
-  const shellClass = activeSpot?.theme === 'astronomy'
-    ? 'explorer-shell--sky-detail'
-    : activeSpot
-      ? 'explorer-shell--detail'
-      : isSkyTheme
-        ? 'explorer-shell--sky'
+  const earthThemeOrder = useMemo(() => themeOrder.filter((theme): theme is EarthTheme => theme !== 'astronomy'), []);
+
+  const shellClass =
+    view === 'cosmos'
+      ? activeSpot
+        ? 'explorer-shell--cosmos-detail'
+        : 'explorer-shell--cosmos'
+      : activeSpot
+        ? 'explorer-shell--detail'
         : '';
 
   useEffect(() => {
@@ -119,6 +134,7 @@ export function App() {
   useEffect(
     () => () => {
       if (parentHoldTimer.current !== null) window.clearTimeout(parentHoldTimer.current);
+      if (earthTransitionTimer.current !== null) window.clearTimeout(earthTransitionTimer.current);
     },
     [],
   );
@@ -136,7 +152,35 @@ export function App() {
     setStampToast(`找到${spot.stamp.label}，收进印章册啦！`);
   };
 
+  const enterEarth = () => {
+    if (earthTransition) return;
+    setActiveSpotId(null);
+    setEarthTransition(true);
+    earthTransitionTimer.current = window.setTimeout(() => {
+      setView('earth');
+      setActiveTheme('all');
+      setEarthTransition(false);
+      earthTransitionTimer.current = null;
+    }, 560);
+  };
+
+  const handleCosmicBody = (body: CosmicBody) => {
+    if (body === 'earth') {
+      enterEarth();
+      return;
+    }
+    setActiveSpotId(body);
+  };
+
+  const returnToCosmos = () => {
+    setActiveSpotId(null);
+    setGuideSpotId(null);
+    setActiveTheme('all');
+    setView('cosmos');
+  };
+
   const startGuide = () => {
+    setView('earth');
     setActiveTheme('life');
     setActiveSpotId(null);
     setGuideSpotId('african-elephant');
@@ -171,6 +215,7 @@ export function App() {
     setProgress(defaultProgress());
     setGuideSpotId(null);
     setActiveSpotId(null);
+    setView('cosmos');
     setStampToast('探索进度已清除');
   };
 
@@ -216,16 +261,12 @@ export function App() {
         </div>
       </header>
 
-      <section className={`globe-stage ${isSkyTheme ? 'globe-stage--sky' : ''} ${activeSpot && !isSkyTheme ? 'globe-stage--dimmed' : ''}`.trim()} aria-label={isSkyTheme ? '沉浸式星空探索区' : '可转动的地球探索区'}>
-        {isSkyTheme ? (
-          <SkyMode
-            spots={skySpots}
-            onSelect={(spot) => setActiveSpotId(spot.id)}
-            onBack={() => {
-              setActiveSpotId(null);
-              setActiveTheme('all');
-            }}
-          />
+      <section
+        className={`globe-stage ${view === 'earth' && activeSpot ? 'globe-stage--dimmed' : ''}`.trim()}
+        aria-label={view === 'cosmos' ? '太阳—地球—月球探索区' : '可转动的地球探索区'}
+      >
+        {view === 'cosmos' ? (
+          <SkyOrrery onSelectBody={handleCosmicBody} activeBody={activeCosmicBody} />
         ) : (
           <>
             <div className="globe-stage__halo" aria-hidden="true" />
@@ -245,27 +286,38 @@ export function App() {
         )}
       </section>
 
-      <nav className="theme-dock" aria-label="探索主题">
-        {themeOrder.map((theme) => {
-          const pressed = activeTheme === theme;
-          return (
-            <button
-              key={theme}
-              type="button"
-              className={`theme-dock__item ${pressed ? 'is-active' : ''}`}
-              aria-label={`只看${themeLabels[theme]}`}
-              aria-pressed={pressed}
-              onClick={() => {
-                setActiveSpotId(null);
-                setActiveTheme((current) => (current === theme ? 'all' : theme));
-              }}
-            >
-              <ThemeIcon theme={theme} />
-              <span>{themeLabels[theme]}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {view === 'earth' ? (
+        <nav className="theme-dock" aria-label="地球探索主题">
+          {earthThemeOrder.map((theme) => {
+            const pressed = activeTheme === theme;
+            return (
+              <button
+                key={theme}
+                type="button"
+                className={`theme-dock__item ${pressed ? 'is-active' : ''}`}
+                aria-label={`只看${themeLabels[theme]}`}
+                aria-pressed={pressed}
+                onClick={() => {
+                  setActiveSpotId(null);
+                  setActiveTheme((current) => (current === theme ? 'all' : theme));
+                }}
+              >
+                <ThemeIcon theme={theme} />
+                <span>{themeLabels[theme]}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="theme-dock__item theme-dock__item--portal"
+            aria-label="返回太阳—地球—月球"
+            onClick={returnToCosmos}
+          >
+            <ThemeIcon theme="astronomy" />
+            <span>宇宙</span>
+          </button>
+        </nav>
+      ) : null}
 
       {activeSpot ? (
         <KnowledgePanel
@@ -275,8 +327,17 @@ export function App() {
           isCompleted={progress.discoveredIds.includes(activeSpot.id)}
           onClose={() => setActiveSpotId(null)}
           onComplete={completeSpot}
-          className={activeSpot.theme === 'astronomy' ? 'knowledge-panel--sky' : ''}
+          className={view === 'cosmos' ? 'knowledge-panel--sky knowledge-panel--cosmos' : ''}
         />
+      ) : null}
+
+      {earthTransition ? (
+        <div className="earth-portal-transition" role="status" aria-live="polite">
+          <div className="earth-portal-transition__globe">
+            <img src="/icons/icon.svg" alt="" />
+          </div>
+          <strong>正在进入地球家园</strong>
+        </div>
       ) : null}
 
       {!progress.guideCompleted && !activeSpot ? (

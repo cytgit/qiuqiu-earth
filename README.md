@@ -4,6 +4,8 @@
 
 ## 首版能力
 
+- 默认宇宙主入口：太阳—地球—月球三维系统
+- 点击太阳或月球进入对应知识任务，点击地球进入地球主页
 - 可旋转、缩放的 3D 地球，以及 WebGL 不可用时的 2D 地图降级
 - 4 个主题、12 个本地知识点
 - 12 个知识点全部使用“拖动对象到目标”的直接操作，同时支持先点对象再点目标
@@ -59,4 +61,6 @@ pnpm test:e2e
 - [交付计划](docs/delivery/delivery-plan.md)
 - [验收证据](docs/delivery/acceptance-evidence.md)
 - [GitHub 代码级参考](docs/delivery/github-code-reference.md)
+- [宇宙场景素材说明](docs/delivery/space-assets.md)
+- [上海天文馆星空参考](docs/delivery/shanghai-astronomy-reference.md)
 - [后续优化项](docs/future-optimizations.md)

@@ -7,8 +7,9 @@ describe('knowledge spots', () => {
     const parsed = parseKnowledgeSpots(knowledgeSpots);
     expect(parsed).toHaveLength(12);
     expect(new Set(parsed.map((spot) => spot.theme))).toEqual(new Set(themeOrder));
+    const expectedCounts = { life: 3, 'earth-science': 4, 'natural-history': 3, astronomy: 2 } as const;
     for (const theme of themeOrder) {
-      expect(parsed.filter((spot) => spot.theme === theme)).toHaveLength(3);
+      expect(parsed.filter((spot) => spot.theme === theme)).toHaveLength(expectedCounts[theme]);
     }
   });
 

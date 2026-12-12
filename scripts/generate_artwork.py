@@ -339,33 +339,6 @@ write('sun', f'''
   <path d="M55 466 C140 450 218 469 295 454 C377 438 445 450 515 468 C603 490 698 470 765 454" stroke="{MINT}" stroke-width="8"/>
 ''')
 
-write('solar-system', f'''
-  <rect x="0" y="0" width="800" height="560" rx="18" fill="#203A42" stroke="none"/>
-  <circle cx="166" cy="280" r="74" fill="{YELLOW}"/>
-  <g fill="none" stroke="{PAPER}" stroke-width="3" opacity=".55">
-    <ellipse cx="166" cy="280" rx="144" ry="90"/>
-    <ellipse cx="166" cy="280" rx="226" ry="144"/>
-    <ellipse cx="166" cy="280" rx="318" ry="198"/>
-    <ellipse cx="166" cy="280" rx="424" ry="254"/>
-  </g>
-  <g stroke="{INK}" stroke-width="4">
-    <circle cx="302" cy="280" r="17" fill="{SAND}"/>
-    <circle cx="388" cy="280" r="22" fill="{ORANGE}"/>
-    <circle cx="388" cy="280" r="5" fill="{INK}" stroke="none"/>
-    <circle cx="484" cy="280" r="27" fill="{BLUE}"/>
-    <path d="M475 259 C489 265 496 277 491 291" fill="{LEAF}" stroke="none"/>
-    <circle cx="488" cy="286" r="5" fill="{INK}" stroke="none"/>
-    <circle cx="592" cy="280" r="20" fill="{BRICK}"/>
-    <circle cx="690" cy="280" r="16" fill="{SAND_LIGHT}"/>
-  </g>
-  <g fill="{PAPER}" stroke="none">
-    <circle cx="620" cy="92" r="4"/>
-    <circle cx="707" cy="154" r="5"/>
-    <circle cx="552" cy="64" r="3"/>
-    <circle cx="726" cy="415" r="4"/>
-  </g>
-''')
-
 icon = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="{TEAL}"/>
   <circle cx="256" cy="256" r="154" fill="{MINT_LIGHT}" stroke="{PAPER}" stroke-width="14"/>

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const viewports = [
   { width: 1180, height: 820, name: 'ipad-landscape' },
@@ -6,12 +6,31 @@ const viewports = [
   { width: 820, height: 1180, name: 'tablet-portrait' },
 ];
 
+async function enterEarth(page: Page) {
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
+  await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
+  await page.waitForTimeout(720);
+  await expect(page.getByText('现在探索')).toBeVisible();
+}
+
 for (const viewport of viewports) {
   test(`no horizontal overflow at ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: '地球转转' })).toBeVisible();
+    await expect(page.getByRole('region', { name: '太阳—地球—月球三维场景' })).toBeVisible();
+    await page.waitForTimeout(700);
 
+    let overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(false);
+    await page.screenshot({
+      path: `docs/delivery/screenshots/cosmos-${viewport.name}.png`,
+      fullPage: true,
+    });
+
+    await enterEarth(page);
     const layout = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
@@ -31,10 +50,12 @@ for (const viewport of viewports) {
   });
 }
 
-test('reduced motion disables the guided pulse animation', async ({ page }) => {
+test('reduced motion pauses the cosmos simulation and guided pulse', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await expect(page.getByText('运动已暂停')).toBeVisible();
   await page.getByRole('button', { name: /帮我找非洲象/ }).click();
+  await page.waitForTimeout(720);
   const hotspot = page.locator('button[aria-label="探索非洲象"]');
   await expect(hotspot).toHaveClass(/is-guided/);
   await expect
@@ -48,6 +69,7 @@ test('reduced motion disables the guided pulse animation', async ({ page }) => {
 
 test('hotspots meet touch and focus requirements', async ({ page }) => {
   await page.goto('/');
+  await enterEarth(page);
   const hotspot = page.locator('button[aria-label="探索非洲象"]');
   await expect(hotspot).toHaveCount(1);
   const box = await hotspot.boundingBox();
@@ -63,6 +85,7 @@ test('portrait knowledge card becomes a bottom drawer', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/');
   await page.getByRole('button', { name: /帮我找非洲象/ }).click();
+  await page.waitForTimeout(720);
   await page.locator('button[aria-label="探索非洲象"]').dispatchEvent('click');
   const panel = page.getByRole('complementary', { name: '非洲象知识卡' });
   await expect(panel).toBeVisible();
@@ -80,19 +103,17 @@ test('portrait knowledge card becomes a bottom drawer', async ({ page }) => {
   });
 });
 
-test('capture immersive sky and direct moon manipulation', async ({ page }) => {
+test('capture cosmic system and direct moon manipulation', async ({ page }) => {
   await page.goto('/');
   const skipGuide = page.getByRole('button', { name: '跳过引导' });
   if (await skipGuide.isVisible()) await skipGuide.click();
-  await page.getByRole('button', { name: '只看天空' }).click();
-  await expect(page.getByRole('heading', { name: '今晚的星空' })).toBeVisible();
   await page.waitForTimeout(700);
   await page.screenshot({
-    path: 'docs/delivery/screenshots/sky-scene.png',
+    path: 'docs/delivery/screenshots/cosmos-main.png',
     fullPage: true,
   });
 
-  await page.getByRole('button', { name: '探索月球' }).click({ force: true });
+  await page.getByRole('button', { name: '探索卫星：月球' }).click({ force: true });
   const panel = page.getByRole('complementary', { name: '月球知识卡' });
   await expect(panel).toBeVisible();
   await page.waitForTimeout(500);
@@ -118,4 +139,24 @@ test('capture immersive sky and direct moon manipulation', async ({ page }) => {
     path: 'docs/delivery/screenshots/moon-drag-success.png',
     fullPage: true,
   });
+});
+
+
+test('cosmos bodies move and can be paused', async ({ page }) => {
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
+  const earthLabel = page.getByRole('button', { name: '进入家园：地球' });
+  await expect(earthLabel).toBeVisible();
+  const left = async () => Number.parseFloat(await earthLabel.evaluate((element) => element.style.left));
+  const before = await left();
+  await page.waitForTimeout(900);
+  const after = await left();
+  expect(Math.abs(after - before)).toBeGreaterThan(0.5);
+
+  await page.getByRole('button', { name: '暂停运动' }).click();
+  const pausedAt = await left();
+  await page.waitForTimeout(650);
+  const stillAt = await left();
+  expect(Math.abs(stillAt - pausedAt)).toBeLessThan(0.5);
 });

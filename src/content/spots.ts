@@ -429,39 +429,42 @@ const rawKnowledgeSpots = [
     reviewStatus: 'approved',
   },
   {
-    id: 'solar-system',
-    theme: 'astronomy',
-    title: '太阳系',
-    shortTitle: '太阳系',
-    location: null,
-    illustration: { src: '/artwork/solar-system.svg', alt: '太阳和八颗行星沿着轨道排列' },
+    id: 'earth-rotation',
+    theme: 'earth-science',
+    title: '地球自转',
+    shortTitle: '地球自转',
+    location: { lat: 23.4, lng: 0 },
+    illustration: { src: '/artwork/earth-rotation.svg', alt: '地球沿着自己的轴旋转，日夜交替' },
     narration: {
-      src: '/audio/solar-system.m4a',
+      src: '/audio/earth-rotation.m4a',
       transcript:
-        '太阳系里有太阳、八颗行星和许多小天体。地球是第三颗离太阳最近的行星。大家都在自己的轨道上绕着太阳转。',
-      durationSeconds: 17,
+        '地球会绕着自己的轴转圈，这叫自转。朝向太阳的一面是白天，背向太阳的一面是黑夜。地球还会一边自转，一边绕着太阳公转。',
+      durationSeconds: 18,
     },
-    question: '地球在太阳系里离太阳第几近？',
+    question: '地球为什么会有一天天亮和天黑？',
     facts: [
-      '太阳系以太阳为中心。',
-      '八颗行星都绕着太阳运行。',
-      '地球排在离太阳第三近的位置。',
+      '地球绕着自己的轴转动，叫做自转。',
+      '面向太阳的一面是白天，背向太阳的一面是黑夜。',
+      '地球一边自转，一边绕着太阳公转。',
     ],
     interaction: {
       type: 'drag-to-target',
-      prompt: '把地球拖到第三条轨道。',
-      successText: '地球找到自己的轨道，开始绕着太阳转。',
-      retryText: '再试一次，从太阳往外数第三条轨道。',
+      prompt: '把旋转箭头放到地球的轴线上。',
+      successText: '地球转起来啦，白天和黑夜轮流出现。',
+      retryText: '再试一次，把旋转箭头放到地球的轴线上。',
       object: {
-        label: '地球',
-        icon: 'earth',
+        label: '旋转箭头',
+        icon: 'rotate',
       },
       target: {
-        label: '第三条轨道',
+        label: '地球的轴',
       },
     },
-    stamp: { icon: 'orbit', label: '行星轨道' },
-    sources: [{ title: 'NASA: Solar system', url: 'https://science.nasa.gov/solar-system/' }],
+    stamp: { icon: 'earth-day', label: '地球日夜' },
+    sources: [
+      { title: 'NASA: Earth', url: 'https://science.nasa.gov/earth/' },
+      { title: 'NASA: What causes day and night?', url: 'https://spaceplace.nasa.gov/what-is-day-and-night/en/' },
+    ],
     reviewStatus: 'approved',
   },
 ] satisfies KnowledgeSpot[];
@@ -480,9 +483,15 @@ export function parseKnowledgeSpots(input: unknown): KnowledgeSpot[] {
   for (const spot of parsed) {
     counts.set(spot.theme, (counts.get(spot.theme) ?? 0) + 1);
   }
+  const expectedCounts: Record<Theme, number> = {
+    life: 3,
+    'earth-science': 4,
+    'natural-history': 3,
+    astronomy: 2,
+  };
   for (const theme of themeOrder) {
-    if (counts.get(theme) !== 3) {
-      throw new Error(`theme ${theme} must contain exactly three knowledge spots`);
+    if (counts.get(theme) !== expectedCounts[theme]) {
+      throw new Error(`theme ${theme} must contain ${expectedCounts[theme]} knowledge spots`);
     }
   }
   return parsed;
