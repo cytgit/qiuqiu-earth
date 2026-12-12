@@ -23,7 +23,7 @@
 | 月拖入夜空得印章 | Playwright | E2E | 通过 | [moon-drag-success.png](screenshots/moon-drag-success.png) | 当前执行者 |
 | 3 种视口无横向溢出 | Playwright | 1180×820、1024×768、820×1180 | 通过 | cosmos/Earth 截图 | 当前执行者 |
 | 离线重新打开 | Playwright `context.setOffline(true)` | E2E | 通过，太阳与地球纹理已预缓存 | 测试日志 | 当前执行者 |
-| 首屏资源预算 | Playwright resource timing | `tests/performance.spec.ts` | 约 1,421,087 bytes | 测试日志 | 当前执行者 |
+| 首屏资源预算 | Playwright resource timing | `tests/performance.spec.ts` | 约 1,420,321 bytes | 测试日志 | 当前执行者 |
 | 动画性能 | requestAnimationFrame 采样 | `tests/performance.spec.ts` | 60.7fps | 测试日志 | 当前执行者 |
 | 单元/组件测试 | Vitest | `pnpm test` | 26 项通过 | 测试日志 | 当前执行者 |
 | 真实浏览器测试 | Playwright | `pnpm test:e2e` | 15 项通过 | 测试日志 | 当前执行者 |
