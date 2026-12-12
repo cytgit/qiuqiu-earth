@@ -114,6 +114,13 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [stampToast]);
 
+  useEffect(
+    () => () => {
+      if (parentHoldTimer.current !== null) window.clearTimeout(parentHoldTimer.current);
+    },
+    [],
+  );
+
   const completeSpot = (id: string) => {
     const spot = knowledgeSpots.find((item) => item.id === id);
     if (!spot) return;

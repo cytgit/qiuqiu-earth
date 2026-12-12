@@ -92,8 +92,8 @@ class GlobeBoundary extends Component<GlobeBoundaryProps, { failed: boolean }> {
     return { failed: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // The 2D fallback keeps the exploration usable if a device cannot render WebGL.
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('Globe rendering failed; using the 2D fallback.', error, info.componentStack);
   }
 
   render() {
