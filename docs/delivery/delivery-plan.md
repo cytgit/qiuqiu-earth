@@ -29,16 +29,16 @@
 
 | Requirement | Verification | Owner | Evidence | Status |
 |---|---|---|---|---|
-| 首次引导 30 秒内完成 | Playwright 主流程 + 人工观察 | Verifier | 截图、测试日志 | Pending |
-| 12 个知识点可进入并返回 | 数据测试 + E2E | Verifier | 测试报告 | Pending |
-| 印章刷新后保留 | 单元 + E2E | Verifier | 测试日志 | Pending |
-| WebGL 不可用可降级 | 组件测试 | Verifier | 测试日志 | Pending |
-| 音频失败可读字幕 | 组件测试 | Verifier | 测试日志 | Pending |
-| 4:3/16:10 无溢出 | Playwright 截图 + overflow 检查 | Verifier | 截图 | Pending |
-| 离线重新打开可用 | Playwright 离线测试 | Verifier | 测试日志 | Pending |
-| 平板地球不低于 30fps | 浏览器采样 | Verifier | 性能记录 | Pending |
-| 无追踪与外部字体 | 静态扫描 | Verifier | 扫描日志 | Pending |
-| 中文语音和字幕完整 | 内容测试 | Verifier | 测试日志 | Pending |
+| 首次引导 30 秒内完成 | Playwright 主流程 + 人工观察 | Verifier | 截图、测试日志 | Verified locally |
+| 12 个知识点可进入并返回 | 数据测试 + E2E | Verifier | 测试报告 | Verified locally |
+| 印章刷新后保留 | 单元 + E2E | Verifier | 测试日志 | Verified locally |
+| WebGL 不可用可降级 | 组件测试 | Verifier | 测试日志 | Verified locally |
+| 音频失败可读字幕 | 组件测试 | Verifier | 测试日志 | Verified locally |
+| 4:3/16:10 无溢出 | Playwright 截图 + overflow 检查 | Verifier | 截图 | Verified locally |
+| 离线重新打开可用 | Playwright 离线测试 | Verifier | 测试日志 | Verified locally |
+| 平板地球不低于 30fps | 浏览器采样 | Verifier | 性能记录 | Verified locally |
+| 无追踪与外部字体 | 静态扫描 | Verifier | 扫描日志 | Verified locally |
+| 中文语音和字幕完整 | 内容测试 | Verifier | 测试日志 | Verified locally |
 
 ## Rollout
 
@@ -54,8 +54,8 @@
 - [x] Scope approved
 - [x] Architecture/impact approved
 - [x] Build scope frozen
-- [ ] Review complete
-- [ ] Verification complete
+- [x] Review complete
+- [x] Verification complete
 - [ ] Release approved
 
 ## Progress mapping

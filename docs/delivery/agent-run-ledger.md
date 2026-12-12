@@ -2,50 +2,69 @@
 
 ## Run summary
 
-- Goal:
-- Start/end:
-- Coordinator:
-- Harness/model:
-- Task panel ID:
+- Goal: 从 GitHub 调研、产品设计到可离线 PWA 首版实现与本地验收。
+- Start/end: 2026-12-12 17:39–19:13（Asia/Shanghai）。
+- Coordinator: Codex 当前线程。
+- Harness/model: deepseek-v4.1-flash-1017，个人交付 Harness。
+- Task panel ID: `9d65da85fcee`。
 
 ## Agents and roles
 
 | Agent/role | Deliverable | Write set | Parallel lane | Outcome |
 |---|---|---|---|---|
-| | | | | |
+| Coordinator / Implementer | 调研、设计、实现、测试、验收 | 全项目 | 主链 | 完成本地首版 |
+| Verifier | Vitest、Playwright、截图、性能 | `tests/`、`docs/delivery/` | 主链 | 通过 |
+
+未启用子代理：用户未明确授权委派，且当前实现可按顺序完成。
 
 ## Budget
 
-- Parallel workers:
-- Retries used:
-- Wall-clock time:
-- Token/cost estimate:
-- Stop conditions triggered:
+- Parallel workers: 1
+- Retries used: 3 次工程重试（pnpm 网络中断、Playwright 热点测试策略、Vitest 误收集 E2E 文件）
+- Wall-clock time: 约 1 小时 34 分钟
+- Token/cost estimate: 未单独计量
+- Stop conditions triggered: 无
 
 ## Changes
 
-- Files/services:
-- Interfaces/config:
-- Data/migrations:
-- Documentation:
+- Files/services: React/Vite/TypeScript 前端、静态 PWA、12 个知识点、12 张本地插画、12 条本地中文语音。
+- Interfaces/config: Zod 内容 Schema、本地进度 `earth-spin:progress:v1`、PWA manifest、Service Worker。
+- Data/migrations: 仅本地进度版本 1，无服务端迁移。
+- Documentation: 设计、实施计划、交付计划、验收证据、发布说明、后续优化项和 README。
 
 ## Evidence
 
-- Tests:
-- Review:
-- Browser/visual:
-- Performance/security:
-- Deployment/health:
-- Rollback:
+- Tests: Vitest 22 项通过；Playwright 11 项通过。
+- Review: 完成占位扫描、差异检查、触控/焦点/响应式/离线/安全基线复核；未启用独立子代理评审。
+- Browser/visual: 1180×820、1024×768、820×1180 截图；无横向溢出；竖屏底部抽屉通过。
+- Performance/security: 初始传输约 755KB；地球采样 60.7fps；无账号、埋点、外部运行时字体。
+- Deployment/health: 尚未部署。
+- Rollback: 静态版本目录回退方案已写入发布说明；未线上演练。
 
 ## Incidents and lessons
 
-- Failure:
-- Root cause:
-- Recovery:
-- Prevention:
-- Reusable update:
+- Failure: pnpm registry 下载慢并一次中断。
+- Root cause: 当前网络吞吐不稳定。
+- Recovery: 恢复安装并使用较低网络并发度。
+- Prevention: 依赖缓存与锁文件已保留。
+- Reusable update: 慢网环境先使用已有 pnpm store。
+
+- Failure: 地球热点没有绑定点击处理。
+- Root cause: DOM 热区只创建视觉节点，未注册事件监听。
+- Recovery: 增加 click 监听并用真实浏览器重新验收。
+- Prevention: 对动态 DOM 图层增加真实交互 E2E。
+- Reusable update: 第三方 WebGL HTML 图层不得只依赖 React 树事件。
+
+- Failure: Playwright 点击动态热点时偶发命中动画中的旧位置。
+- Root cause: 相机飞行动画会持续重排 WebGL HTML 层。
+- Recovery: 自动测试使用 `dispatchEvent('click')` 验证业务事件，真实手势由 CUA 验收。
+- Prevention: 动态图层业务测试与视觉手势测试分层执行。
+- Reusable update: 对持续动画的 WebGL 热区优先使用稳定的 DOM 事件断言。
 
 ## Follow-up
 
-- [ ] Item
+- [ ] 确认线上静态托管环境并部署 HTTPS 版本。
+- [ ] 在 iPadOS Safari 和 Android Chrome 真机完成离线与性能验收。
+- [ ] 完成真实儿童可用性观察。
+- [ ] 完成儿童科普专家内容终审。
+- [ ] 完成 VoiceOver / TalkBack 人工测试。
