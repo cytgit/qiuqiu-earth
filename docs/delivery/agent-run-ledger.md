@@ -80,3 +80,13 @@
 - Verification: Vitest 25 项、Playwright 13 项通过；首屏约 759,853 bytes；60.7fps。
 - Commit: `d0585e6`。
 - Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
+
+
+## v0.1.2 cosmic entrance
+
+- Trigger: 用户要求把主入口改为太阳—地球—月球系统，地球进入当前主页，太阳和月球进入各自知识任务，并要求更真实的 3D 星空与自转公转模拟。
+- Research: 补查上海天文馆“家园”展区公开资料，记录在 `shanghai-astronomy-reference.md`。
+- Changes: Three.js 三星系统、程序化星空、球面纹理、自转/公转、暂停与重置视角、地球主页往返导航、地球自转知识点。
+- Verification: Vitest 26 项、Playwright 15 项通过；首屏约 1.15MB；60.7fps。
+- Commit: `c9ba4f8`。
+- Deployment: 用户明确接受暂不线上部署。

@@ -78,3 +78,16 @@
 | 无障碍先点后点替代 | Component test | Verified locally |
 | 响应式、触控、减少动效 | Playwright visual suite | Verified locally |
 | 离线与性能 | Playwright offline/performance suite | Verified locally |
+
+
+## v0.1.2 Cosmic Entrance Acceptance
+
+| Requirement | Verification | Result |
+|---|---|---|
+| 默认太阳—地球—月球 3D 主入口 | Playwright + screenshot | Verified locally |
+| 地球自转与公转、月球公转 | Movement and pause tests | Verified locally |
+| 太阳/月球知识入口 | E2E | Verified locally |
+| 地球进入当前主页、宇宙返回 | E2E | Verified locally |
+| 地球自转知识点和 12 印章 | Content/build tests | Verified locally |
+| 本地纹理与 PWA 离线 | Build + offline test | Verified locally |
+| 响应式、减少动效和性能 | Playwright visual/performance | Verified locally |
