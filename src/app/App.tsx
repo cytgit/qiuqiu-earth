@@ -1,0 +1,302 @@
+import { BookOpen, Settings2, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { EarthGlobe } from '../components/globe/EarthGlobe';
+import { GuideOverlay } from '../components/guide/GuideOverlay';
+import { KnowledgePanel } from '../components/knowledge/KnowledgePanel';
+import { ParentGate } from '../components/parent/ParentGate';
+import { StampBook } from '../components/stamps/StampBook';
+import { SkyMode } from '../components/sky/SkyMode';
+import { IconButton } from '../components/ui/IconButton';
+import { knowledgeSpots, skySpots } from '../content/spots';
+import { themeLabels, themeOrder, type Theme } from '../content/schema';
+import {
+  clearProgress,
+  completeGuide,
+  defaultProgress,
+  getProgressStorage,
+  loadProgress,
+  markDiscovered,
+  saveProgress,
+} from '../lib/progress';
+
+type ThemeIconProps = {
+  theme: Theme;
+  size?: number;
+};
+
+function ThemeIcon({ theme, size = 26 }: ThemeIconProps) {
+  const common = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.75,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  };
+
+  if (theme === 'life') {
+    return (
+      <svg {...common}>
+        <ellipse cx="8.4" cy="8.6" rx="2.4" ry="3.1" transform="rotate(-18 8.4 8.6)" />
+        <ellipse cx="15.6" cy="8.6" rx="2.4" ry="3.1" transform="rotate(18 15.6 8.6)" />
+        <ellipse cx="5.5" cy="13.2" rx="2" ry="2.7" transform="rotate(-32 5.5 13.2)" />
+        <ellipse cx="18.5" cy="13.2" rx="2" ry="2.7" transform="rotate(32 18.5 13.2)" />
+        <path d="M12 12.2c-3.2 0-6.2 2.1-6.2 5.1 0 2.1 1.5 3.5 3.6 3.5 1.1 0 1.8-.6 2.6-.6s1.5.6 2.6.6c2.1 0 3.6-1.4 3.6-3.5 0-3-3-5.1-6.2-5.1Z" />
+      </svg>
+    );
+  }
+
+  if (theme === 'earth-science') {
+    return (
+      <svg {...common}>
+        <path d="M20.2 4.6C14.9 3.8 9.5 5.2 5.4 8.5c-3.6 2.9-3.2 7.3-.5 9.7 3.1 2.8 8.7 2.1 11.5-.5 3-2.8 3.5-7.8 3.8-13.1Z" />
+        <path d="M5.8 18.2C9 12.5 13 8.7 18.8 5.9" />
+      </svg>
+    );
+  }
+
+  if (theme === 'natural-history') {
+    return (
+      <svg {...common}>
+        <path d="M7.3 3.6c2.7-1.5 5.7.3 6.2 3 .2 1.1-.1 2.1-.6 3l4.7 8.2c.8 1.4.2 3.1-1.3 3.8-1.4.6-2.9 0-3.6-1.3l-4.6-8.1c-1.1.1-2.3-.2-3.2-.8-2.2-1.5-2.3-5.2.5-7.2.7-.5 1.3-.8 1.9-.6Z" />
+        <path d="M8.9 6.7 15 18.1" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg {...common}>
+      <path d="M19.7 14.3A7.7 7.7 0 0 1 9.7 4.3a7.8 7.8 0 1 0 10 10Z" />
+      <path d="m17.1 5.4.7 1.5 1.6.2-1.2 1.2.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.2 1.6-.2.7-1.5Z" />
+    </svg>
+  );
+}
+
+export function App() {
+  const [activeTheme, setActiveTheme] = useState<Theme | 'all'>('all');
+  const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
+  const [soundOn, setSoundOn] = useState(true);
+  const [progress, setProgress] = useState(() => loadProgress());
+  const [stampToast, setStampToast] = useState<string | null>(null);
+  const [stampBookOpen, setStampBookOpen] = useState(false);
+  const [parentOpen, setParentOpen] = useState(false);
+  const [guideSpotId, setGuideSpotId] = useState<string | null>(null);
+  const parentHoldTimer = useRef<number | null>(null);
+
+  const activeSpot = useMemo(
+    () => knowledgeSpots.find((spot) => spot.id === activeSpotId) ?? null,
+    [activeSpotId],
+  );
+
+  const guideFocusSpot = useMemo(
+    () => knowledgeSpots.find((spot) => spot.id === guideSpotId) ?? null,
+    [guideSpotId],
+  );
+
+  const visibleSpots = useMemo(
+    () => (activeTheme === 'all' ? knowledgeSpots : knowledgeSpots.filter((spot) => spot.theme === activeTheme)),
+    [activeTheme],
+  );
+
+  const isSkyOpen = activeTheme === 'astronomy' && !activeSpot;
+  const shellClass = activeSpot
+    ? 'explorer-shell--detail'
+    : isSkyOpen
+      ? 'explorer-shell--sky'
+      : '';
+
+  useEffect(() => {
+    if (!stampToast) return;
+    const timer = window.setTimeout(() => setStampToast(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [stampToast]);
+
+  useEffect(
+    () => () => {
+      if (parentHoldTimer.current !== null) window.clearTimeout(parentHoldTimer.current);
+    },
+    [],
+  );
+
+  const completeSpot = (id: string) => {
+    const spot = knowledgeSpots.find((item) => item.id === id);
+    if (!spot) return;
+    setProgress((current) => {
+      let next = markDiscovered(current, id);
+      if (guideSpotId === id) next = completeGuide(next);
+      saveProgress(getProgressStorage(), next);
+      return next;
+    });
+    if (guideSpotId === id) setGuideSpotId(null);
+    setStampToast(`找到${spot.stamp.label}，收进印章册啦！`);
+  };
+
+  const startGuide = () => {
+    setActiveTheme('life');
+    setActiveSpotId(null);
+    setGuideSpotId('african-elephant');
+  };
+
+  const skipGuide = () => {
+    setProgress((current) => {
+      const next = completeGuide(current);
+      saveProgress(getProgressStorage(), next);
+      return next;
+    });
+    setGuideSpotId(null);
+  };
+
+  const cancelParentHold = () => {
+    if (parentHoldTimer.current !== null) {
+      window.clearTimeout(parentHoldTimer.current);
+      parentHoldTimer.current = null;
+    }
+  };
+
+  const startParentHold = () => {
+    cancelParentHold();
+    parentHoldTimer.current = window.setTimeout(() => {
+      setParentOpen(true);
+      parentHoldTimer.current = null;
+    }, 2000);
+  };
+
+  const clearAllProgress = () => {
+    clearProgress(getProgressStorage());
+    setProgress(defaultProgress());
+    setGuideSpotId(null);
+    setActiveSpotId(null);
+    setStampToast('探索进度已清除');
+  };
+
+  return (
+    <main className={`explorer-shell ${shellClass}`.trim()}>
+      <header className="explorer-header">
+        <div className="brand-lockup brand-lockup--compact">
+          <span className="brand-kicker">亲子探索</span>
+          <h1 className="brand-title">地球转转</h1>
+        </div>
+
+        <div className="header-actions">
+          <IconButton
+            label={soundOn ? '关闭声音' : '打开声音'}
+            visualLabel={soundOn ? '声音' : '静音'}
+            onClick={() => setSoundOn((value) => !value)}
+          >
+            {soundOn ? <Volume2 size={23} strokeWidth={1.75} /> : <VolumeX size={23} strokeWidth={1.75} />}
+          </IconButton>
+          <IconButton
+            label="打开印章册"
+            visualLabel={`印章 ${progress.discoveredIds.length}/12`}
+            onClick={() => setStampBookOpen(true)}
+          >
+            <BookOpen size={23} strokeWidth={1.75} />
+          </IconButton>
+          <IconButton
+            label="长按进入家长设置"
+            visualLabel="家长"
+            aria-description="长按两秒进入家长设置"
+            onPointerDown={startParentHold}
+            onPointerUp={cancelParentHold}
+            onPointerLeave={cancelParentHold}
+            onPointerCancel={cancelParentHold}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') startParentHold();
+            }}
+            onKeyUp={cancelParentHold}
+            onContextMenu={(event) => event.preventDefault()}
+          >
+            <Settings2 size={23} strokeWidth={1.75} />
+          </IconButton>
+        </div>
+      </header>
+
+      <section className={`globe-stage ${isSkyOpen || activeSpot ? 'globe-stage--dimmed' : ''}`.trim()} aria-label="可转动的地球探索区">
+        <div className="globe-stage__halo" aria-hidden="true" />
+        <div className="globe-stage__label">
+          <span className="globe-stage__eyebrow">现在探索</span>
+          <strong>{activeTheme === 'all' ? '整个地球' : themeLabels[activeTheme]}</strong>
+        </div>
+        <EarthGlobe
+          spots={visibleSpots}
+          onSelectSpot={(spot) => setActiveSpotId(spot.id)}
+          focusSpot={activeSpot ?? (guideSpotId ? guideFocusSpot : null)}
+          autoRotate={!activeSpot && !isSkyOpen && !guideSpotId}
+          guideSpotId={guideSpotId}
+          activeSpotId={activeSpotId}
+        />
+      </section>
+
+      <nav className="theme-dock" aria-label="探索主题">
+        {themeOrder.map((theme) => {
+          const pressed = activeTheme === theme;
+          return (
+            <button
+              key={theme}
+              type="button"
+              className={`theme-dock__item ${pressed ? 'is-active' : ''}`}
+              aria-label={`只看${themeLabels[theme]}`}
+              aria-pressed={pressed}
+              onClick={() => {
+                setActiveSpotId(null);
+                setActiveTheme((current) => (current === theme ? 'all' : theme));
+              }}
+            >
+              <ThemeIcon theme={theme} />
+              <span>{themeLabels[theme]}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {activeSpot ? (
+        <KnowledgePanel
+          spot={activeSpot}
+          soundOn={soundOn}
+          isCompleted={progress.discoveredIds.includes(activeSpot.id)}
+          onClose={() => setActiveSpotId(null)}
+          onComplete={completeSpot}
+        />
+      ) : null}
+
+      {isSkyOpen ? (
+        <SkyMode
+          spots={skySpots}
+          onSelect={(spot) => setActiveSpotId(spot.id)}
+          onClose={() => setActiveTheme('all')}
+        />
+      ) : null}
+
+      {!progress.guideCompleted && !activeSpot ? (
+        <GuideOverlay
+          mode={guideSpotId ? 'search' : 'intro'}
+          onFindElephant={startGuide}
+          onSkip={skipGuide}
+        />
+      ) : null}
+
+      <StampBook
+        open={stampBookOpen}
+        onOpenChange={setStampBookOpen}
+        discoveredIds={progress.discoveredIds}
+      />
+
+      <ParentGate
+        open={parentOpen}
+        onOpenChange={setParentOpen}
+        soundOn={soundOn}
+        onSoundChange={setSoundOn}
+        onClearProgress={clearAllProgress}
+      />
+
+      {stampToast ? (
+        <div className="stamp-toast" role="status" aria-live="polite">
+          {stampToast}
+        </div>
+      ) : null}
+    </main>
+  );
+}
