@@ -490,3 +490,12 @@ PWA 缓存应用壳、内容 JSON、地球纹理、插画和音频。内容版�
 - 标题、正文、知识卡、标签、印章册和提示文字统一使用 `PingFang SC / Noto Sans SC / Microsoft YaHei / sans-serif`。
 - 品牌标题字重调整为 `600`，并缩小字距，使无衬线标题保持清晰但不过重。
 - 新增 Playwright 计算样式测试，检查主场景、太阳知识卡和地球主页不再出现楷体或宋体。
+
+
+## 21. v0.1.7 PWA 自动更新
+
+- 原因：v0.1.6 使用 `registerType: 'prompt'`，但没有实现更新提示；新 Service Worker 安装后长期处于 waiting，继续返回旧 HTML 和 CSS。
+- 更新策略改为 `autoUpdate`，Workbox 显式开启 `skipWaiting` 和 `clientsClaim`。
+- 新版本 Service Worker 激活后立即取得页面控制权，后续客户端自动刷新到新版本。
+- 对已运行旧 prompt 版本的现有页面，需要最后刷新一次完成一次性迁移；迁移后的客户端进入自动更新链路。
+- 新增 Playwright 契约测试，确认构建产物包含 `self.skipWaiting()` 和 `clientsClaim()`，并验证 Service Worker 最终进入 activated 状态。
