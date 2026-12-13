@@ -138,3 +138,14 @@
 - Verification: Vitest 26 项；Playwright 17 项；旧 SW + 楷体缓存升级模拟通过；首屏 1,681,228 bytes；60.7fps。
 - Commit: `acb7487`。
 - Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
+
+
+## v0.2.0 scene-based wildlife learning
+
+- Trigger: 用户要求知识卡进入主场景互动，天体暂停并出现缺失目标，拖入后恢复；随后重构地球内容分类并扩充标志性物种。
+- Design: C 方案双模场景舞台、真实照片背景、同形拼图缺口、完成后碎片消失与观察模式。
+- Research/assets: 18 张 Wikimedia Commons/公有领域动物照片、15 条新增语音、21 卡内容模型。
+- Changes: SceneObjectTray、PhotoDioramaScene、EarthExperimentScene、SkyOrrery 缺失状态、21 枚印章、旧进度过滤、主题分类移除。
+- Verification: Vitest 33 项；Playwright 18 项；首屏 1,686,902 bytes；60.7fps；PWA 55 项，约 10,340.72KiB。
+- Commit: `3689157`。
+- Remaining: 真机、儿童观察、辅助技术、专家终审；多数拖动物替换为摄影抠图；更多物种专属完成动画。

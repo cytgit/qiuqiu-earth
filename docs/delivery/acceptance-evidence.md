@@ -2,55 +2,55 @@
 
 ## Delivery
 
-- Scope: 《地球转转》v0.1.7，写实太阳场景、无衬线字体与 PWA 自动更新修复。
-- Version/commit: `v0.1.7` / `acb7487`。
+- Scope: 《地球转转》v0.2.0，21 张场景化知识卡、18 种动物、3D 天体缺失恢复与 21 枚印章。
+- Version/commit: `v0.2.0` / `3689157`。
 - Environment: macOS，Node `v24.22.3`，pnpm `10.34.9`，Vite `8.4.2`，Playwright `1.66.0`，Chrome headless。
 - Deployment: 用户明确接受暂不线上部署，本次仅本地交付。
 - Date: 2026-12-13。
 
 ## Evidence
 
-| Requirement | Method | Command/observation | Result | Artifact | Verified by |
-|---|---|---|---|---|---|
-| 新 Service Worker 不再长期等待 | 构建契约 + 浏览器运行 | 检查 `sw.js` 与激活状态 | 包含 `self.skipWaiting()`、`clientsClaim()`，最终进入 `activated` | `tests/pwa-update.spec.ts` | 当前执行者 |
-| 旧缓存可迁移到新字体版本 | 构造旧 prompt SW + 楷体缓存，再切换新构建 | 本地 4182 端口升级模拟 | 新 SW 激活并接管；最后刷新后字体变为 `PingFang SC`，旧字体声明消失 | 升级模拟日志 | 当前执行者 |
-| 全页面不再出现楷体或宋体 | Playwright 计算样式检查 | 主场景、太阳知识卡、印章册、地球主页 | 所有可见文字仅计算出一套 `PingFang SC / Noto Sans SC / Microsoft YaHei / sans-serif` 字体栈 | 测试日志 | 当前执行者 |
-| 太阳表面不再由程序化色块覆盖 | 真实太阳纹理 + Shader 归一化 | 默认和缩放视角检查 | 米粒组织、活动区和明暗结构连续可辨 | [cosmos-main.png](screenshots/cosmos-main.png) | 当前执行者 |
-| 日面颜色与临边昏暗可信 | 暖白黑体色 + 五阶临边昏暗 | 真实浏览器截图 | 日面为暖白色，边缘更暗且略偏红 | cosmos 截图 | 当前执行者 |
-| 日冕不再是均匀放射状光晕 | `r^-2.5` K 冕、低频冕流、极区变暗 | 默认视角检查 | 日冕低亮度贴合日面，未遮盖米粒组织 | cosmos 截图 | 当前执行者 |
-| 日珥不再是粗圆管 | 锥形等离子带 + 流动噪声 | 缩放视角检查 | 日珥呈细薄、端部渐隐的等离子结构 | cosmos 截图 | 当前执行者 |
-| 耀斑位于局部活动区 | 局部表面亮核 + 4 条磁弧 + 定向粒子 | 首屏动画检查 | 亮核、少量粒子和日面高亮集中在同一活动区 | cosmos 截图 | 当前执行者 |
-| 色调映射与 Bloom 顺序正确 | `RenderPass` → `UnrealBloomPass` → `OutputPass` | 浏览器运行 | ACES 曝光 `0.92`；Bloom 强度 `0.34`、半径 `0.22`、阈值 `0.92` | 测试日志 | 当前执行者 |
-| 太阳/月球/地球入口保持正常 | Playwright E2E | `pnpm test:e2e` | 知识卡与地球主页往返通过 | 测试日志 | 当前执行者 |
-| 月球拖入夜空得印章 | Playwright E2E | `pnpm test:e2e` | 通过 | [moon-drag-success.png](screenshots/moon-drag-success.png) | 当前执行者 |
-| 暂停与减少动效 | Playwright | 视觉测试 | 暂停后自转、公转和耀斑停止推进；减少动效默认暂停 | 测试日志 | 当前执行者 |
-| 3 种视口无横向溢出 | Playwright | 1180×820、1024×768、820×1180 | 通过 | cosmos/Earth 截图 | 当前执行者 |
-| 离线重新打开 | Playwright `context.setOffline(true)` | E2E | 通过，太阳纹理已预缓存 | 测试日志 | 当前执行者 |
-| 首屏资源预算 | Playwright resource timing | `tests/performance.spec.ts` | 1,681,228 bytes | 测试日志 | 当前执行者 |
-| 动画性能 | requestAnimationFrame 采样 | `tests/performance.spec.ts` | 60.7fps | 测试日志 | 当前执行者 |
-| 单元/组件测试 | Vitest | `pnpm test` | 26 项通过 | 测试日志 | 当前执行者 |
-| 真实浏览器测试 | Playwright | `pnpm test:e2e` | 17 项通过 | 测试日志 | 当前执行者 |
-| 生产构建与 PWA | Vite + Workbox | `pnpm build` | 38 项预缓存，约 4,798.69KiB | `dist/` | 当前执行者 |
-| 纹理授权与来源 | 素材文档与许可证 | 文档检查 | Solar System Scope，CC BY 4.0；代码参考 MIT | [space-assets.md](space-assets.md) | 当前执行者 |
+| Requirement | Method | Result | Artifact |
+|---|---|---|---|
+| 地球页移除旧分类 | 内容测试 + Playwright | 无“只看…”分类按钮，19 个热点直接显示 | 测试日志、Earth 截图 |
+| 18 种动物全部进入内容清单 | Vitest | 21 张卡片，18 种动物 + 地球自转 + 月球 + 太阳 | `src/content/spots.test.ts` |
+| 动物使用真实场景背景 | 资源测试 + 截图 | 18 张本地场景照片存在，资源校验通过 | `public/scenes/`、`scene-assets.md` |
+| 拖动物与目标使用同形缺口 | 组件测试 + 浏览器 | 物体与缺口共享 shape，拖入后缺口消失 | `SceneObjectTray.test.tsx`、`PhotoDioramaScene.test.tsx` |
+| 完成后拖动物消失 | 组件测试 + 截图 | 托盘显示“已拼好”，不重复显示拖动物 | Elephant 完成截图 |
+| 已完成卡片默认观察 | 组件测试 | 显示“已完成观察”，点击“再玩互动”才重新挑战 | `KnowledgePanel.test.tsx` |
+| 月球缺失与恢复 | Playwright | 月球隐藏、轨道缺口出现；补齐后恢复运行 | `tests/earth-explorer.spec.ts` |
+| 太阳缺失与恢复 | 浏览器实测 | 太阳隐藏、地球变暗；补齐后太阳与昼夜恢复 | Sun 场景截图 |
+| 地球自转互动 | 浏览器实测 | 轴线缺口和旋转环可补齐，完成后地球恢复自转 | Earth-rotation 截图 |
+| 海洋动物场景 | Playwright | 蓝鲸卡完成缺口互动并获得成功反馈 | 新增 E2E |
+| 21 枚印章 | Vitest + 浏览器 | 印章册 21 格，旧 6 个 ID 不显示 | `StampBook.test.tsx` |
+| 旧进度兼容 | Vitest | 过滤退役 ID，保留仍然存在的 ID 和引导状态 | `progress.test.ts` |
+| 三视口无横向溢出 | Playwright | 1180×820、1024×768、820×1180 通过 | 三视口截图 |
+| 统一无衬线字体 | Playwright | 所有可见文字使用统一字体栈 | 字体测试 |
+| 离线重新打开 | Playwright | 通过，场景与音频进入 PWA 预缓存 | 离线测试 |
+| 首屏资源预算 | Performance test | 1,686,902 bytes | 测试日志 |
+| 动画性能 | requestAnimationFrame | 60.7fps | 测试日志 |
+| 单元/组件测试 | Vitest | 33 项通过 | 测试日志 |
+| 真实浏览器测试 | Playwright | 18 项通过 | 测试日志 |
+| 生产构建与 PWA | Vite + Workbox | 55 项预缓存，约 10,340.72KiB | `dist/` |
 
 ## Risk-specific checks
 
-- Functional: 太阳光球层、临边昏暗、日冕、日珥、耀斑、地球昼夜、无衬线字体和原有交互均正常。
-- Interface/contract: 内容 Schema、进度存储和页面接口无变化；没有新增外部运行时服务。
-- Regression: 首屏引导、印章、家长入口、太阳/月球任务和地球主页往返继续通过。
-- Security: 所有纹理和 Shader 本地化，无账号、追踪或外部运行时纹理请求。
-- Performance: 首屏约 1.68MB，动画采样 60.7fps，PWA 预缓存 38 项，字体切换没有新增网络字体请求。
-- Accessibility / UX / AX: 减少动效默认暂停，所有天体入口保留按钮语义和可点击标签。
-- Data migration / rollback: 无业务数据迁移；可回退到 v0.1.6 提交 `dbb284a`。
+- Functional: 21 卡内容模型、照片场景、同形缺口、拖拽和点击替代、完成恢复、21 枚印章均正常。
+- Interface/contract: 内容 Schema 增加 `scene`、同形形状和物体数据；进度存储版本保持 `v1`。
+- Regression: 首屏引导、家长入口、月球/太阳任务、离线、暂停、减少动效和字体继续通过。
+- Security: 所有素材本地化，无账号、追踪或外部运行时图片请求。
+- Performance: 首屏约 1.69MB，动画采样 60.7fps，PWA 总体积约 10.1MiB。
+- Accessibility / UX / AX: 所有互动支持“先点物体再点缺口”，热区不小于 64×64px，减少动效模式可暂停循环动画。
+- Data migration / rollback: 无服务端数据；旧进度按当前内容 ID 过滤。可回退到 v0.1.7 提交 `53435e7`。
 - ML evaluation / drift: 不适用。
 
-## Not verified
+## Known limitations
 
-- iPadOS Safari / Android Chrome 真机性能与手势。
-- 真实儿童可用性观察。
-- VoiceOver / TalkBack 人工测试。
-- 儿童科普专家终审。
-- 线上部署与线上回滚演练；用户已明确接受暂不部署。
+- 18 种动物背景为本地真实照片，但当前只有袋鼠宝宝使用真实照片蒙版；其他拖动物以同形透明图形呈现，后续可逐张升级为摄影抠图。
+- 非洲象完成后切换真实喷水照片；其他物种首版以缺口补齐、成功文案和场景恢复反馈为主，物种专属粒子/流体动画仍可继续增强。
+- 物种位置为大致活动范围，不是精确分布边界。
+- 尚未完成 iPadOS Safari / Android Chrome 真机、真实儿童观察、辅助技术人工测试和科普专家终审。
+- 未线上部署。
 
 ## Release decision
 
