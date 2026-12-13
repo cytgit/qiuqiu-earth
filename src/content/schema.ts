@@ -1,14 +1,7 @@
 import { z } from 'zod';
 
-export const themeOrder = ['life', 'earth-science', 'natural-history', 'astronomy'] as const;
-export type Theme = (typeof themeOrder)[number];
-
-export const themeLabels: Record<Theme, string> = {
-  life: '生物',
-  'earth-science': '自然与科学',
-  'natural-history': '自然历史',
-  astronomy: '天空',
-};
+export const sectionOrder = ['earth', 'sky'] as const;
+export type Section = (typeof sectionOrder)[number];
 
 const locationSchema = z.object({
   lat: z.number().min(-90).max(90),
@@ -19,16 +12,21 @@ export const interactionIconSchema = z.enum([
   'water',
   'bamboo',
   'ice',
-  'magma',
-  'rain',
+  'egg',
+  'leaf',
+  'fruit',
   'fish',
-  'brush',
-  'stone',
-  'microbe',
+  'krill',
+  'plankton',
+  'seagrass',
+  'rock',
+  'anemone',
+  'grass',
+  'cub',
+  'joey',
+  'rotate',
   'moon',
   'sun',
-  'earth',
-  'rotate',
 ]);
 
 const directManipulationSchema = z.object({
@@ -39,22 +37,42 @@ const directManipulationSchema = z.object({
   object: z.object({
     label: z.string().trim().min(1),
     icon: interactionIconSchema,
+    shape: z.string().trim().min(1),
+    imageSrc: z.string().trim().min(1).optional(),
   }),
   target: z.object({
     label: z.string().trim().min(1),
+    shape: z.string().trim().min(1),
+    x: z.number().min(0).max(100).optional(),
+    y: z.number().min(0).max(100).optional(),
+    width: z.number().positive().optional(),
+    height: z.number().positive().optional(),
   }),
+});
+
+const sceneSchema = z.object({
+  kind: z.enum(['photo-diorama', 'celestial', 'earth-experiment']),
+  background: z
+    .object({
+      src: z.string().trim().min(1),
+      alt: z.string().trim().min(1),
+    })
+    .optional(),
+  successBackground: z
+    .object({
+      src: z.string().trim().min(1),
+      alt: z.string().trim().min(1),
+    })
+    .optional(),
+  thumbnail: z.string().trim().min(1).optional(),
 });
 
 export const knowledgeSpotSchema = z.object({
   id: z.string().trim().min(1),
-  theme: z.enum(themeOrder),
+  section: z.enum(sectionOrder),
   title: z.string().trim().min(1),
   shortTitle: z.string().trim().min(1),
   location: locationSchema.nullable(),
-  illustration: z.object({
-    src: z.string().trim().min(1),
-    alt: z.string().trim().min(1),
-  }),
   narration: z.object({
     src: z.string().trim().min(1),
     transcript: z.string().trim().min(1),
@@ -62,6 +80,7 @@ export const knowledgeSpotSchema = z.object({
   }),
   question: z.string().trim().min(1),
   facts: z.array(z.string().trim().min(1)).min(2).max(3),
+  scene: sceneSchema,
   interaction: directManipulationSchema,
   stamp: z.object({
     icon: z.string().trim().min(1),

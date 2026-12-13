@@ -16,7 +16,8 @@ function assertAsset(source: string, label: string) {
 export function validateContent(input: unknown): KnowledgeSpot[] {
   const spots = parseKnowledgeSpots(input);
   for (const spot of spots) {
-    assertAsset(spot.illustration.src, spot.id);
+    if (spot.scene.background) assertAsset(spot.scene.background.src, spot.id);
+    if (spot.interaction.object.imageSrc) assertAsset(spot.interaction.object.imageSrc, spot.id);
     assertAsset(spot.narration.src, spot.id);
     if (!spot.narration.transcript.trim()) {
       throw new Error(`${spot.id} is missing a narration transcript`);

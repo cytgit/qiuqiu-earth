@@ -29,7 +29,7 @@ export function WorldMapFallback({ spots, onSelectSpot, activeSpotId }: WorldMap
   const path = geoPath(projection);
 
   const visiblePoints = spots.filter(
-    (spot): spot is VisiblePoint => spot.location !== null && spot.theme !== 'astronomy',
+    (spot): spot is VisiblePoint => spot.location !== null && spot.section === 'earth',
   );
 
   return (
@@ -54,7 +54,7 @@ export function WorldMapFallback({ spots, onSelectSpot, activeSpotId }: WorldMap
                 className={activeSpotId === spot.id ? 'world-map-fallback__halo is-active' : 'world-map-fallback__halo'}
                 r="29"
               />
-              <circle className={`world-map-fallback__dot world-map-fallback__dot--${spot.theme}`} r="18" />
+              <circle className={`world-map-fallback__dot world-map-fallback__dot--${spot.section}`} r="18" />
               <text textAnchor="middle" y="5" className="world-map-fallback__glyph">
                 {spot.shortTitle.slice(0, 1)}
               </text>

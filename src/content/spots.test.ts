@@ -1,24 +1,54 @@
 import { describe, expect, it } from 'vitest';
-import { knowledgeSpots, parseKnowledgeSpots } from './spots';
-import { themeOrder } from './schema';
+import { earthSpots, knowledgeSpots, parseKnowledgeSpots, skySpots } from './spots';
+
+const animalIds = [
+  'african-elephant',
+  'lion',
+  'giraffe',
+  'giant-panda',
+  'bengal-tiger',
+  'orangutan',
+  'kangaroo',
+  'koala',
+  'polar-bear',
+  'emperor-penguin',
+  'jaguar',
+  'bald-eagle',
+  'blue-whale',
+  'bottlenose-dolphin',
+  'whale-shark',
+  'green-sea-turtle',
+  'giant-pacific-octopus',
+  'clownfish',
+];
+
+const removedIds = ['volcano', 'rainforest', 'ocean', 'dinosaur', 'early-human', 'ancient-ocean-life'];
 
 describe('knowledge spots', () => {
-  it('contains 12 valid spots, three per theme', () => {
+  it('contains 18 animals, earth rotation, moon and sun', () => {
     const parsed = parseKnowledgeSpots(knowledgeSpots);
-    expect(parsed).toHaveLength(12);
-    expect(new Set(parsed.map((spot) => spot.theme))).toEqual(new Set(themeOrder));
-    const expectedCounts = { life: 3, 'earth-science': 4, 'natural-history': 3, astronomy: 2 } as const;
-    for (const theme of themeOrder) {
-      expect(parsed.filter((spot) => spot.theme === theme)).toHaveLength(expectedCounts[theme]);
+    expect(parsed).toHaveLength(21);
+    expect(earthSpots).toHaveLength(19);
+    expect(skySpots).toHaveLength(2);
+    expect(animalIds.every((id) => parsed.some((spot) => spot.id === id))).toBe(true);
+    expect(parsed.some((spot) => spot.id === 'earth-rotation')).toBe(true);
+    expect(removedIds.every((id) => parsed.every((spot) => spot.id !== id))).toBe(true);
+  });
+
+  it('gives every animal a real scene and a same-shape puzzle target', () => {
+    for (const id of animalIds) {
+      const spot = knowledgeSpots.find((candidate) => candidate.id === id);
+      expect(spot?.scene.kind).toBe('photo-diorama');
+      expect(spot?.scene.background?.src).toMatch(/^\/scenes\//);
+      expect(spot?.interaction.target.shape).toBeTruthy();
+      expect(spot?.interaction.target.shape).toBe(spot?.interaction.object.shape);
     }
   });
 
-  it('keeps astronomy locations optional', () => {
-    expect(
-      parseKnowledgeSpots(knowledgeSpots)
-        .filter((spot) => spot.theme === 'astronomy')
-        .every((spot) => spot.location === null),
-    ).toBe(true);
+  it('keeps astronomy locations optional and uses 3D targets', () => {
+    expect(skySpots.every((spot) => spot.location === null)).toBe(true);
+    expect(skySpots.every((spot) => spot.scene.kind === 'celestial')).toBe(true);
+    expect(knowledgeSpots.find((spot) => spot.id === 'earth-rotation')?.scene.kind).toBe('earth-experiment');
   });
 
   it('rejects duplicate ids', () => {

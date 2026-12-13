@@ -4,16 +4,21 @@ import { describe, expect, it } from 'vitest';
 import { knowledgeSpots } from './spots';
 
 describe('local assets', () => {
-  it('has every referenced audio and illustration source', () => {
+  it('has narration, scene backgrounds and object images for every spot', () => {
     for (const spot of knowledgeSpots) {
-      expect(
-        existsSync(resolve('public', spot.narration.src.replace(/^\//, ''))),
-        spot.narration.src,
-      ).toBe(true);
-      expect(
-        existsSync(resolve('public', spot.illustration.src.replace(/^\//, ''))),
-        spot.illustration.src,
-      ).toBe(true);
+      expect(existsSync(resolve('public', spot.narration.src.replace(/^\//, ''))), spot.narration.src).toBe(true);
+      if (spot.scene.background) {
+        expect(existsSync(resolve('public', spot.scene.background.src.replace(/^\//, ''))), spot.scene.background.src).toBe(true);
+        if (spot.scene.successBackground) {
+          expect(existsSync(resolve('public', spot.scene.successBackground.src.replace(/^\//, ''))), spot.scene.successBackground.src).toBe(true);
+        }
+      }
+      if (spot.interaction.object.imageSrc) {
+        expect(
+          existsSync(resolve('public', spot.interaction.object.imageSrc.replace(/^\//, ''))),
+          spot.interaction.object.imageSrc,
+        ).toBe(true);
+      }
     }
   });
 

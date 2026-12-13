@@ -4,7 +4,7 @@ import { validateContent } from './validate-content';
 
 describe('validateContent', () => {
   it('accepts all shipped content and assets', () => {
-    expect(validateContent(knowledgeSpots)).toHaveLength(12);
+    expect(validateContent(knowledgeSpots)).toHaveLength(21);
   });
 
   it('rejects a spot without a transcript', () => {
@@ -24,7 +24,7 @@ describe('validateContent', () => {
       validateContent(
         knowledgeSpots.map((spot) =>
           spot.id === 'african-elephant'
-            ? { ...spot, illustration: { ...spot.illustration, src: '/artwork/missing.svg' } }
+            ? { ...spot, scene: { ...spot.scene, background: { src: '/scenes/missing.jpg', alt: 'missing' } } }
             : spot,
         ),
       ),

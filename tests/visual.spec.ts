@@ -160,19 +160,9 @@ test('capture cosmic system and direct moon manipulation', async ({ page }) => {
     fullPage: true,
   });
 
-  const from = page.getByTestId('drag-object-moon');
-  const to = page.getByTestId('drop-target-moon');
-  await to.scrollIntoViewIfNeeded();
-  const fromBox = await from.boundingBox();
-  const toBox = await to.boundingBox();
-  expect(fromBox).not.toBeNull();
-  expect(toBox).not.toBeNull();
-  if (!fromBox || !toBox) return;
-  await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, { steps: 14 });
-  await page.mouse.up();
-  await expect(page.getByText(/夜空亮起来了/)).toBeVisible();
+  await page.getByTestId('scene-object-moon').click();
+  await page.locator('[data-scene-target="moon"]').click();
+  await expect(page.getByText(/月球进入轨道/)).toBeVisible();
   await page.screenshot({
     path: 'docs/delivery/screenshots/moon-drag-success.png',
     fullPage: true,

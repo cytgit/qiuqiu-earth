@@ -13,6 +13,9 @@ export type CosmicBody = 'sun' | 'earth' | 'moon';
 type SkyOrreryProps = {
   onSelectBody: (body: CosmicBody) => void;
   activeBody?: CosmicBody | null;
+  challengeBody?: CosmicBody | null;
+  objectPicked?: boolean;
+  onSceneTargetClick?: () => void;
 };
 
 const bodyLabels: Record<CosmicBody, { label: string; hint: string }> = {
@@ -304,20 +307,34 @@ function FallbackScene({ onSelectBody }: Pick<SkyOrreryProps, 'onSelectBody'>) {
   );
 }
 
-export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
+export function SkyOrrery({
+  onSelectBody,
+  activeBody,
+  challengeBody = null,
+  objectPicked = false,
+  onSceneTargetClick,
+}: SkyOrreryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const labelRefs = useRef(new Map<CosmicBody, HTMLButtonElement>());
   const pausedRef = useRef(false);
+  const challengeBodyRef = useRef<CosmicBody | null>(challengeBody);
   const resetCameraRef = useRef<(() => void) | null>(null);
+  const sceneTargetRef = useRef<HTMLButtonElement>(null);
   const [paused, setPaused] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   const [webglAvailable] = useState(() => supportsWebGL());
   const [failed, setFailed] = useState(false);
+  const [targetHint, setTargetHint] = useState('');
 
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+
+  useEffect(() => {
+    challengeBodyRef.current = challengeBody;
+    setTargetHint('');
+  }, [challengeBody]);
 
   useEffect(() => {
     if (!webglAvailable || !containerRef.current) return;
@@ -365,7 +382,7 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
 
     resetCameraRef.current = () => {
       camera.position.copy(homeCamera);
-      controls.target.set(2.3, 0.8, 0);
+      controls.target.set(challengeBodyRef.current === 'sun' ? -1.2 : 2.3, 0.8, 0);
       controls.update();
     };
 
@@ -669,6 +686,7 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
         dayMap: { value: earthTexture },
         nightMap: { value: earthNightTexture },
         sunDirection: { value: earthSunDirection },
+        sunEnergy: { value: 1 },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -683,13 +701,14 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
         uniform sampler2D dayMap;
         uniform sampler2D nightMap;
         uniform vec3 sunDirection;
+        uniform float sunEnergy;
         varying vec2 vUv;
         varying vec3 vWorldNormal;
         void main() {
           vec3 normal = normalize(vWorldNormal);
           float sunDot = dot(normal, normalize(sunDirection));
           float daylight = smoothstep(-0.16, 0.2, sunDot);
-          vec3 dayColor = texture2D(dayMap, vUv).rgb * (0.42 + 0.72 * max(sunDot, 0.0));
+          vec3 dayColor = texture2D(dayMap, vUv).rgb * (0.42 + 0.72 * max(sunDot, 0.0)) * sunEnergy;
           vec3 nightColor = texture2D(nightMap, vUv).rgb;
           gl_FragColor = vec4(mix(nightColor, dayColor, daylight), 1.0);
         }
@@ -748,12 +767,13 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
     const updateLabels = () => {
       const width = container.clientWidth;
       const height = container.clientHeight;
+      const challenge = challengeBodyRef.current;
       for (const { body, object } of labelTargets) {
         const element = labelRefs.current.get(body);
         if (!element) continue;
         object.getWorldPosition(worldPosition);
         projection.copy(worldPosition).project(camera);
-        const visible = projection.z > -1 && projection.z < 1;
+        const visible = projection.z > -1 && projection.z < 1 && body !== challenge;
         const labelOffset =
           body === 'earth'
             ? { x: -34, y: 62 }
@@ -765,6 +785,19 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
         element.style.opacity = visible ? '1' : '0';
         element.style.pointerEvents = visible ? 'auto' : 'none';
         element.tabIndex = visible ? 0 : -1;
+      }
+
+      const targetElement = sceneTargetRef.current;
+      if (targetElement && challenge && challenge !== 'earth') {
+        const targetObject = challenge === 'sun' ? sun : moon;
+        targetObject.getWorldPosition(worldPosition);
+        projection.copy(worldPosition).project(camera);
+        const visible = projection.z > -1 && projection.z < 1;
+        targetElement.style.left = `${(projection.x * 0.5 + 0.5) * width}px`;
+        targetElement.style.top = `${(-projection.y * 0.5 + 0.5) * height}px`;
+        targetElement.style.opacity = visible ? '1' : '0';
+        targetElement.style.pointerEvents = visible ? 'auto' : 'none';
+        targetElement.tabIndex = visible ? 0 : -1;
       }
     };
 
@@ -803,11 +836,25 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
     renderer.domElement.addEventListener('pointerup', onPointerUp);
 
     let simulationTime = 0;
+    let activeChallenge: CosmicBody | null = null;
     let previousFrameTime = performance.now();
     const animate = (frameTime: number) => {
       const delta = Math.min((frameTime - previousFrameTime) / 1000, 0.05);
       previousFrameTime = frameTime;
-      if (!pausedRef.current) {
+      const challenge = challengeBodyRef.current;
+      if (challenge !== activeChallenge) {
+        activeChallenge = challenge;
+        controls.target.set(challenge === 'sun' ? -1.2 : 2.3, 0.8, 0);
+        controls.update();
+      }
+      const sunMissing = challenge === 'sun';
+      const moonMissing = challenge === 'moon';
+      sun.visible = !sunMissing;
+      corona.visible = !sunMissing;
+      moon.visible = !moonMissing;
+      earthMaterial.uniforms.sunEnergy.value = sunMissing ? 0.14 : 1;
+      sunlight.intensity = sunMissing ? 0 : 3.68;
+      if (!pausedRef.current && !challenge) {
         simulationTime += delta;
         sunMaterial.uniforms.time.value = simulationTime;
         coronaMaterial.uniforms.time.value = simulationTime;
@@ -917,13 +964,48 @@ export function SkyOrrery({ onSelectBody, activeBody }: SkyOrreryProps) {
         ))}
       </div>
 
+      {challengeBody && challengeBody !== 'earth' ? (
+        <div className="celestial-target-layer">
+          <button
+            ref={sceneTargetRef}
+            type="button"
+            className={`celestial-target celestial-target--${challengeBody} ${objectPicked ? 'is-ready' : ''}`.trim()}
+            data-scene-target={challengeBody}
+            aria-label={`放置到${challengeBody === 'moon' ? '地月轨道缺口' : '太阳中心缺口'}`}
+            onClick={() => {
+              if (objectPicked) onSceneTargetClick?.();
+              else setTargetHint('先拿起左边的物体，再放到这里。');
+            }}
+          >
+            <span
+              className="celestial-target__shape"
+              style={
+                challengeBody === 'moon'
+                  ? { backgroundImage: "url('/textures/moon-2k.jpg')" }
+                  : { backgroundImage: "url('/textures/sun-2k.jpg')" }
+              }
+              aria-hidden="true"
+            />
+            <span className="celestial-target__label">{challengeBody === 'moon' ? '月球缺口' : '太阳缺口'}</span>
+          </button>
+          <p className="celestial-target__hint" aria-live="polite">
+            {targetHint || (objectPicked ? '把物体拖到这里，或再点一下缺口。' : '同形缺口会等你把物体补进去。')}
+          </p>
+        </div>
+      ) : null}
+
       <div className="cosmos-hud">
         <div className="cosmos-hud__status">
           <span className="cosmos-hud__dot" />
-          <span>{paused ? '运动已暂停' : '自转 · 公转 · 昼夜演示中'}</span>
+          <span>{challengeBody ? '任务观察中 · 运动已暂停' : paused ? '运动已暂停' : '自转 · 公转 · 昼夜演示中'}</span>
         </div>
         <div className="cosmos-hud__actions">
-          <button type="button" aria-label={paused ? '继续运动' : '暂停运动'} onClick={() => setPaused((value) => !value)}>
+          <button
+            type="button"
+            aria-label={paused ? '继续运动' : '暂停运动'}
+            disabled={Boolean(challengeBody)}
+            onClick={() => setPaused((value) => !value)}
+          >
             {paused ? <Play size={17} strokeWidth={1.8} /> : <Pause size={17} strokeWidth={1.8} />}
           </button>
           <button type="button" aria-label="重置观察视角" onClick={() => resetCameraRef.current?.()}>

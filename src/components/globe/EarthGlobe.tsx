@@ -3,7 +3,7 @@ import Globe, { type GlobeMethods } from 'react-globe.gl';
 import { MeshPhongMaterial, Vector3 } from 'three';
 import { feature } from 'topojson-client';
 import countriesTopology from 'world-atlas/countries-110m.json';
-import type { KnowledgeSpot, Theme } from '../../content/schema';
+import type { KnowledgeSpot } from '../../content/schema';
 import { supportsWebGL } from '../../lib/webgl';
 import { WorldMapFallback } from './WorldMapFallback';
 
@@ -17,13 +17,6 @@ type EarthGlobeProps = {
 };
 
 type HotspotDatum = KnowledgeSpot & { location: NonNullable<KnowledgeSpot['location']> };
-
-const themeGlyph: Record<Theme, string> = {
-  life: '爪',
-  'earth-science': '叶',
-  'natural-history': '石',
-  astronomy: '月',
-};
 
 const landData = feature(
   countriesTopology as never,
@@ -100,7 +93,7 @@ export function EarthGlobe({
   );
 
   const earthSpots = useMemo(
-    () => spots.filter((spot): spot is HotspotDatum => spot.theme !== 'astronomy' && spot.location !== null),
+    () => spots.filter((spot): spot is HotspotDatum => spot.section === 'earth' && spot.location !== null),
     [spots],
   );
 
@@ -212,13 +205,13 @@ export function EarthGlobe({
               else hotspotRefs.current.delete(spot.id);
             }}
             type="button"
-            className={`globe-hotspot globe-hotspot--${spot.theme} ${guideSpotId === spot.id ? 'is-guided' : ''}`.trim()}
+            className={`globe-hotspot globe-hotspot--${spot.section} ${guideSpotId === spot.id ? 'is-guided' : ''}`.trim()}
             aria-label={`探索${spot.title}`}
             onClick={() => onSelectSpot(spot)}
             style={{ '--float-delay': `${-([...spot.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 32) / 10}s` } as React.CSSProperties}
           >
             <span className="globe-hotspot__glyph" aria-hidden="true">
-              {themeGlyph[spot.theme]}
+              {spot.scene.thumbnail ? <img src={spot.scene.thumbnail} alt="" /> : '转'}
             </span>
             <span className="globe-hotspot__label">{spot.shortTitle}</span>
             <span className="globe-hotspot__ripple" aria-hidden="true" />

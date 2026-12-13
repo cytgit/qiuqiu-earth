@@ -1,4 +1,7 @@
+import { knowledgeSpots } from '../content/spots';
+
 export const PROGRESS_STORAGE_KEY = 'earth-spin:progress:v1';
+const currentKnowledgeIds = new Set(knowledgeSpots.map((spot) => spot.id));
 
 export type ProgressState = {
   version: 1;
@@ -42,7 +45,11 @@ export function loadProgress(storage: StorageLike | null = getProgressStorage())
     const raw = storage.getItem(PROGRESS_STORAGE_KEY);
     if (!raw) return defaultProgress();
     const parsed: unknown = JSON.parse(raw);
-    return isProgressState(parsed) ? parsed : defaultProgress();
+    if (!isProgressState(parsed)) return defaultProgress();
+    return {
+      ...parsed,
+      discoveredIds: parsed.discoveredIds.filter((id) => currentKnowledgeIds.has(id)),
+    };
   } catch {
     return defaultProgress();
   }

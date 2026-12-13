@@ -1,14 +1,17 @@
 import { ArrowLeft, Captions, Pause, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { KnowledgeSpot } from '../../content/schema';
-import { themeLabels } from '../../content/schema';
-import { SpotArtwork } from '../artwork/SpotArtwork';
-import { InteractionPrompt } from './InteractionPrompt';
+import { SceneObjectTray } from '../scenes/SceneObjectTray';
 
 type KnowledgePanelProps = {
   spot: KnowledgeSpot;
   soundOn: boolean;
   isCompleted: boolean;
+  sceneCompleted: boolean;
+  reviewMode: boolean;
+  objectPicked: boolean;
+  onPickedChange: (picked: boolean) => void;
+  onReplay: () => void;
   onClose: () => void;
   onComplete: (id: string) => void;
   className?: string;
@@ -20,6 +23,11 @@ export function KnowledgePanel({
   spot,
   soundOn,
   isCompleted,
+  sceneCompleted,
+  reviewMode,
+  objectPicked,
+  onPickedChange,
+  onReplay,
   onClose,
   onComplete,
   className = '',
@@ -74,10 +82,8 @@ export function KnowledgePanel({
           <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
           回到地球
         </button>
-        <span className="knowledge-panel__theme">{themeLabels[spot.theme]}</span>
+        <span className="knowledge-panel__theme">{spot.section === 'sky' ? '太阳系' : '地球生物'}</span>
       </div>
-
-      <SpotArtwork spot={spot} />
 
       <div className="knowledge-panel__heading">
         <div>
@@ -128,12 +134,15 @@ export function KnowledgePanel({
         </div>
       ) : null}
 
-      <InteractionPrompt
-        key={spot.id}
+      <SceneObjectTray
+        key={`${spot.id}-${reviewMode ? 'review' : sceneCompleted ? 'complete' : 'challenge'}`}
         spot={spot}
-        isCompleted={isCompleted}
-        variant={spot.theme === 'astronomy' ? 'sky' : 'earth'}
-        onComplete={onComplete}
+        picked={objectPicked}
+        completed={sceneCompleted}
+        reviewMode={reviewMode}
+        onPickedChange={onPickedChange}
+        onComplete={() => onComplete(spot.id)}
+        onReplay={onReplay}
       />
 
       <ul className="fact-list">

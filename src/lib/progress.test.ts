@@ -47,4 +47,17 @@ describe('progress store', () => {
     const discovered = markDiscovered(defaultProgress(), 'moon');
     expect(markDiscovered(discovered, 'moon').discoveredIds).toEqual(['moon']);
   });
+
+  it('filters retired knowledge ids while keeping current ids', () => {
+    const adapter = memoryStorage();
+    adapter.setItem(
+      'earth-spin:progress:v1',
+      JSON.stringify({ version: 1, discoveredIds: ['african-elephant', 'volcano', 'moon'], guideCompleted: true }),
+    );
+    expect(loadProgress(adapter)).toEqual({
+      version: 1,
+      discoveredIds: ['african-elephant', 'moon'],
+      guideCompleted: true,
+    });
+  });
 });

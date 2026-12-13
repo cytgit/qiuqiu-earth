@@ -1,5 +1,4 @@
 import { knowledgeSpots } from '../../content/spots';
-import { themeLabels, themeOrder } from '../../content/schema';
 import { Modal } from '../ui/Modal';
 
 type StampBookProps = {
@@ -9,6 +8,8 @@ type StampBookProps = {
 };
 
 export function StampBook({ open, onOpenChange, discoveredIds }: StampBookProps) {
+  const total = knowledgeSpots.length;
+  const discoveredCount = knowledgeSpots.filter((spot) => discoveredIds.includes(spot.id)).length;
   return (
     <Modal
       open={open}
@@ -18,41 +19,32 @@ export function StampBook({ open, onOpenChange, discoveredIds }: StampBookProps)
       className="stamp-book-modal"
     >
       <div className="stamp-book-summary">
-        <strong>{discoveredIds.length}</strong>
-        <span>/ 12 枚印章</span>
+        <strong>{discoveredCount}</strong>
+        <span>/ {total} 枚印章</span>
         <div className="stamp-book-summary__track" aria-hidden="true">
-          <span style={{ width: `${(discoveredIds.length / 12) * 100}%` }} />
+          <span style={{ width: `${(discoveredCount / total) * 100}%` }} />
         </div>
       </div>
 
-      <div className="stamp-book-groups">
-        {themeOrder.map((theme) => (
-          <section key={theme} className="stamp-book-group">
-            <h3>{themeLabels[theme]}</h3>
-            <div className="stamp-book-grid" role="list" aria-label={`${themeLabels[theme]}印章`}>
-              {knowledgeSpots
-                .filter((spot) => spot.theme === theme)
-                .map((spot) => {
-                  const discovered = discoveredIds.includes(spot.id);
-                  return (
-                    <div
-                      key={spot.id}
-                      data-testid={`stamp-slot-${spot.id}`}
-                      data-discovered={discovered}
-                      role="listitem"
-                      aria-label={`${spot.title}，${discovered ? '已获得' : '尚未发现'}`}
-                      className={`stamp-slot ${discovered ? 'is-discovered' : ''}`}
-                    >
-                      <span className="stamp-slot__mark" aria-hidden="true">
-                        {discovered ? spot.stamp.label.slice(0, 1) : '·'}
-                      </span>
-                      <span className="stamp-slot__label">{discovered ? spot.stamp.label : '还没找到'}</span>
-                    </div>
-                  );
-                })}
+      <div className="stamp-book-grid stamp-book-grid--single" role="list" aria-label="发现印章">
+        {knowledgeSpots.map((spot) => {
+          const discovered = discoveredIds.includes(spot.id);
+          return (
+            <div
+              key={spot.id}
+              data-testid={`stamp-slot-${spot.id}`}
+              data-discovered={discovered}
+              role="listitem"
+              aria-label={`${spot.title}，${discovered ? '已获得' : '尚未发现'}`}
+              className={`stamp-slot ${discovered ? 'is-discovered' : ''}`.trim()}
+            >
+              <span className="stamp-slot__mark" aria-hidden="true">
+                {discovered ? spot.stamp.label.slice(0, 1) : '·'}
+              </span>
+              <span className="stamp-slot__label">{discovered ? spot.stamp.label : '还没找到'}</span>
             </div>
-          </section>
-        ))}
+          );
+        })}
       </div>
     </Modal>
   );

@@ -5,10 +5,14 @@ import { EarthGlobe } from '../components/globe/EarthGlobe';
 import { GuideOverlay } from '../components/guide/GuideOverlay';
 import { KnowledgePanel } from '../components/knowledge/KnowledgePanel';
 import { ParentGate } from '../components/parent/ParentGate';
+import { EarthExperimentScene } from '../components/scenes/EarthExperimentScene';
+import { PhotoDioramaScene } from '../components/scenes/PhotoDioramaScene';
 import { StampBook } from '../components/stamps/StampBook';
 import { IconButton } from '../components/ui/IconButton';
 import { earthSpots, knowledgeSpots } from '../content/spots';
-import { themeLabels, themeOrder, type Theme } from '../content/schema';
+import type { KnowledgeSpot } from '../content/schema';
+
+type ThemeIconName = 'life' | 'earth-science' | 'natural-history' | 'astronomy';
 import {
   clearProgress,
   completeGuide,
@@ -20,7 +24,7 @@ import {
 } from '../lib/progress';
 
 type ThemeIconProps = {
-  theme: Theme;
+  theme: ThemeIconName;
   size?: number;
 };
 
@@ -76,13 +80,14 @@ function ThemeIcon({ theme, size = 26 }: ThemeIconProps) {
   );
 }
 
-type EarthTheme = Exclude<Theme, 'astronomy'>;
 type AppView = 'cosmos' | 'earth';
+type SceneOutcome = 'challenge' | 'complete' | 'review';
 
 export function App() {
   const [view, setView] = useState<AppView>('cosmos');
-  const [activeTheme, setActiveTheme] = useState<EarthTheme | 'all'>('all');
   const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
+  const [sceneOutcome, setSceneOutcome] = useState<SceneOutcome>('challenge');
+  const [objectPicked, setObjectPicked] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [progress, setProgress] = useState(() => loadProgress());
   const [stampToast, setStampToast] = useState<string | null>(null);
@@ -108,13 +113,6 @@ export function App() {
     () => knowledgeSpots.find((spot) => spot.id === guideSpotId) ?? null,
     [guideSpotId],
   );
-
-  const visibleSpots = useMemo(
-    () => (activeTheme === 'all' ? earthSpots : earthSpots.filter((spot) => spot.theme === activeTheme)),
-    [activeTheme],
-  );
-
-  const earthThemeOrder = useMemo(() => themeOrder.filter((theme): theme is EarthTheme => theme !== 'astronomy'), []);
 
   const shellClass =
     view === 'cosmos'
@@ -152,13 +150,36 @@ export function App() {
     setStampToast(`找到${spot.stamp.label}，收进印章册啦！`);
   };
 
+  const openSpot = (spot: KnowledgeSpot) => {
+    setActiveSpotId(spot.id);
+    setObjectPicked(false);
+    setSceneOutcome(progress.discoveredIds.includes(spot.id) ? 'review' : 'challenge');
+  };
+
+  const completeScene = () => {
+    if (!activeSpot) return;
+    completeSpot(activeSpot.id);
+    setSceneOutcome('complete');
+    setObjectPicked(false);
+  };
+
+  const closeKnowledgeCard = () => {
+    setActiveSpotId(null);
+    setObjectPicked(false);
+    setSceneOutcome('challenge');
+  };
+
+  const replayScene = () => {
+    setObjectPicked(false);
+    setSceneOutcome('challenge');
+  };
+
   const enterEarth = () => {
     if (earthTransition) return;
     setActiveSpotId(null);
     setEarthTransition(true);
     earthTransitionTimer.current = window.setTimeout(() => {
       setView('earth');
-      setActiveTheme('all');
       setEarthTransition(false);
       earthTransitionTimer.current = null;
     }, 560);
@@ -169,19 +190,20 @@ export function App() {
       enterEarth();
       return;
     }
-    setActiveSpotId(body);
+    const spot = knowledgeSpots.find((item) => item.id === body);
+    if (spot) openSpot(spot);
   };
 
   const returnToCosmos = () => {
     setActiveSpotId(null);
     setGuideSpotId(null);
-    setActiveTheme('all');
+    setObjectPicked(false);
+    setSceneOutcome('challenge');
     setView('cosmos');
   };
 
   const startGuide = () => {
     setView('earth');
-    setActiveTheme('life');
     setActiveSpotId(null);
     setGuideSpotId('african-elephant');
   };
@@ -215,6 +237,8 @@ export function App() {
     setProgress(defaultProgress());
     setGuideSpotId(null);
     setActiveSpotId(null);
+    setObjectPicked(false);
+    setSceneOutcome('challenge');
     setView('cosmos');
     setStampToast('探索进度已清除');
   };
@@ -237,7 +261,7 @@ export function App() {
           </IconButton>
           <IconButton
             label="打开印章册"
-            visualLabel={`印章 ${progress.discoveredIds.length}/12`}
+            visualLabel={`印章 ${progress.discoveredIds.length}/${knowledgeSpots.length}`}
             onClick={() => setStampBookOpen(true)}
           >
             <BookOpen size={23} strokeWidth={1.75} />
@@ -262,21 +286,41 @@ export function App() {
       </header>
 
       <section
-        className={`globe-stage ${view === 'earth' && activeSpot ? 'globe-stage--dimmed' : ''}`.trim()}
+        className={`globe-stage ${view === 'earth' && activeSpot && !activeSpot.scene.background ? 'globe-stage--dimmed' : ''}`.trim()}
         aria-label={view === 'cosmos' ? '太阳—地球—月球探索区' : '可转动的地球探索区'}
       >
         {view === 'cosmos' ? (
-          <SkyOrrery onSelectBody={handleCosmicBody} activeBody={activeCosmicBody} />
+          <SkyOrrery
+            onSelectBody={handleCosmicBody}
+            activeBody={activeCosmicBody}
+            challengeBody={sceneOutcome === 'challenge' ? activeCosmicBody : null}
+            objectPicked={objectPicked}
+            onSceneTargetClick={completeScene}
+          />
+        ) : activeSpot?.scene.kind === 'photo-diorama' ? (
+          <PhotoDioramaScene
+            spot={activeSpot}
+            picked={objectPicked}
+            completed={sceneOutcome !== 'challenge'}
+            onTargetClick={completeScene}
+          />
+        ) : activeSpot?.scene.kind === 'earth-experiment' ? (
+          <EarthExperimentScene
+            spot={activeSpot}
+            picked={objectPicked}
+            completed={sceneOutcome !== 'challenge'}
+            onTargetClick={completeScene}
+          />
         ) : (
           <>
             <div className="globe-stage__halo" aria-hidden="true" />
             <div className="globe-stage__label">
               <span className="globe-stage__eyebrow">现在探索</span>
-              <strong>{activeTheme === 'all' ? '整个地球' : themeLabels[activeTheme]}</strong>
+              <strong>地球生物</strong>
             </div>
             <EarthGlobe
-              spots={visibleSpots}
-              onSelectSpot={(spot) => setActiveSpotId(spot.id)}
+              spots={earthSpots}
+              onSelectSpot={openSpot}
               focusSpot={activeSpot ?? (guideSpotId ? guideFocusSpot : null)}
               autoRotate={!activeSpot && !guideSpotId}
               guideSpotId={guideSpotId}
@@ -288,25 +332,6 @@ export function App() {
 
       {view === 'earth' ? (
         <nav className="theme-dock" aria-label="地球探索主题">
-          {earthThemeOrder.map((theme) => {
-            const pressed = activeTheme === theme;
-            return (
-              <button
-                key={theme}
-                type="button"
-                className={`theme-dock__item ${pressed ? 'is-active' : ''}`}
-                aria-label={`只看${themeLabels[theme]}`}
-                aria-pressed={pressed}
-                onClick={() => {
-                  setActiveSpotId(null);
-                  setActiveTheme((current) => (current === theme ? 'all' : theme));
-                }}
-              >
-                <ThemeIcon theme={theme} />
-                <span>{themeLabels[theme]}</span>
-              </button>
-            );
-          })}
           <button
             type="button"
             className="theme-dock__item theme-dock__item--portal"
@@ -325,8 +350,13 @@ export function App() {
           spot={activeSpot}
           soundOn={soundOn}
           isCompleted={progress.discoveredIds.includes(activeSpot.id)}
-          onClose={() => setActiveSpotId(null)}
-          onComplete={completeSpot}
+          sceneCompleted={sceneOutcome !== 'challenge'}
+          reviewMode={sceneOutcome === 'review'}
+          objectPicked={objectPicked}
+          onPickedChange={setObjectPicked}
+          onReplay={replayScene}
+          onClose={closeKnowledgeCard}
+          onComplete={completeScene}
           className={view === 'cosmos' ? 'knowledge-panel--sky knowledge-panel--cosmos' : ''}
         />
       ) : null}

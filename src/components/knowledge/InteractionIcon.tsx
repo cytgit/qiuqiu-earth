@@ -42,7 +42,7 @@ export function InteractionIcon({ icon, size = 56 }: InteractionIconProps) {
       </svg>
     );
   }
-  if (icon === 'magma') {
+  if ((icon as string) === 'magma') {
     return (
       <svg {...common}>
         <path d="M32 8c2 10 12 12 11 24-1 8-5 12-11 12s-10-5-10-12c0-7 3-11 6-15 1 5 3 8 5 9-1-8-3-13-1-18Z" fill="#D7824A" />
@@ -50,7 +50,7 @@ export function InteractionIcon({ icon, size = 56 }: InteractionIconProps) {
       </svg>
     );
   }
-  if (icon === 'rain') {
+  if ((icon as string) === 'rain') {
     return (
       <svg {...common}>
         <path d="M17 30c0-8 6-14 14-14 6 0 11 3 13 8 7 0 12 4 12 10 0 5-4 9-10 9H22c-7 0-12-5-12-11 0-5 3-9 7-11Z" fill="#DCEAE3" />
@@ -67,7 +67,7 @@ export function InteractionIcon({ icon, size = 56 }: InteractionIconProps) {
       </svg>
     );
   }
-  if (icon === 'brush') {
+  if ((icon as string) === 'brush') {
     return (
       <svg {...common}>
         <path d="m16 49 5-12L42 16l9 7-21 21-14 5Z" fill="#E5D6BE" />
@@ -76,7 +76,7 @@ export function InteractionIcon({ icon, size = 56 }: InteractionIconProps) {
       </svg>
     );
   }
-  if (icon === 'stone') {
+  if ((icon as string) === 'stone') {
     return (
       <svg {...common}>
         <path d="m10 43 7-19 17-9 17 9 4 19-14 10H23L10 43Z" fill="#B7A47C" />
@@ -84,7 +84,7 @@ export function InteractionIcon({ icon, size = 56 }: InteractionIconProps) {
       </svg>
     );
   }
-  if (icon === 'microbe') {
+  if ((icon as string) === 'microbe') {
     return (
       <svg {...common}>
         <circle cx="32" cy="32" r="16" fill="#DCEAE3" />
@@ -108,6 +108,81 @@ export function InteractionIcon({ icon, size = 56 }: InteractionIconProps) {
       <svg {...common}>
         <circle cx="32" cy="32" r="13" fill="#E8B44F" />
         <path d="M32 7v8M32 49v8M7 32h8M49 32h8M14 14l6 6M44 44l6 6M50 14l-6 6M20 44l-6 6" stroke="#D7824A" />
+      </svg>
+    );
+  }
+  if (icon === 'egg') {
+    return (
+      <svg {...common}>
+        <path d="M32 7c-11 0-20 22-20 35 0 12 9 19 20 19s20-7 20-19C52 29 43 7 32 7Z" fill="#F3E2BA" />
+        <path d="M23 36c2-8 6-15 11-19" opacity=".55" />
+      </svg>
+    );
+  }
+  if (icon === 'leaf') {
+    return (
+      <svg {...common}>
+        <path d="M51 11C30 12 14 23 15 43c1 8 7 12 14 10 17-5 24-23 22-42Z" fill="#8CB06E" />
+        <path d="M17 50c9-13 19-21 31-29" />
+      </svg>
+    );
+  }
+  if (icon === 'fruit') {
+    return (
+      <svg {...common}>
+        <circle cx="25" cy="36" r="13" fill="#C98A5F" />
+        <circle cx="40" cy="39" r="13" fill="#D89A67" />
+        <path d="M32 22c1-7 5-11 12-12-1 8-5 12-12 12Z" fill="#6F956F" />
+      </svg>
+    );
+  }
+  if (icon === 'krill' || icon === 'plankton') {
+    return (
+      <svg {...common}>
+        <path d="M12 35c8-11 18-13 27-5 4-4 9-2 12 2-5 7-10 9-14 5-8 12-20 12-25-2Z" fill="#D9B36A" />
+        <path d="M20 35h.1M27 33h.1M35 35h.1M43 33h.1" strokeWidth="5" />
+      </svg>
+    );
+  }
+  if (icon === 'seagrass' || icon === 'grass') {
+    return (
+      <svg {...common}>
+        <path d="M15 55c4-17 5-29 4-42m10 42c0-13 3-23 9-33m7 33c1-10 4-18 10-25" stroke="#6F956F" strokeWidth="5" />
+      </svg>
+    );
+  }
+  if (icon === 'rock') {
+    return (
+      <svg {...common}>
+        <path d="m9 43 8-21 16-9 20 10 5 21-16 11H24L9 43Z" fill="#887C67" />
+        <path d="m17 22 17 9 19-8M34 31v24" />
+      </svg>
+    );
+  }
+  if (icon === 'anemone') {
+    return (
+      <svg {...common}>
+        <path d="M18 55V30m9 25V20m10 35V24m9 31V32m8 23V36" stroke="#C77E82" strokeWidth="5" />
+        <path d="M12 56h42" />
+      </svg>
+    );
+  }
+  if (icon === 'cub' || icon === 'joey') {
+    return (
+      <svg {...common}>
+        <path d="M22 22 16 8l14 8M42 22 48 8 35 16" fill="#C6A477" />
+        <path d="M19 33c0-10 6-18 13-18s14 8 14 18-6 17-14 17-13-7-13-17Z" fill="#D8B88B" />
+        <circle cx="27" cy="32" r="2" fill="#20312F" stroke="none" />
+        <circle cx="38" cy="32" r="2" fill="#20312F" stroke="none" />
+      </svg>
+    );
+  }
+  if (icon === 'rotate') {
+    return (
+      <svg {...common}>
+        <path d="M49 25A20 20 0 1 0 51 39" />
+        <path d="m44 12 6 13-14-1" />
+        <ellipse cx="32" cy="34" rx="13" ry="6" />
       </svg>
     );
   }

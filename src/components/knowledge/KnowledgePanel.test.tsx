@@ -3,55 +3,38 @@ import { describe, expect, it, vi } from 'vitest';
 import { knowledgeSpots } from '../../content/spots';
 import { KnowledgePanel } from './KnowledgePanel';
 
+const defaultProps = {
+  spot: knowledgeSpots[0],
+  soundOn: true,
+  isCompleted: false,
+  sceneCompleted: false,
+  reviewMode: false,
+  objectPicked: false,
+  onPickedChange: vi.fn(),
+  onReplay: vi.fn(),
+  onClose: vi.fn(),
+  onComplete: vi.fn(),
+};
+
 describe('KnowledgePanel', () => {
-  it('uses one direct object and one target instead of option buttons', () => {
-    render(
-      <KnowledgePanel
-        spot={knowledgeSpots[0]}
-        soundOn
-        isCompleted={false}
-        onClose={vi.fn()}
-        onComplete={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByTestId('drag-object-african-elephant')).toBeInTheDocument();
-    expect(screen.getByTestId('drop-target-african-elephant')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '云朵' })).not.toBeInTheDocument();
+  it('shows the draggable object in the card while the target lives in the scene', () => {
+    render(<KnowledgePanel {...defaultProps} />);
+    expect(screen.getByTestId('scene-object-african-elephant')).toBeInTheDocument();
+    expect(screen.queryByTestId('drop-target-african-elephant')).not.toBeInTheDocument();
   });
 
-  it('gives retry feedback when the target is tapped before the object is picked up', () => {
-    const onComplete = vi.fn();
-    render(
-      <KnowledgePanel
-        spot={knowledgeSpots[0]}
-        soundOn
-        isCompleted={false}
-        onClose={vi.fn()}
-        onComplete={onComplete}
-      />,
-    );
-
-    fireEvent.click(screen.getByTestId('drop-target-african-elephant'));
-    expect(screen.getByText(/再试一次/)).toBeInTheDocument();
-    expect(onComplete).not.toHaveBeenCalled();
+  it('hides the object and offers replay after completion', () => {
+    const onReplay = vi.fn();
+    render(<KnowledgePanel {...defaultProps} isCompleted sceneCompleted onReplay={onReplay} />);
+    expect(screen.queryByTestId('scene-object-african-elephant')).not.toBeInTheDocument();
+    expect(screen.getByText('已拼好')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '再玩互动' }));
+    expect(onReplay).toHaveBeenCalledOnce();
   });
 
-  it('supports pick-up-then-target as the keyboard and touch alternative', () => {
-    const onComplete = vi.fn();
-    render(
-      <KnowledgePanel
-        spot={knowledgeSpots[0]}
-        soundOn
-        isCompleted={false}
-        onClose={vi.fn()}
-        onComplete={onComplete}
-      />,
-    );
-
-    fireEvent.click(screen.getByTestId('drag-object-african-elephant'));
-    fireEvent.click(screen.getByTestId('drop-target-african-elephant'));
-    expect(screen.getByText(/大象喝到水啦/)).toBeInTheDocument();
-    expect(onComplete).toHaveBeenCalledWith('african-elephant');
+  it('uses observation mode for a previously completed card', () => {
+    render(<KnowledgePanel {...defaultProps} isCompleted sceneCompleted reviewMode />);
+    expect(screen.getByText('已完成观察')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '再玩互动' })).toBeInTheDocument();
   });
 });
