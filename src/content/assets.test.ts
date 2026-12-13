@@ -22,6 +22,18 @@ describe('local assets', () => {
     }
   });
 
+  it('ships a photographic object cutout for every animal card', () => {
+    const animals = knowledgeSpots.filter((spot) => spot.section === 'earth' && spot.id !== 'earth-rotation');
+    expect(animals).toHaveLength(18);
+    for (const spot of animals) {
+      expect(spot.interaction.object.imageSrc).toMatch(/^\/cutouts\//);
+      expect(
+        existsSync(resolve('public', spot.interaction.object.imageSrc!.replace(/^\//, ''))),
+        spot.interaction.object.imageSrc,
+      ).toBe(true);
+    }
+  });
+
   it('ships the 3d cosmos textures', () => {
     expect(existsSync(resolve('public/textures/earth-2k.jpg'))).toBe(true);
     expect(existsSync(resolve('public/textures/moon-2k.jpg'))).toBe(true);

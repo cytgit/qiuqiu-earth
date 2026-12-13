@@ -19,10 +19,20 @@ type Ghost = { x: number; y: number; over: boolean } | null;
 
 export function SceneObjectVisual({ spot, size = 58 }: { spot: KnowledgeSpot; size?: number }) {
   const object = spot.interaction.object;
+  const hasAlphaPhoto = /\.(png|webp)$/i.test(object.imageSrc ?? '');
   return (
-    <span className="scene-object-visual" style={shapeStyle(object.shape)} aria-hidden="true">
+    <span
+      className={`scene-object-visual ${hasAlphaPhoto ? 'is-transparent-photo' : ''}`.trim()}
+      style={hasAlphaPhoto ? undefined : shapeStyle(object.shape)}
+      aria-hidden="true"
+    >
       {object.imageSrc ? (
-        <img src={object.imageSrc} alt="" draggable={false} />
+        <img
+          className={hasAlphaPhoto ? 'is-transparent' : 'is-masked'}
+          src={object.imageSrc}
+          alt=""
+          draggable={false}
+        />
       ) : (
         <InteractionIcon icon={object.icon} size={size} />
       )}

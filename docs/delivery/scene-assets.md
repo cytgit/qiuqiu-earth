@@ -18,7 +18,7 @@
 | 北极熊 | `public/scenes/polar-bear.jpg` | Polar bears near north pole | Alphonso Braggs, US Navy | Public domain |
 | 帝企鹅 | `public/scenes/emperor-penguin.jpg` | 2007 Snow Hill Island Emperor Penguin 87 | Denis Luyten | Public domain |
 | 美洲豹 | `public/scenes/jaguar.jpg` | Jaguar female Piquiri River 2 | Charles J. Sharp | CC BY-SA 4.0 |
-| 白头海雕 | `public/scenes/bald-eagle.jpg` | Bald Eagle Portrait | Saffron Blaze | CC BY-SA 3.0 |
+| 白头海雕 | `public/scenes/bald-eagle.jpg` | At the Six Mile Lake Eagles nest, Bald Eagle | Murray Foubister | CC BY-SA 2.0 |
 | 蓝鲸 | `public/scenes/blue-whale.jpg` | Blue Whale 001 NOAA body color | NOAA Fisheries | Public domain |
 | 宽吻海豚 | `public/scenes/bottlenose-dolphin.jpg` | Bottlenose dolphins, São Miguel Island, Azores | Jules Verne Times Two | CC BY-SA 4.0 |
 | 鲸鲨 | `public/scenes/whale-shark.jpg` | Whale Shark AdF | Arturo de Frias Marques | CC BY-SA 4.0 |
@@ -26,12 +26,11 @@
 | 北太平洋巨型章鱼 | `public/scenes/giant-pacific-octopus.jpg` | Giant Pacific Octopus (24905497184) | Laika ac | CC BY-SA 2.0 |
 | 小丑鱼 | `public/scenes/clownfish.jpg` | Seattle Aquarium clownfish and sea anemone | Joe Mabel | CC BY-SA 3.0 |
 
-## 透明/同形物体
+## 摄影物体抠图
 
-| 物体 | 本地文件 | 说明 |
-|---|---|---|
-| 袋鼠宝宝 | `public/cutouts/kangaroo-joey.jpg` | 从真实袋鼠宝宝照片提取，运行时使用同形 CSS 轮廓蒙版 |
-| 其他物体 | 运行时图形 | 使用统一的透明 SVG 图形与 CSS 同形蒙版，后续可逐张替换为摄影抠图 |
+18 张动物卡均已在 `public/cutouts/` 中配置摄影物体或真实照片裁切。透明 WebP 由 macOS Vision 前景蒙版生成；植被、浮冰和海草使用真实照片裁切后配合同形轮廓显示。
+
+完整作者、许可证和来源见 [`cutout-assets.md`](cutout-assets.md)。
 
 ## 素材页面
 
