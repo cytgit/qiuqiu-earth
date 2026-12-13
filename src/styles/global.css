@@ -3482,3 +3482,190 @@ button {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Earth science layers */
+.earth-layer-status {
+  position: absolute;
+  top: calc(var(--space-4) + 54px);
+  left: var(--space-8);
+  z-index: 8;
+  margin: 0;
+  color: var(--earth-muted, #9bbcb6);
+  font-size: 11px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.earth-layer-status.is-error {
+  color: #ffd6ca;
+}
+
+.earth-layer-dock {
+  position: absolute;
+  bottom: 18px;
+  left: clamp(16px, 2.6vw, 32px);
+  z-index: 11;
+  display: grid;
+  width: min(680px, calc(100% - 410px));
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
+  border-radius: 12px;
+  background: #0b292f;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32);
+  color: var(--earth-text, #effaf7);
+}
+
+.earth-layer-dock__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 2px;
+  color: var(--earth-muted, #9bbcb6);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.earth-layer-dock__heading small {
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.earth-layer-dock__items {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.earth-layer-item {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 58px;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 8px 8px;
+  border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
+  border-radius: 8px;
+  background: #0d2b30;
+  color: var(--earth-muted, #9bbcb6);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.earth-layer-item.is-active {
+  border-color: color-mix(in srgb, var(--layer-accent) 72%, var(--earth-line, #315c62));
+  background: color-mix(in srgb, var(--layer-accent) 12%, #0d2b30);
+  color: var(--earth-text, #effaf7);
+}
+
+.earth-layer-item__label {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  padding-right: 34px;
+  color: inherit;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.earth-layer-item__label svg {
+  flex: 0 0 auto;
+  color: var(--layer-accent);
+}
+
+.earth-layer-item__label span {
+  white-space: nowrap;
+}
+
+.earth-layer-switch {
+  position: absolute;
+  right: 8px;
+  bottom: 7px;
+  width: 32px;
+  height: 20px;
+  flex: 0 0 32px;
+  padding: 0;
+  border: 1px solid rgba(172, 222, 214, 0.42);
+  border-radius: 10px;
+  background: rgba(92, 139, 136, 0.22);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.earth-layer-switch[data-state="checked"] {
+  border-color: var(--layer-accent);
+  background: var(--layer-accent);
+}
+
+.earth-layer-switch__thumb {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #effaf7;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.36);
+  transform: translateX(2px);
+  transition: transform 160ms ease;
+}
+
+.earth-layer-switch[data-state="checked"] .earth-layer-switch__thumb {
+  background: #08252a;
+  transform: translateX(14px);
+}
+
+.earth-layer-switch:focus-visible {
+  outline: 2px solid var(--earth-accent-strong, #b7f5e8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 980px) {
+  .earth-layer-dock {
+    width: min(590px, calc(100% - 390px));
+  }
+
+  .earth-layer-item {
+    padding-inline: 6px;
+  }
+
+  .earth-layer-item__label {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 700px), (orientation: portrait) {
+  .earth-layer-status {
+    top: 68px;
+    left: 16px;
+    max-width: calc(100% - 180px);
+  }
+
+  .earth-layer-dock {
+    right: 16px;
+    bottom: 96px;
+    left: 16px;
+    width: auto;
+    padding: 8px 10px 10px;
+  }
+
+  .earth-layer-dock__items {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+
+  .earth-layer-item {
+    min-width: 108px;
+    flex: 0 0 108px;
+  }
+}

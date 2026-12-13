@@ -1,0 +1,98 @@
+export const earthLayerIds = ['atmosphere', 'clouds', 'currents', 'rivers', 'wind', 'cityLights'] as const;
+
+export type EarthLayerId = (typeof earthLayerIds)[number];
+export type EarthLayerState = Record<EarthLayerId, boolean>;
+
+export type EarthLayerDefinition = {
+  id: EarthLayerId;
+  label: string;
+  shortLabel: string;
+  description: string;
+  accent: string;
+};
+
+export const earthLayerDefinitions: EarthLayerDefinition[] = [
+  {
+    id: 'atmosphere',
+    label: '大气层',
+    shortLabel: '大气',
+    description: '一层会散射阳光的薄薄空气，让地球边缘发出柔和的蓝光。',
+    accent: '#72d6ff',
+  },
+  {
+    id: 'clouds',
+    label: '云层',
+    shortLabel: '云层',
+    description: '云在天空中慢慢移动，有时遮住陆地，有时露出海洋。',
+    accent: '#f2fbff',
+  },
+  {
+    id: 'currents',
+    label: '洋流',
+    shortLabel: '洋流',
+    description: '海水像一条条大河一样流动。橙色偏暖，青色偏冷。',
+    accent: '#eb826d',
+  },
+  {
+    id: 'rivers',
+    label: '河流与湖泊',
+    shortLabel: '河流',
+    description: '陆地上的水汇成江河，最后流向湖泊和海洋。',
+    accent: '#64d8c9',
+  },
+  {
+    id: 'wind',
+    label: '风场',
+    shortLabel: '风场',
+    description: '空气流动形成风，风会推动云朵，也会改变海面的波浪。',
+    accent: '#b7f5e8',
+  },
+  {
+    id: 'cityLights',
+    label: '城市灯光',
+    shortLabel: '灯光',
+    description: '地球的夜面亮起人类城市的灯光，白天的一面不会显示。',
+    accent: '#f4e8c1',
+  },
+];
+
+export const defaultEarthLayerState: EarthLayerState = {
+  atmosphere: true,
+  clouds: true,
+  currents: true,
+  rivers: false,
+  wind: false,
+  cityLights: true,
+};
+
+const STORAGE_KEY = 'earth-spin:science-layers:v1';
+
+function sanitizeLayers(value: unknown): EarthLayerState {
+  if (!value || typeof value !== 'object') return { ...defaultEarthLayerState };
+  const input = value as Partial<Record<EarthLayerId, unknown>>;
+  return Object.fromEntries(
+    earthLayerIds.map((id) => [id, typeof input[id] === 'boolean' ? input[id] : defaultEarthLayerState[id]]),
+  ) as EarthLayerState;
+}
+
+export function readEarthLayerState(): EarthLayerState {
+  if (typeof window === 'undefined') return { ...defaultEarthLayerState };
+  try {
+    return sanitizeLayers(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null'));
+  } catch {
+    return { ...defaultEarthLayerState };
+  }
+}
+
+export function writeEarthLayerState(state: EarthLayerState): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // A full or blocked localStorage must not break the globe.
+  }
+}
+
+export function toggleEarthLayer(state: EarthLayerState, id: EarthLayerId): EarthLayerState {
+  return { ...state, [id]: !state[id] };
+}

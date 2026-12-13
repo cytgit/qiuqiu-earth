@@ -2,6 +2,8 @@ import { BookOpen, Settings2, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SkyOrrery, type CosmicBody } from '../components/cosmos/SkyOrrery';
 import { EarthGlobe } from '../components/globe/EarthGlobe';
+import { EarthLayerDock } from '../components/globe/EarthLayerDock';
+import { useEarthLayerState } from '../components/globe/useEarthLayerState';
 import { GuideOverlay } from '../components/guide/GuideOverlay';
 import { KnowledgePanel } from '../components/knowledge/KnowledgePanel';
 import { ParentGate } from '../components/parent/ParentGate';
@@ -95,6 +97,7 @@ export function App() {
   const [parentOpen, setParentOpen] = useState(false);
   const [guideSpotId, setGuideSpotId] = useState<string | null>(null);
   const [earthTransition, setEarthTransition] = useState(false);
+  const { layers: earthLayers, toggleLayer: toggleEarthLayer } = useEarthLayerState();
   const parentHoldTimer = useRef<number | null>(null);
   const earthTransitionTimer = useRef<number | null>(null);
 
@@ -323,9 +326,13 @@ export function App() {
               onSelectSpot={openSpot}
               focusSpot={activeSpot ?? (guideSpotId ? guideFocusSpot : null)}
               autoRotate={!activeSpot && !guideSpotId}
+              layers={earthLayers}
               guideSpotId={guideSpotId}
               activeSpotId={activeSpotId}
             />
+            {!activeSpot && !guideSpotId ? (
+              <EarthLayerDock layers={earthLayers} onToggle={toggleEarthLayer} />
+            ) : null}
           </>
         )}
       </section>

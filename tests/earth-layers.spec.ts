@@ -1,0 +1,56 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function enterEarth(page: Page) {
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
+  await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
+  await page.getByTestId('earth-layer-dock').waitFor();
+}
+
+test('science layers load locally, toggle, and persist between visits', async ({ page }) => {
+  await page.goto('/');
+  const scienceData = page.waitForResponse(
+    (response) => response.url().endsWith('/earth/science-layers.json') && response.status() === 200,
+  );
+  await enterEarth(page);
+  await scienceData;
+
+  const globe = page.getByTestId('earth-globe');
+  await expect(globe).toHaveAttribute('data-atmosphere', 'on');
+  await expect(globe).toHaveAttribute('data-clouds', 'on');
+  await expect(globe).toHaveAttribute('data-currents', 'on');
+  await expect(globe).toHaveAttribute('data-rivers', 'off');
+  await expect(globe).toHaveAttribute('data-wind', 'off');
+  await expect(globe).toHaveAttribute('data-city-lights', 'on');
+
+  await page.getByTestId('earth-layer-toggle-rivers').click();
+  await page.getByTestId('earth-layer-toggle-wind').click();
+  await page.getByTestId('earth-layer-toggle-cityLights').click();
+  await expect(globe).toHaveAttribute('data-rivers', 'on');
+  await expect(globe).toHaveAttribute('data-wind', 'on');
+  await expect(globe).toHaveAttribute('data-city-lights', 'off');
+
+  await page.reload();
+  await enterEarth(page);
+  const restoredGlobe = page.getByTestId('earth-globe');
+  await expect(restoredGlobe).toHaveAttribute('data-rivers', 'on');
+  await expect(restoredGlobe).toHaveAttribute('data-wind', 'on');
+  await expect(restoredGlobe).toHaveAttribute('data-city-lights', 'off');
+});
+
+test('layer controls stay usable without horizontal page overflow on portrait', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/');
+  await enterEarth(page);
+
+  const dimensions = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+
+  await expect(page.getByRole('switch', { name: '大气层图层' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: '城市灯光图层' })).toBeVisible();
+  await page.getByTestId('earth-layer-toggle-clouds').click();
+  await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-clouds', 'off');
+});

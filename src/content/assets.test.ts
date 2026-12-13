@@ -46,3 +46,10 @@ describe('local assets', () => {
     expect(existsSync(resolve('public/icons/icon-512.png'))).toBe(true);
   });
 });
+
+describe('Earth science layer assets', () => {
+  it('ships local cloud and science layer data', () => {
+    expect(existsSync(resolve('public/earth/clouds.webp'))).toBe(true);
+    expect(existsSync(resolve('public/earth/science-layers.json'))).toBe(true);
+  });
+});

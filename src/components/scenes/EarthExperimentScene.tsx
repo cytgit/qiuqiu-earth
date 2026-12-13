@@ -20,6 +20,7 @@ export function EarthExperimentScene({ spot, picked, completed, onTargetClick }:
         onSelectSpot={() => undefined}
         focusSpot={null}
         autoRotate={completed}
+        showScienceLayers={false}
         activeSpotId={spot.id}
       />
       <span className="earth-experiment__axis" aria-hidden="true" />
