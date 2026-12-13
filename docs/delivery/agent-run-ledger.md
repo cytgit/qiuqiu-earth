@@ -127,3 +127,14 @@
 - Verification: Vitest 26 项；Playwright 16 项；首屏 1,681,227 bytes；60.7fps；主场景、太阳知识卡、印章册和地球主页均无楷体或宋体。
 - Commit: `6d2a5a5`。
 - Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。
+
+
+## v0.1.7 PWA auto-update repair
+
+- Trigger: 用户刷新后仍看到楷体，确认本地服务器已返回新 CSS，问题来自旧 Service Worker 长期 waiting。
+- Root cause: `registerType: 'prompt'` 未实现更新提示，新 SW 不执行 `skipWaiting`，旧缓存持续接管导航。
+- Changes: 切换 `autoUpdate`；启用 `skipWaiting`、`clientsClaim`；新增 PWA 更新契约测试。
+- Migration: 旧 prompt 客户端需最后刷新一次；之后进入自动更新链路。
+- Verification: Vitest 26 项；Playwright 17 项；旧 SW + 楷体缓存升级模拟通过；首屏 1,681,228 bytes；60.7fps。
+- Commit: `acb7487`。
+- Remaining: 真机、儿童观察、辅助技术人工测试和线上部署。

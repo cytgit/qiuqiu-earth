@@ -1,5 +1,37 @@
 # Release Notes
 
+## v0.1.7
+
+- 状态：PWA 旧缓存自动更新修复完成，本地自动验收通过
+- 上一稳定版本：`v0.1.6` / `dbb284a`
+- 实现提交：`acb7487`
+- 部署：用户明确接受暂不线上部署
+
+### 根因与修复
+
+- 根因：v0.1.6 使用 `registerType: 'prompt'`，但没有实现刷新提示；新 Service Worker 安装后长期处于 waiting。
+- 更新策略改为 `autoUpdate`。
+- Workbox 显式开启 `skipWaiting` 和 `clientsClaim`，新 Service Worker 激活后立即接管页面。
+- 新增 Service Worker 构建契约和 activated 状态测试。
+
+### 迁移说明
+
+- 已打开旧 prompt 版本的页面，需要最后刷新一次完成一次性迁移。
+- 迁移后的客户端进入自动更新链路，后续版本无需用户处理 waiting 状态。
+
+### 验证
+
+- Vitest：26 项通过
+- Playwright：17 项通过
+- 首屏传输：1,681,228 bytes
+- 动画采样：60.7fps
+- PWA 预缓存：38 项，约 4,798.69KiB
+- 旧 prompt SW + 楷体缓存升级模拟通过；刷新后字体为 `PingFang SC` 无衬线
+
+### 回滚
+
+保留 `v0.1.6` 提交 `dbb284a` 的源码和构建；回滚时恢复旧的 PWA 更新配置，无业务数据迁移。
+
 ## v0.1.6
 
 - 状态：全页面无衬线字体统一完成，本地自动验收通过
