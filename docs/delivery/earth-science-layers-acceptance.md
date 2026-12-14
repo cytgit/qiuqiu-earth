@@ -12,9 +12,9 @@
 | 单元与组件测试 | Vitest 49 项通过 |
 | 真实浏览器回归 | Playwright 25 项通过 |
 | 生产构建 | `pnpm build` 通过 |
-| 首屏传输 | 1,698,736 bytes |
+| 首屏传输 | 2,993,316 bytes |
 | 动画采样 | 60.7fps |
-| PWA | 74 项预缓存，约 11,500.20KiB |
+| PWA | 82 项预缓存，约 13,394.55KiB |
 | 三视口 | iPad 横屏、4:3、竖屏无横向溢出 |
 | 国家点击 | WebGL 国家选择回归通过 |
 | 离线 | PWA 离线重新打开通过 |
@@ -27,11 +27,15 @@
 - 竖屏：图层控制带横向滚动，页面无横向溢出。
 - 减少动效：云层停止旋转，洋流和风场关闭持续位移动画。
 - 截图：
-  - `docs/delivery/screenshots/earth-science-layers.png`
-  - `docs/delivery/screenshots/earth-science-layers-all.png`
-  - `docs/delivery/screenshots/earth-science-layers-city-off.png`
-  - `docs/delivery/screenshots/earth-science-layers-night.png`
-  - `docs/delivery/screenshots/earth-science-layers-portrait.png`
+  - `docs/delivery/screenshots/earth-v2-atmosphere.png`
+  - `docs/delivery/screenshots/earth-v2-clouds.png`
+  - `docs/delivery/screenshots/earth-v2-currents.png`
+  - `docs/delivery/screenshots/earth-v2-rivers.png`
+  - `docs/delivery/screenshots/earth-v2-wind.png`
+  - `docs/delivery/screenshots/earth-v2-city.png`
+  - `docs/delivery/screenshots/earth-v2-default.png`
+  - `docs/delivery/screenshots/earth-v2-all.png`
+  - `docs/delivery/screenshots/earth-v2-portrait.png`
 
 ## 数据说明
 
@@ -41,7 +45,7 @@
 
 ## 已知限制
 
-- 大气层为实时 Shader 近似，不是体积光散射模拟。
-- 云层为单层透明球壳，未模拟云高和阴影。
-- 洋流和风场只保留主要流线，不包含完整矢量场。
+- 大气层使用双层散射 Shader，不是完整体积光路积分。
+- 云层使用双层动态云壳和云影，不是高成本体积云 Raymarching。
+- 洋流和风场使用本地教学流线及动画粒子，不包含完整实时矢量场。
 - 实时卫星、实时洋流和实时天气仍属于后续优化项。

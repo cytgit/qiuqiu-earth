@@ -3669,3 +3669,43 @@ button {
     flex: 0 0 108px;
   }
 }
+
+.earth-layer-dock__legend {
+  display: flex;
+  min-height: 13px;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+  color: var(--earth-muted, #9bbcb6);
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.earth-layer-dock__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.earth-layer-dock__legend span::before {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.earth-layer-dock__legend .is-warm { color: #ff9577; }
+.earth-layer-dock__legend .is-cold { color: #62d4ed; }
+.earth-layer-dock__legend .is-water { color: #64d8c9; }
+.earth-layer-dock__legend .is-wind { color: #b7f5e8; }
+.earth-layer-dock__legend .is-city { color: #f4e8c1; }
+
+@media (max-width: 700px), (orientation: portrait) {
+  .earth-layer-dock__legend {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

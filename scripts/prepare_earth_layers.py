@@ -207,6 +207,25 @@ def extract_line_paths(geojson: dict) -> list[dict]:
     return result
 
 
+def extract_lake_polygons(geojson: dict) -> list[dict]:
+    polygons = []
+    for feature in geojson["features"]:
+        geometry = feature["geometry"]
+        if geometry["type"] not in ("Polygon", "MultiPolygon"):
+            continue
+        props = feature["properties"]
+        polygons.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "name": props.get("name_zh") or props.get("name_en") or props.get("name") or "湖泊",
+                },
+                "geometry": geometry,
+            }
+        )
+    return polygons
+
+
 def extract_lake_outlines(geojson: dict) -> list[dict]:
     result = []
     for feature in geojson["features"]:
@@ -242,6 +261,7 @@ def main() -> None:
     winds = make_wind_layers(vector_sampler(wind_source))
     rivers = extract_line_paths(rivers_source)
     lakes = extract_lake_outlines(lakes_source)
+    lake_polygons = extract_lake_polygons(lakes_source)
 
     payload = {
         "version": 1,
@@ -256,7 +276,7 @@ def main() -> None:
             "paths": winds,
         },
         "rivers": {"source": "Natural Earth 1:110m public domain", "paths": rivers},
-        "lakes": {"source": "Natural Earth 1:110m public domain", "paths": lakes},
+        "lakes": {"source": "Natural Earth 1:110m public domain", "paths": lakes, "polygons": lake_polygons},
     }
     write_json(OUT / "science-layers.json", payload)
     print(f"currents={len(currents)} wind={len(winds)} rivers={len(rivers)} lakes={len(lakes)}")

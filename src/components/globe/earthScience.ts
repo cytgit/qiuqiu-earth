@@ -17,20 +17,29 @@ type RawEarthPath = {
   kind?: 'warm' | 'cold';
 };
 
+export type EarthCityLight = { lat: number; lng: number; brightness: number };
+
 export type EarthScienceData = {
   version: number;
   currents: { sampleDate: string; source: string; paths: RawEarthPath[] };
   wind: { sampleDate: string; source: string; paths: RawEarthPath[] };
   rivers: { source: string; paths: RawEarthPath[] };
-  lakes: { source: string; paths: RawEarthPath[] };
+  lakes: { source: string; paths: RawEarthPath[]; polygons?: object[] };
+  cityLights?: { source: string; sampleDate: string; points: EarthCityLight[] };
 };
 
 let scienceDataPromise: Promise<EarthScienceData> | null = null;
 
 function loadScienceData(signal: AbortSignal): Promise<EarthScienceData> {
-  scienceDataPromise ??= fetch('/earth/science-layers.json').then((response) => {
-    if (!response.ok) throw new Error(`Earth science layer data failed: ${response.status}`);
-    return response.json() as Promise<EarthScienceData>;
+  scienceDataPromise ??= Promise.all([
+    fetch('/earth/science-layers.json'),
+    fetch('/earth/city-lights.json'),
+  ]).then(async ([scienceResponse, cityResponse]) => {
+    if (!scienceResponse.ok) throw new Error(`Earth science layer data failed: ${scienceResponse.status}`);
+    if (!cityResponse.ok) throw new Error(`Earth city light data failed: ${cityResponse.status}`);
+    const science = await scienceResponse.json() as EarthScienceData;
+    const cityLights = await cityResponse.json() as NonNullable<EarthScienceData['cityLights']>;
+    return { ...science, cityLights };
   });
   return scienceDataPromise.then((data) => {
     if (signal.aborted) throw new DOMException('Layer load aborted', 'AbortError');

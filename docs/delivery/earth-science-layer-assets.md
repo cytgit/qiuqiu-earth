@@ -8,7 +8,10 @@
 
 | 文件 | 来源 | 许可证 | 处理 |
 |---|---|---|---|
-| `clouds.webp` | [three-globe clouds example](https://github.com/vasturiano/three-globe/tree/master/example/clouds) | MIT | 缩放到 1024×512，转换透明 WebP，约 282KB |
+| `clouds.webp` | [three-globe clouds example](https://github.com/vasturiano/three-globe/tree/master/example/clouds) | MIT | 1024×512 透明 WebP，用作厚云和薄云两层纹理 |
+| `city-lights.json` | 项目夜间灯光纹理 | 项目生成 | 提取 1,800 个城市亮度簇；`scripts/extract_city_lights.swift` |
+| `earth-water.webp` | three-globe Earth water mask | MIT | 海洋高光遮罩 |
+| `earth-topology.webp` | three-globe Earth topology | MIT | 地表粗糙度和细节调制 |
 
 ## 科学流线
 
@@ -25,7 +28,13 @@
 python3 scripts/prepare_earth_layers.py
 ```
 
-脚本会下载公开样例数据，提取主要冷暖洋流和全球风场流线，将自然地球河流与湖泊转为球面路径，并写入紧凑 JSON。
+脚本会下载公开样例数据，提取主要冷暖洋流和全球风场流线，将自然地球河流与湖泊转为球面路径和湖泊多边形，并写入紧凑 JSON。
+
+城市灯光点由以下脚本生成：
+
+```bash
+swift scripts/extract_city_lights.swift
+```
 
 ## 引用与说明
 

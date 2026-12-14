@@ -1,0 +1,311 @@
+import * as THREE from 'three';
+import type { GlobeMethods } from 'react-globe.gl';
+import type { EarthCityLight, EarthPathDatum, EarthPathPoint } from './earthScience';
+
+export const earthSunDirection = new THREE.Vector3(-0.95, 0.18, 0.32).normalize();
+
+export function createAtmosphereMaterial(outer = false) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      sunDirection: { value: earthSunDirection.clone() },
+      time: { value: 0 },
+      intensity: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPosition;
+      void main() {
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+        vWorldPosition = worldPosition.xyz;
+        gl_Position = projectionMatrix * viewMatrix * worldPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 sunDirection;
+      uniform float time;
+      uniform float intensity;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPosition;
+      void main() {
+        vec3 normal = normalize(vWorldNormal);
+        vec3 sunDir = normalize(sunDirection);
+        vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+        float rim = pow(1.0 - abs(dot(viewDir, normal)), ${outer ? '1.45' : '2.05'});
+        float forward = pow(max(dot(viewDir, -sunDir), 0.0), 2.2);
+        float mu = dot(viewDir, sunDir);
+        float rayleigh = 0.75 * (1.0 + mu * mu);
+        float sunDot = dot(normal, sunDir);
+        float sunSide = smoothstep(-0.4, 0.9, sunDot);
+        float twilight = 1.0 - smoothstep(0.0, 0.38, abs(sunDot));
+        float waves = 0.96 + 0.04 * sin(vWorldPosition.y * 0.07 + time * 0.00022);
+        vec3 deepBlue = vec3(0.045, 0.20, 0.47);
+        vec3 cyan = vec3(0.16, 0.62, 0.95);
+        vec3 sunset = vec3(1.0, 0.46, 0.20);
+        vec3 color = mix(deepBlue, cyan, sunSide * 0.78 + forward * 0.35);
+        color = mix(color, sunset, twilight * sunSide * ${outer ? '0.30' : '0.52'});
+        float alpha = rim * (${outer ? '0.19' : '0.34'} + sunSide * ${outer ? '0.24' : '0.48'}) * rayleigh * waves * intensity;
+        gl_FragColor = vec4(color, alpha);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide,
+    depthWrite: false,
+  });
+}
+
+export function createCloudMaterial(texture: THREE.Texture, variant: 'low' | 'high') {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      cloudMap: { value: texture },
+      sunDirection: { value: earthSunDirection.clone() },
+      time: { value: 0 },
+      opacity: { value: 0 },
+      uvScale: { value: variant === 'low' ? new THREE.Vector2(1.0, 1.0) : new THREE.Vector2(1.73, 1.17) },
+      layerOpacity: { value: variant === 'low' ? 0.25 : 0.13 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPosition;
+      void main() {
+        vUv = uv;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+        vWorldPosition = worldPosition.xyz;
+        gl_Position = projectionMatrix * viewMatrix * worldPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D cloudMap;
+      uniform vec3 sunDirection;
+      uniform float time;
+      uniform float opacity;
+      uniform vec2 uvScale;
+      uniform float layerOpacity;
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPosition;
+      void main() {
+        vec2 uv = fract(vUv * uvScale + vec2(time * ${variant === 'low' ? '0.000008' : '-0.000014'}, 0.0));
+        float n = sin(vWorldPosition.x * 0.045 + time * 0.00016) * 0.0015;
+        float cloud = texture2D(cloudMap, uv + vec2(n, n * 0.6)).a;
+        float sunSide = smoothstep(-0.34, 0.6, dot(normalize(vWorldNormal), normalize(sunDirection)));
+        float silverLining = pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0);
+        vec3 color = mix(vec3(0.10, 0.18, 0.24), vec3(0.92, 0.98, 1.0), 0.34 + sunSide * 0.66);
+        color += vec3(1.0, 0.82, 0.6) * silverLining * 0.22;
+        float alpha = cloud * opacity * layerOpacity * (0.32 + sunSide * 0.72);
+        gl_FragColor = vec4(color, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+}
+
+type FlowSeed = {
+  path: EarthPathPoint[];
+  offset: number;
+  speed: number;
+  color: THREE.Color;
+};
+
+export type FlowParticleSystem = {
+  points: THREE.Points;
+  material: THREE.ShaderMaterial;
+  seeds: FlowSeed[];
+  positions: Float32Array;
+};
+
+export function createFlowParticleSystem(
+  paths: EarthPathDatum[],
+  kind: 'currents' | 'wind',
+  globe: GlobeMethods,
+): FlowParticleSystem {
+  const perPath = kind === 'currents' ? 34 : 3;
+  const count = Math.max(1, paths.length * perPath);
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+  const seeds: FlowSeed[] = [];
+  let index = 0;
+
+  for (const path of paths) {
+    const color = path.kind === 'warm'
+      ? new THREE.Color('#ff9577')
+      : path.kind === 'cold'
+        ? new THREE.Color('#62d4ed')
+        : new THREE.Color(kind === 'wind' ? '#c2fff5' : '#7fe9df');
+    for (let particle = 0; particle < perPath; particle += 1) {
+      const offset = (particle / perPath + Math.random() * 0.025) % 1;
+      seeds.push({ path: path.points, offset, speed: 0.000035 + Math.random() * 0.000045, color });
+      color.toArray(colors, index * 3);
+      sizes[index] = kind === 'currents' ? 3.4 + Math.random() * 2.1 : 1.75 + Math.random() * 1.0;
+      phases[index] = Math.random() * Math.PI * 2;
+      index += 1;
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      time: { value: 0 },
+      opacity: { value: 0 },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aPhase;
+      varying vec3 vColor;
+      varying float vAlpha;
+      uniform float time;
+      uniform float opacity;
+      void main() {
+        vColor = color;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float pulse = 0.72 + 0.28 * sin(time * 0.002 + aPhase);
+        vAlpha = opacity * pulse;
+        gl_PointSize = aSize * (300.0 / max(90.0, -mvPosition.z));
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        float distanceToCenter = length(gl_PointCoord - vec2(0.5));
+        if (distanceToCenter > 0.5) discard;
+        float glow = pow(1.0 - distanceToCenter * 2.0, 2.2);
+        gl_FragColor = vec4(vColor * (0.8 + glow * 1.5), glow * vAlpha);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    vertexColors: true,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  points.renderOrder = 5;
+  points.raycast = () => undefined;
+  updateFlowParticleSystem({ points, material, seeds, positions }, globe, 0);
+  return { points, material, seeds, positions };
+}
+
+export function updateFlowParticleSystem(
+  system: FlowParticleSystem,
+  globe: GlobeMethods,
+  time: number,
+) {
+  for (let index = 0; index < system.seeds.length; index += 1) {
+    const seed = system.seeds[index];
+    if (seed.path.length < 2) continue;
+    const progress = (seed.offset + time * seed.speed) % 1;
+    const cursor = progress * (seed.path.length - 1);
+    const start = Math.floor(cursor);
+    const end = Math.min(seed.path.length - 1, start + 1);
+    const mix = cursor - start;
+    const pointA = seed.path[start];
+    const pointB = seed.path[end];
+    const lat = pointA[0] + (pointB[0] - pointA[0]) * mix;
+    const lng = pointA[1] + (pointB[1] - pointA[1]) * mix;
+    const coords = globe.getCoords(lat, lng, pointA[2] + 0.006);
+    system.positions[index * 3] = coords.x;
+    system.positions[index * 3 + 1] = coords.y;
+    system.positions[index * 3 + 2] = coords.z;
+  }
+  system.points.geometry.attributes.position.needsUpdate = true;
+}
+
+export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMethods, cloudTexture: THREE.Texture) {
+  const count = points.length;
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+  const brightness = new Float32Array(count);
+  const uvs = new Float32Array(count * 2);
+  for (let index = 0; index < count; index += 1) {
+    const point = points[index];
+    const coords = globe.getCoords(point.lat, point.lng, 0.012);
+    positions[index * 3] = coords.x;
+    positions[index * 3 + 1] = coords.y;
+    positions[index * 3 + 2] = coords.z;
+    const color = new THREE.Color(point.brightness > 0.65 ? '#ffe2a2' : '#f6c977');
+    color.toArray(colors, index * 3);
+    sizes[index] = 1.4 + point.brightness * 3.6;
+    phases[index] = Math.random() * Math.PI * 2;
+    brightness[index] = point.brightness;
+    uvs[index * 2] = (point.lng + 180) / 360;
+    uvs[index * 2 + 1] = (point.lat + 90) / 180;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geometry.setAttribute('aBrightness', new THREE.BufferAttribute(brightness, 1));
+  geometry.setAttribute('aUv', new THREE.BufferAttribute(uvs, 2));
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      time: { value: 0 },
+      opacity: { value: 0 },
+      sunDirection: { value: earthSunDirection.clone() },
+      cloudMap: { value: cloudTexture },
+      cloudOpacity: { value: 1 },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aPhase;
+      attribute float aBrightness;
+      attribute vec2 aUv;
+      varying vec2 vUv;
+      uniform float time;
+      uniform float opacity;
+      uniform vec3 sunDirection;
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        vec3 normal = normalize(mat3(modelMatrix) * position);
+        float night = 1.0 - smoothstep(-0.14, 0.2, dot(normal, normalize(sunDirection)));
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float shimmer = 0.86 + 0.14 * sin(time * 0.0014 + aPhase);
+        vUv = aUv;
+        vColor = color;
+        vAlpha = opacity * night * (0.55 + aBrightness * 0.65) * shimmer;
+        gl_PointSize = aSize * (300.0 / max(90.0, -mvPosition.z));
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying vec2 vUv;
+      uniform sampler2D cloudMap;
+      uniform float cloudOpacity;
+      void main() {
+        float distanceToCenter = length(gl_PointCoord - vec2(0.5));
+        if (distanceToCenter > 0.5) discard;
+        float cloud = texture2D(cloudMap, vUv).a;
+        float glow = pow(1.0 - distanceToCenter * 2.0, 2.6);
+        float cloudOcclusion = 1.0 - cloud * 0.58 * cloudOpacity;
+        gl_FragColor = vec4(vColor * (0.8 + glow * 2.0), glow * vAlpha * cloudOcclusion);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    vertexColors: true,
+  });
+  const cityPoints = new THREE.Points(geometry, material);
+  cityPoints.frustumCulled = false;
+  cityPoints.renderOrder = 4;
+  cityPoints.raycast = () => undefined;
+  return { points: cityPoints, material };
+}

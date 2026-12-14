@@ -51,5 +51,8 @@ describe('Earth science layer assets', () => {
   it('ships local cloud and science layer data', () => {
     expect(existsSync(resolve('public/earth/clouds.webp'))).toBe(true);
     expect(existsSync(resolve('public/earth/science-layers.json'))).toBe(true);
+    expect(existsSync(resolve('public/earth/city-lights.json'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-water.webp'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-topology.webp'))).toBe(true);
   });
 });

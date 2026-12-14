@@ -1,13 +1,24 @@
 import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Globe, { type GlobeMethods } from 'react-globe.gl';
 import * as THREE from 'three';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { defaultEarthLayerState, type EarthLayerState } from '../../content/earthLayers';
 import type { KnowledgeSpot } from '../../content/schema';
 import { feature } from 'topojson-client';
 import countriesTopology from 'world-atlas/countries-110m.json';
 import { supportsWebGL } from '../../lib/webgl';
 import { WorldMapFallback } from './WorldMapFallback';
-import { useEarthScienceData, type EarthPathDatum, type EarthPathPoint } from './earthScience';
+import { useEarthScienceData, type EarthCityLight, type EarthPathDatum, type EarthPathPoint } from './earthScience';
+import {
+  createAtmosphereMaterial,
+  createCityLightsPoints,
+  createCloudMaterial,
+  createFlowParticleSystem,
+  earthSunDirection,
+  updateFlowParticleSystem,
+  type FlowParticleSystem,
+} from './earthVisuals';
 
 type EarthGlobeProps = {
   spots: KnowledgeSpot[];
@@ -22,9 +33,14 @@ type EarthGlobeProps = {
 
 type HotspotDatum = KnowledgeSpot & { location: NonNullable<KnowledgeSpot['location']> };
 
-const baseLandColors = ['rgba(42, 104, 98, 0.28)', 'rgba(49, 117, 109, 0.24)', 'rgba(36, 97, 92, 0.26)'];
-type SurfaceLayerKind = 'atmosphere' | 'clouds' | 'cityLights';
-const customLayerData: Array<{ kind: SurfaceLayerKind }> = [{ kind: 'atmosphere' }, { kind: 'cityLights' }, { kind: 'clouds' }];
+const baseLandColors = ['rgba(28, 78, 72, 0.045)', 'rgba(36, 89, 82, 0.04)', 'rgba(23, 70, 65, 0.05)'];
+type SurfaceLayerKind = 'atmosphereLow' | 'atmosphereHigh' | 'cloudLow' | 'cloudHigh';
+const customLayerData: Array<{ kind: SurfaceLayerKind }> = [
+  { kind: 'atmosphereHigh' },
+  { kind: 'atmosphereLow' },
+  { kind: 'cloudLow' },
+  { kind: 'cloudHigh' },
+];
 const landData = feature(
   countriesTopology as never,
   (countriesTopology as { objects: { countries: unknown } }).objects.countries as never,
@@ -90,21 +106,26 @@ export function EarthGlobe({
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const size = useElementSize(containerRef);
   const [webglAvailable] = useState(() => supportsWebGL());
+  const [globeReady, setGlobeReady] = useState(false);
   const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const { data: scienceData, error: scienceError } = useEarthScienceData(
-    showScienceLayers && Boolean(layers.currents || layers.rivers || layers.wind),
+    showScienceLayers && Boolean(layers.currents || layers.rivers || layers.wind || layers.cityLights),
   );
   const globeTextures = useMemo(() => {
     const loader = new THREE.TextureLoader();
     const day = loader.load('/textures/earth-2k.jpg');
     const night = loader.load('/textures/earth-night-2k.jpg');
     const clouds = loader.load('/earth/clouds.webp');
-    for (const texture of [day, night, clouds]) {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 4;
-    }
+    const water = loader.load('/textures/earth-water.webp');
+    const topology = loader.load('/textures/earth-topology.webp');
+    for (const texture of [day, night, clouds, water, topology]) texture.anisotropy = 4;
+    day.colorSpace = THREE.SRGBColorSpace;
+    night.colorSpace = THREE.SRGBColorSpace;
+    clouds.colorSpace = THREE.NoColorSpace;
+    water.colorSpace = THREE.NoColorSpace;
+    topology.colorSpace = THREE.NoColorSpace;
     clouds.wrapS = THREE.RepeatWrapping;
-    return { day, night, clouds };
+    return { day, night, clouds, water, topology };
   }, []);
 
   const globeMaterial = useMemo(
@@ -113,33 +134,57 @@ export function EarthGlobe({
         uniforms: {
           dayMap: { value: globeTextures.day },
           nightMap: { value: globeTextures.night },
-          sunDirection: { value: new THREE.Vector3(-0.95, 0.18, 0.32).normalize() },
+          waterMap: { value: globeTextures.water },
+          topologyMap: { value: globeTextures.topology },
+          cloudMap: { value: globeTextures.clouds },
+          sunDirection: { value: earthSunDirection.clone() },
           cityLights: { value: layers.cityLights ? 1 : 0 },
+          cloudOpacity: { value: layers.clouds ? 1 : 0 },
         },
         vertexShader: `
           varying vec2 vUv;
           varying vec3 vWorldNormal;
+          varying vec3 vWorldPosition;
           void main() {
             vUv = uv;
             vWorldNormal = normalize(mat3(modelMatrix) * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPosition = worldPosition.xyz;
+            gl_Position = projectionMatrix * viewMatrix * worldPosition;
           }
         `,
         fragmentShader: `
           uniform sampler2D dayMap;
           uniform sampler2D nightMap;
+          uniform sampler2D waterMap;
+          uniform sampler2D topologyMap;
+          uniform sampler2D cloudMap;
           uniform vec3 sunDirection;
           uniform float cityLights;
+          uniform float cloudOpacity;
           varying vec2 vUv;
           varying vec3 vWorldNormal;
+          varying vec3 vWorldPosition;
           void main() {
             vec3 normal = normalize(vWorldNormal);
-            float sunDot = dot(normal, normalize(sunDirection));
-            float daylight = smoothstep(-0.18, 0.24, sunDot);
+            vec3 sunDir = normalize(sunDirection);
+            vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+            float sunDot = dot(normal, sunDir);
+            float daylight = smoothstep(-0.16, 0.22, sunDot);
+            float ocean = texture2D(waterMap, vUv).r;
+            float terrain = texture2D(topologyMap, vUv).r;
             vec3 dayColor = texture2D(dayMap, vUv).rgb;
-            dayColor *= 0.42 + 1.08 * max(sunDot, 0.0);
-            dayColor = mix(dayColor, dayColor * vec3(1.04, 1.0, 0.94), 0.2);
-            vec3 nightColor = dayColor * vec3(0.07, 0.105, 0.125);
+            dayColor *= 0.34 + 1.18 * max(sunDot, 0.0);
+            dayColor *= 0.92 + terrain * 0.16;
+            dayColor = mix(dayColor, dayColor * vec3(1.05, 1.0, 0.93), 0.2);
+            vec3 halfDir = normalize(sunDir + viewDir);
+            float specular = pow(max(dot(normal, halfDir), 0.0), 145.0) * ocean * daylight;
+            dayColor += vec3(0.46, 0.68, 0.88) * specular * 0.18;
+            float cloudShadow = texture2D(cloudMap, vUv + vec2(-0.013, -0.006)).a * cloudOpacity;
+            dayColor *= 1.0 - cloudShadow * 0.2 * daylight;
+            float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.0);
+            dayColor += vec3(0.16, 0.44, 0.62) * fresnel * 0.11 * daylight;
+            vec3 nightColor = dayColor * vec3(0.075, 0.11, 0.135);
             vec2 texel = vec2(1.0 / 2048.0, 1.0 / 1024.0);
             vec3 lights = texture2D(nightMap, vUv).rgb;
             vec3 glow = texture2D(nightMap, vUv + vec2(4.0, 0.0) * texel).rgb * 0.22
@@ -152,7 +197,7 @@ export function EarthGlobe({
                       + texture2D(nightMap, vUv - vec2(3.0, -3.0) * texel).rgb * 0.16;
             lights = max(lights, glow);
             float lightMask = smoothstep(0.03, 0.28, max(lights.r, max(lights.g, lights.b)));
-            nightColor += lights * vec3(1.0, 0.9, 0.7) * lightMask * cityLights * 4.0;
+            nightColor += lights * vec3(1.0, 0.88, 0.65) * lightMask * cityLights * 2.4;
             gl_FragColor = vec4(mix(nightColor, dayColor, daylight), 1.0);
           }
         `,
@@ -161,142 +206,38 @@ export function EarthGlobe({
     [globeTextures],
   );
 
-  const atmosphereMaterial = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          sunDirection: { value: new THREE.Vector3(-0.95, 0.18, 0.32).normalize() },
-          time: { value: 0 },
-          intensity: { value: 1 },
-        },
-        vertexShader: `
-          varying vec3 vWorldNormal;
-          varying vec3 vWorldPosition;
-          void main() {
-            vWorldNormal = normalize(mat3(modelMatrix) * normal);
-            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-            vWorldPosition = worldPosition.xyz;
-            gl_Position = projectionMatrix * viewMatrix * worldPosition;
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 sunDirection;
-          uniform float time;
-          uniform float intensity;
-          varying vec3 vWorldNormal;
-          varying vec3 vWorldPosition;
-          void main() {
-            vec3 viewDirection = normalize(cameraPosition - vWorldPosition);
-            float rim = pow(1.0 - abs(dot(viewDirection, normalize(vWorldNormal))), 2.35);
-            float sunSide = smoothstep(-0.42, 0.82, dot(normalize(vWorldNormal), normalize(sunDirection)));
-            float wave = 0.92 + 0.08 * sin(vWorldPosition.y * 0.09 + time * 0.00035);
-            vec3 cool = vec3(0.20, 0.62, 0.92);
-            vec3 warm = vec3(0.95, 0.66, 0.42);
-            vec3 color = mix(cool, warm, sunSide * 0.38);
-            float alpha = rim * (0.22 + sunSide * 0.62) * 0.54 * wave * intensity;
-            gl_FragColor = vec4(color, alpha);
-          }
-        `,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
-    [],
-  );
-
-  const cloudMaterial = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          cloudMap: { value: globeTextures.clouds },
-          sunDirection: { value: new THREE.Vector3(-0.95, 0.18, 0.32).normalize() },
-          opacity: { value: layers.clouds ? 1 : 0 },
-        },
-        vertexShader: `
-          varying vec2 vUv;
-          varying vec3 vWorldNormal;
-          void main() {
-            vUv = uv;
-            vWorldNormal = normalize(mat3(modelMatrix) * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform sampler2D cloudMap;
-          uniform vec3 sunDirection;
-          uniform float opacity;
-          varying vec2 vUv;
-          varying vec3 vWorldNormal;
-          void main() {
-            float cloud = texture2D(cloudMap, vUv).a;
-            float sunSide = smoothstep(-0.3, 0.55, dot(normalize(vWorldNormal), normalize(sunDirection)));
-            vec3 color = mix(vec3(0.18, 0.29, 0.33), vec3(0.89, 0.97, 1.0), 0.35 + sunSide * 0.65);
-            float alpha = cloud * opacity * (0.16 + sunSide * 0.28);
-            gl_FragColor = vec4(color, alpha);
-          }
-        `,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    [globeTextures],
-  );
-
-  const cityLightsMaterial = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          nightMap: { value: globeTextures.night },
-          sunDirection: { value: new THREE.Vector3(-0.95, 0.18, 0.32).normalize() },
-          opacity: { value: layers.cityLights ? 1 : 0 },
-        },
-        vertexShader: `
-          varying vec2 vUv;
-          varying vec3 vWorldNormal;
-          void main() {
-            vUv = uv;
-            vWorldNormal = normalize(mat3(modelMatrix) * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform sampler2D nightMap;
-          uniform vec3 sunDirection;
-          uniform float opacity;
-          varying vec2 vUv;
-          varying vec3 vWorldNormal;
-          void main() {
-            vec3 lights = texture2D(nightMap, vUv).rgb;
-            float brightness = max(lights.r, max(lights.g, lights.b));
-            float cityMask = smoothstep(0.06, 0.48, brightness);
-            float nightSide = 1.0 - smoothstep(-0.12, 0.22, dot(normalize(vWorldNormal), normalize(sunDirection)));
-            vec3 color = lights * vec3(1.0, 0.9, 0.7) * 2.4;
-            float alpha = cityMask * nightSide * opacity;
-            if (alpha < 0.01) discard;
-            gl_FragColor = vec4(color, alpha);
-          }
-        `,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    [globeTextures],
-  );
+  const atmosphereLowMaterial = useMemo(() => createAtmosphereMaterial(false), []);
+  const atmosphereHighMaterial = useMemo(() => createAtmosphereMaterial(true), []);
+  const cloudLowMaterial = useMemo(() => createCloudMaterial(globeTextures.clouds, 'low'), [globeTextures.clouds]);
+  const cloudHighMaterial = useMemo(() => createCloudMaterial(globeTextures.clouds, 'high'), [globeTextures.clouds]);
 
   const layerObjectsRef = useRef(new Map<SurfaceLayerKind, THREE.Object3D>());
   const layerStateRef = useRef(layers);
-  const layerAmountsRef = useRef({ atmosphere: layers.atmosphere ? 1 : 0, clouds: layers.clouds ? 1 : 0, cityLights: layers.cityLights ? 1 : 0 });
+  const layerAmountsRef = useRef({
+    atmosphere: layers.atmosphere ? 1 : 0,
+    clouds: layers.clouds ? 1 : 0,
+    currents: layers.currents ? 1 : 0,
+    wind: layers.wind ? 1 : 0,
+    cityLights: layers.cityLights ? 1 : 0,
+  });
+  const flowSystemsRef = useRef<{ currents?: FlowParticleSystem; wind?: FlowParticleSystem }>({});
+  const cityLightSystemRef = useRef<ReturnType<typeof createCityLightsPoints> | null>(null);
   layerStateRef.current = layers;
 
   const sciencePaths = useMemo(() => {
     const paths: EarthPathDatum[] = [];
     if (!showScienceLayers || (!layers.currents && !layers.rivers && !layers.wind)) return paths;
     if (layers.currents && scienceData) {
-      paths.push(...scienceData.currents.paths.map((path) => ({ ...path, layer: 'currents' as const })));
+      for (const path of scienceData.currents.paths) {
+        paths.push({ ...path, id: `${path.id}-glow`, layer: 'currents' as const });
+        paths.push({ ...path, layer: 'currents' as const });
+      }
     }
     if (layers.rivers && scienceData) {
-      paths.push(...scienceData.rivers.paths.map((path) => ({ ...path, layer: 'rivers' as const })));
+      for (const path of scienceData.rivers.paths) {
+        paths.push({ ...path, id: `${path.id}-glow`, layer: 'rivers' as const });
+        paths.push({ ...path, layer: 'rivers' as const });
+      }
       paths.push(...scienceData.lakes.paths.map((path) => ({ ...path, layer: 'lakes' as const })));
     }
     if (layers.wind && scienceData) {
@@ -310,17 +251,35 @@ export function EarthGlobe({
       globeTextures.day.dispose();
       globeTextures.night.dispose();
       globeTextures.clouds.dispose();
+      globeTextures.water.dispose();
+      globeTextures.topology.dispose();
       globeMaterial.dispose();
-      atmosphereMaterial.dispose();
-      cloudMaterial.dispose();
-      cityLightsMaterial.dispose();
+      atmosphereLowMaterial.dispose();
+      atmosphereHighMaterial.dispose();
+      cloudLowMaterial.dispose();
+      cloudHighMaterial.dispose();
+      for (const system of Object.values(flowSystemsRef.current)) {
+        if (!system) continue;
+        system.points.geometry.dispose();
+        system.material.dispose();
+      }
+      if (cityLightSystemRef.current) {
+        cityLightSystemRef.current.points.geometry.dispose();
+        cityLightSystemRef.current.material.dispose();
+      }
     };
-  }, [atmosphereMaterial, cityLightsMaterial, cloudMaterial, globeMaterial, globeTextures]);
+  }, [
+    atmosphereHighMaterial,
+    atmosphereLowMaterial,
+    cloudHighMaterial,
+    cloudLowMaterial,
+    globeMaterial,
+    globeTextures,
+  ]);
 
   useEffect(() => {
     let frame = 0;
     let last = performance.now();
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const animate = (now: number) => {
       const delta = Math.min(64, now - last);
       last = now;
@@ -329,54 +288,159 @@ export function EarthGlobe({
       const easing = reducedMotion ? 1 : 1 - Math.exp(-delta / 110);
       amounts.atmosphere += ((target.atmosphere ? 1 : 0) - amounts.atmosphere) * easing;
       amounts.clouds += ((target.clouds ? 1 : 0) - amounts.clouds) * easing;
+      amounts.currents += ((target.currents ? 1 : 0) - amounts.currents) * easing;
+      amounts.wind += ((target.wind ? 1 : 0) - amounts.wind) * easing;
       amounts.cityLights += ((target.cityLights ? 1 : 0) - amounts.cityLights) * easing;
 
-      atmosphereMaterial.uniforms.time.value = reducedMotion ? 0 : now;
-      atmosphereMaterial.uniforms.intensity.value = amounts.atmosphere;
-      cloudMaterial.uniforms.opacity.value = amounts.clouds;
-      cityLightsMaterial.uniforms.opacity.value = amounts.cityLights;
+      atmosphereLowMaterial.uniforms.time.value = reducedMotion ? 0 : now;
+      atmosphereHighMaterial.uniforms.time.value = reducedMotion ? 0 : now;
+      atmosphereLowMaterial.uniforms.intensity.value = amounts.atmosphere;
+      atmosphereHighMaterial.uniforms.intensity.value = amounts.atmosphere;
+      cloudLowMaterial.uniforms.time.value = reducedMotion ? 0 : now;
+      cloudHighMaterial.uniforms.time.value = reducedMotion ? 0 : now;
+      cloudLowMaterial.uniforms.opacity.value = amounts.clouds;
+      cloudHighMaterial.uniforms.opacity.value = amounts.clouds;
       globeMaterial.uniforms.cityLights.value = amounts.cityLights;
+      globeMaterial.uniforms.cloudOpacity.value = amounts.clouds;
 
-      const atmosphere = layerObjectsRef.current.get('atmosphere');
-      const clouds = layerObjectsRef.current.get('clouds');
-      const cityLights = layerObjectsRef.current.get('cityLights');
-      if (atmosphere) atmosphere.visible = amounts.atmosphere > 0.004;
-      if (clouds) clouds.visible = amounts.clouds > 0.004;
-      if (cityLights) cityLights.visible = amounts.cityLights > 0.004;
-      if (!reducedMotion && clouds && amounts.clouds > 0.02) clouds.rotation.y += delta * 0.000008;
+      const atmosphereLow = layerObjectsRef.current.get('atmosphereLow');
+      const atmosphereHigh = layerObjectsRef.current.get('atmosphereHigh');
+      const cloudLow = layerObjectsRef.current.get('cloudLow');
+      const cloudHigh = layerObjectsRef.current.get('cloudHigh');
+      if (atmosphereLow) atmosphereLow.visible = amounts.atmosphere > 0.004;
+      if (atmosphereHigh) atmosphereHigh.visible = amounts.atmosphere > 0.004;
+      if (cloudLow) cloudLow.visible = amounts.clouds > 0.004;
+      if (cloudHigh) cloudHigh.visible = amounts.clouds > 0.004;
+      if (!reducedMotion && amounts.clouds > 0.02) {
+        if (cloudLow) cloudLow.rotation.y += delta * 0.000009;
+        if (cloudHigh) cloudHigh.rotation.y -= delta * 0.000014;
+      }
+
+      const globe = globeRef.current;
+      if (globe) {
+        const currents = flowSystemsRef.current.currents;
+        const wind = flowSystemsRef.current.wind;
+        if (currents) {
+          updateFlowParticleSystem(currents, globe, reducedMotion ? 0 : now);
+          currents.material.uniforms.time.value = reducedMotion ? 0 : now;
+          currents.material.uniforms.opacity.value = amounts.currents;
+          currents.points.visible = amounts.currents > 0.004;
+        }
+        if (wind) {
+          updateFlowParticleSystem(wind, globe, reducedMotion ? 0 : now);
+          wind.material.uniforms.time.value = reducedMotion ? 0 : now;
+          wind.material.uniforms.opacity.value = amounts.wind * 0.8;
+          wind.points.visible = amounts.wind > 0.004;
+        }
+      }
+      if (cityLightSystemRef.current) {
+        cityLightSystemRef.current.material.uniforms.time.value = reducedMotion ? 0 : now;
+        cityLightSystemRef.current.material.uniforms.opacity.value = amounts.cityLights;
+        cityLightSystemRef.current.material.uniforms.cloudOpacity.value = amounts.clouds;
+        cityLightSystemRef.current.points.visible = amounts.cityLights > 0.004;
+      }
       frame = window.requestAnimationFrame(animate);
     };
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
-  }, [atmosphereMaterial, cloudMaterial, cityLightsMaterial, globeMaterial]);
+  }, [
+    atmosphereHighMaterial,
+    atmosphereLowMaterial,
+    cloudHighMaterial,
+    cloudLowMaterial,
+    globeMaterial,
+  ]);
+
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globeReady || !globe || !scienceData || !showScienceLayers) return;
+    const scene = globe.scene();
+
+    if (!flowSystemsRef.current.currents) {
+      const currents = createFlowParticleSystem(
+        scienceData.currents.paths.map((path) => ({ ...path, layer: 'currents' as const })),
+        'currents',
+        globe,
+      );
+      flowSystemsRef.current.currents = currents;
+      scene.add(currents.points);
+    }
+    if (!flowSystemsRef.current.wind) {
+      const wind = createFlowParticleSystem(
+        scienceData.wind.paths.map((path) => ({ ...path, layer: 'wind' as const })),
+        'wind',
+        globe,
+      );
+      flowSystemsRef.current.wind = wind;
+      scene.add(wind.points);
+    }
+    if (!cityLightSystemRef.current && scienceData.cityLights?.points.length) {
+      const cityLights = createCityLightsPoints(scienceData.cityLights.points, globe, globeTextures.clouds);
+      cityLightSystemRef.current = cityLights;
+      scene.add(cityLights.points);
+    }
+  }, [globeReady, globeTextures.clouds, scienceData, showScienceLayers]);
 
   const createCustomLayerObject = useCallback((rawItem: object) => {
     const kind = (rawItem as { kind: SurfaceLayerKind }).kind;
-    const material = kind === 'atmosphere'
-      ? atmosphereMaterial
-      : kind === 'clouds'
-        ? cloudMaterial
-        : cityLightsMaterial;
+    const material = kind === 'atmosphereLow'
+      ? atmosphereLowMaterial
+      : kind === 'atmosphereHigh'
+        ? atmosphereHighMaterial
+        : kind === 'cloudLow'
+          ? cloudLowMaterial
+          : cloudHighMaterial;
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 64, 64), material);
-    mesh.renderOrder = kind === 'cityLights' ? 1 : kind === 'atmosphere' ? 2 : 3;
+    mesh.renderOrder = kind === 'atmosphereHigh' ? 1 : kind === 'atmosphereLow' ? 2 : kind === 'cloudLow' ? 3 : 4;
     mesh.raycast = () => undefined;
-    mesh.visible = kind === 'atmosphere'
-      ? layerStateRef.current.atmosphere
-      : kind === 'clouds'
-        ? layerStateRef.current.clouds
-        : layerStateRef.current.cityLights;
+    const active = kind.startsWith('atmosphere') ? layerStateRef.current.atmosphere : layerStateRef.current.clouds;
+    mesh.visible = active;
     layerObjectsRef.current.set(kind, mesh);
     return mesh;
-  }, [atmosphereMaterial, cityLightsMaterial, cloudMaterial]);
+  }, [atmosphereHighMaterial, atmosphereLowMaterial, cloudHighMaterial, cloudLowMaterial]);
 
   const updateCustomLayerObject = useCallback((object: object, rawItem: object) => {
     const kind = (rawItem as { kind: SurfaceLayerKind }).kind;
     const mesh = object as THREE.Mesh;
     const radius = globeRef.current?.getGlobeRadius() ?? 100;
-    const scale = kind === 'atmosphere' ? 1.055 : kind === 'clouds' ? 1.012 : 1.007;
+    const scale = kind === 'atmosphereHigh'
+      ? 1.075
+      : kind === 'atmosphereLow'
+        ? 1.018
+        : kind === 'cloudLow'
+          ? 1.008
+          : 1.028;
     mesh.scale.setScalar(radius * scale / 100);
     mesh.position.set(0, 0, 0);
   }, []);
+
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globeReady || !globe) return;
+    const composer = globe.postProcessingComposer();
+    const renderer = globe.renderer();
+    const previousToneMapping = renderer.toneMapping;
+    const previousExposure = renderer.toneMappingExposure;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    const bloom = new UnrealBloomPass(
+      new THREE.Vector2(size.width || 900, size.height || 700),
+      reducedMotion ? 0.2 : 0.46,
+      0.42,
+      0.82,
+    );
+    const output = new OutputPass();
+    composer.addPass(bloom);
+    composer.addPass(output);
+    return () => {
+      composer.removePass(output);
+      composer.removePass(bloom);
+      output.dispose();
+      bloom.dispose();
+      renderer.toneMapping = previousToneMapping;
+      renderer.toneMappingExposure = previousExposure;
+    };
+  }, [globeReady, reducedMotion, size.height, size.width]);
 
   const earthSpots = useMemo(
     () => spots.filter((spot): spot is HotspotDatum => spot.section === 'earth' && spot.location !== null),
@@ -447,48 +511,55 @@ export function EarthGlobe({
   const polygonColor = (polygon: object) => {
     const name = (polygon as { properties?: { name?: string } }).properties?.name ?? '';
     const hash = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-    return hash % 3 === 0 ? 'rgba(42, 104, 98, 0.3)' : hash % 3 === 1 ? 'rgba(49, 117, 109, 0.26)' : 'rgba(36, 97, 92, 0.28)';
+    return hash % 3 === 0 ? 'rgba(28, 78, 72, 0.045)' : hash % 3 === 1 ? 'rgba(36, 89, 82, 0.04)' : 'rgba(23, 70, 65, 0.05)';
   };
 
   const pathColor = (item: object) => {
     const path = item as EarthPathDatum;
+    const glow = path.id.endsWith('-glow');
     if (path.layer === 'currents') {
+      if (glow) return path.kind === 'warm' ? 'rgba(255, 118, 91, 0.2)' : 'rgba(79, 204, 239, 0.18)';
       return path.kind === 'warm'
         ? ['rgba(255, 210, 160, 0.28)', 'rgba(255, 131, 104, 1)', 'rgba(255, 232, 184, 0.78)']
         : ['rgba(102, 190, 222, 0.24)', 'rgba(90, 211, 236, 0.98)', 'rgba(202, 250, 255, 0.68)'];
     }
-    if (path.layer === 'wind') return 'rgba(183, 245, 232, 0.26)';
+    if (path.layer === 'wind') return 'rgba(183, 245, 232, 0.4)';
     if (path.layer === 'lakes') return 'rgba(100, 216, 201, 0.72)';
+    if (glow) return 'rgba(88, 232, 220, 0.2)';
     return ['rgba(71, 212, 200, 0.24)', 'rgba(157, 255, 239, 0.9)'];
   };
 
   const pathStroke = (item: object) => {
     const path = item as EarthPathDatum;
-    if (path.layer === 'currents') return 0.95;
-    if (path.layer === 'wind') return 0.3;
+    if (path.id.endsWith('-glow')) return path.layer === 'currents' ? 1.45 : 1.0;
+    if (path.layer === 'currents') return 0.62;
+    if (path.layer === 'wind') return 0.36;
     if (path.layer === 'lakes') return 0.34;
-    return 0.48;
+    return 0.42;
   };
 
   const pathDashLength = (item: object) => {
     const path = item as EarthPathDatum;
-    if (path.layer === 'currents') return 0.22;
-    if (path.layer === 'wind') return 0.12;
+    if (path.id.endsWith('-glow')) return 1;
+    if (path.layer === 'currents') return 1;
+    if (path.layer === 'wind') return 0.08;
     return 1;
   };
 
   const pathDashGap = (item: object) => {
     const path = item as EarthPathDatum;
-    if (path.layer === 'currents') return 0.09;
-    if (path.layer === 'wind') return 0.16;
+    if (path.id.endsWith('-glow')) return 0;
+    if (path.layer === 'currents') return 0;
+    if (path.layer === 'wind') return 0.2;
     return 0;
   };
 
   const pathAnimationTime = (item: object) => {
     if (reducedMotion) return 0;
     const path = item as EarthPathDatum;
-    if (path.layer === 'currents') return 6200;
-    if (path.layer === 'wind') return 9200;
+    if (path.id.endsWith('-glow')) return 0;
+    if (path.layer === 'currents') return 0;
+    if (path.layer === 'wind') return 7200;
     return 0;
   };
 
@@ -539,10 +610,10 @@ export function EarthGlobe({
               return !datum.layer && !datum.kind;
             }}
             polygonsData={landData.features}
-            polygonAltitude={0.006}
+            polygonAltitude={0.003}
             polygonCapColor={polygonColor}
             polygonSideColor={() => '#08262A'}
-            polygonStrokeColor={() => '#67AEA5'}
+            polygonStrokeColor={() => 'rgba(92, 164, 157, 0.24)'}
             polygonsTransitionDuration={0}
             onGlobeReady={() => {
               if (!globeRef.current) return;
@@ -551,6 +622,7 @@ export function EarthGlobe({
               controls.autoRotateSpeed = 0.55;
               controls.enablePan = false;
               globeRef.current.pointOfView({ lat: 18, lng: -25, altitude: 1.65 }, 0);
+              setGlobeReady(true);
             }}
           />
         </GlobeBoundary>
@@ -558,7 +630,7 @@ export function EarthGlobe({
         fallback
       )}
 
-      {showScienceLayers && (layers.currents || layers.rivers || layers.wind) ? (
+      {showScienceLayers && (layers.currents || layers.rivers || layers.wind || layers.cityLights) ? (
         <p className={`earth-layer-status ${scienceError ? 'is-error' : ''}`.trim()} role="status">
           {scienceError ?? (scienceData ? `洋流与风场教学数据 · ${scienceData.currents.sampleDate}` : '正在准备科学图层…')}
         </p>
