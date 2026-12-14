@@ -39,6 +39,10 @@ describe('local assets', () => {
     expect(existsSync(resolve('public/textures/moon-2k.jpg'))).toBe(true);
     expect(existsSync(resolve('public/textures/earth-night-2k.jpg'))).toBe(true);
     expect(existsSync(resolve('public/textures/sun-2k.jpg'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-day-2k.jpg'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-lights-2k.png'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-clouds-2k.png'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-normal-2k.jpg'))).toBe(true);
   });
 
   it('ships pwa icons', () => {
@@ -49,10 +53,12 @@ describe('local assets', () => {
 
 describe('Earth science layer assets', () => {
   it('ships local cloud and science layer data', () => {
-    expect(existsSync(resolve('public/earth/clouds.webp'))).toBe(true);
     expect(existsSync(resolve('public/earth/science-layers.json'))).toBe(true);
     expect(existsSync(resolve('public/earth/city-lights.json'))).toBe(true);
-    expect(existsSync(resolve('public/textures/earth-water.webp'))).toBe(true);
-    expect(existsSync(resolve('public/textures/earth-topology.webp'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-day-2k.jpg'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-lights-2k.png'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-clouds-2k.png'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-normal-2k.jpg'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-specular-2k.jpg'))).toBe(true);
   });
 });

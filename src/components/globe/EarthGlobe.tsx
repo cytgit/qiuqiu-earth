@@ -113,19 +113,19 @@ export function EarthGlobe({
   );
   const globeTextures = useMemo(() => {
     const loader = new THREE.TextureLoader();
-    const day = loader.load('/textures/earth-2k.jpg');
-    const night = loader.load('/textures/earth-night-2k.jpg');
-    const clouds = loader.load('/earth/clouds.webp');
-    const water = loader.load('/textures/earth-water.webp');
-    const topology = loader.load('/textures/earth-topology.webp');
-    for (const texture of [day, night, clouds, water, topology]) texture.anisotropy = 4;
+    const day = loader.load('/textures/earth-day-2k.jpg');
+    const night = loader.load('/textures/earth-lights-2k.png');
+    const clouds = loader.load('/textures/earth-clouds-2k.png');
+    const normal = loader.load('/textures/earth-normal-2k.jpg');
+    const specular = loader.load('/textures/earth-specular-2k.jpg');
+    for (const texture of [day, night, clouds, normal, specular]) texture.anisotropy = 8;
     day.colorSpace = THREE.SRGBColorSpace;
     night.colorSpace = THREE.SRGBColorSpace;
     clouds.colorSpace = THREE.NoColorSpace;
-    water.colorSpace = THREE.NoColorSpace;
-    topology.colorSpace = THREE.NoColorSpace;
+    normal.colorSpace = THREE.NoColorSpace;
+    specular.colorSpace = THREE.NoColorSpace;
     clouds.wrapS = THREE.RepeatWrapping;
-    return { day, night, clouds, water, topology };
+    return { day, night, clouds, normal, specular };
   }, []);
 
   const globeMaterial = useMemo(
@@ -134,8 +134,8 @@ export function EarthGlobe({
         uniforms: {
           dayMap: { value: globeTextures.day },
           nightMap: { value: globeTextures.night },
-          waterMap: { value: globeTextures.water },
-          topologyMap: { value: globeTextures.topology },
+          normalMap: { value: globeTextures.normal },
+          specularMap: { value: globeTextures.specular },
           cloudMap: { value: globeTextures.clouds },
           sunDirection: { value: earthSunDirection.clone() },
           cityLights: { value: layers.cityLights ? 1 : 0 },
@@ -156,8 +156,8 @@ export function EarthGlobe({
         fragmentShader: `
           uniform sampler2D dayMap;
           uniform sampler2D nightMap;
-          uniform sampler2D waterMap;
-          uniform sampler2D topologyMap;
+          uniform sampler2D normalMap;
+          uniform sampler2D specularMap;
           uniform sampler2D cloudMap;
           uniform vec3 sunDirection;
           uniform float cityLights;
@@ -166,24 +166,36 @@ export function EarthGlobe({
           varying vec3 vWorldNormal;
           varying vec3 vWorldPosition;
           void main() {
-            vec3 normal = normalize(vWorldNormal);
+            vec3 geometryNormal = normalize(vWorldNormal);
             vec3 sunDir = normalize(sunDirection);
             vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+            vec3 positionDx = dFdx(vWorldPosition);
+            vec3 positionDy = dFdy(vWorldPosition);
+            vec2 uvDx = dFdx(vUv);
+            vec2 uvDy = dFdy(vUv);
+            vec3 tangent = normalize(cross(positionDy, geometryNormal) * uvDx.x + cross(geometryNormal, positionDx) * uvDy.x);
+            vec3 bitangent = normalize(cross(positionDy, geometryNormal) * uvDx.y + cross(geometryNormal, positionDx) * uvDy.y);
+            vec3 normalSample = texture2D(normalMap, vUv).xyz * 2.0 - 1.0;
+            normalSample.xy *= 0.22;
+            vec3 normal = normalize(mat3(tangent, bitangent, geometryNormal) * normalSample);
             float sunDot = dot(normal, sunDir);
-            float daylight = smoothstep(-0.16, 0.22, sunDot);
-            float ocean = texture2D(waterMap, vUv).r;
-            float terrain = texture2D(topologyMap, vUv).r;
-            vec3 dayColor = texture2D(dayMap, vUv).rgb;
-            dayColor *= 0.34 + 1.18 * max(sunDot, 0.0);
-            dayColor *= 0.92 + terrain * 0.16;
-            dayColor = mix(dayColor, dayColor * vec3(1.05, 1.0, 0.93), 0.2);
+            float daylight = smoothstep(-0.14, 0.22, sunDot);
+            float softDaylight = smoothstep(-0.18, 0.78, sunDot);
+            vec3 dayColor = texture2D(dayMap, vUv).rgb * (0.62 + 0.68 * softDaylight);
+            dayColor += vec3(0.008, 0.012, 0.017) * daylight;
+            float highlightLuma = dot(dayColor, vec3(0.2126, 0.7152, 0.0722));
+            dayColor *= 1.0 / (1.0 + max(highlightLuma - 0.78, 0.0) * 0.9);
+            float ocean = texture2D(specularMap, vUv).r;
             vec3 halfDir = normalize(sunDir + viewDir);
             float specular = pow(max(dot(normal, halfDir), 0.0), 145.0) * ocean * daylight;
-            dayColor += vec3(0.46, 0.68, 0.88) * specular * 0.18;
+            dayColor += vec3(0.42, 0.62, 0.82) * specular * 0.055;
             float cloudShadow = texture2D(cloudMap, vUv + vec2(-0.013, -0.006)).a * cloudOpacity;
             dayColor *= 1.0 - cloudShadow * 0.2 * daylight;
             float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.0);
             dayColor += vec3(0.16, 0.44, 0.62) * fresnel * 0.11 * daylight;
+            float polar = smoothstep(0.80, 0.985, abs(vUv.y * 2.0 - 1.0));
+            vec3 polarIce = dayColor * vec3(0.64, 0.75, 0.88) + vec3(0.008, 0.014, 0.020);
+            dayColor = mix(dayColor, polarIce, polar * 0.58);
             vec3 nightColor = dayColor * vec3(0.075, 0.11, 0.135);
             vec2 texel = vec2(1.0 / 2048.0, 1.0 / 1024.0);
             vec3 lights = texture2D(nightMap, vUv).rgb;
@@ -251,8 +263,8 @@ export function EarthGlobe({
       globeTextures.day.dispose();
       globeTextures.night.dispose();
       globeTextures.clouds.dispose();
-      globeTextures.water.dispose();
-      globeTextures.topology.dispose();
+      globeTextures.normal.dispose();
+      globeTextures.specular.dispose();
       globeMaterial.dispose();
       atmosphereLowMaterial.dispose();
       atmosphereHighMaterial.dispose();

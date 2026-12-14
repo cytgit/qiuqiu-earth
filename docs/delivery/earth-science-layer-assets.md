@@ -8,10 +8,12 @@
 
 | 文件 | 来源 | 许可证 | 处理 |
 |---|---|---|---|
-| `clouds.webp` | [three-globe clouds example](https://github.com/vasturiano/three-globe/tree/master/example/clouds) | MIT | 1024×512 透明 WebP，用作厚云和薄云两层纹理 |
+| `earth-day-2k.jpg` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) | MIT | 地球页与日地月场景共用的真实日间地表 |
+| `earth-lights-2k.png` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_lights_2048.png) | MIT | 地球页与日地月场景共用的城市夜光 |
+| `earth-clouds-2k.png` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) | MIT | 厚云和薄云两层使用同一真实云图的不同尺度与旋转 |
 | `city-lights.json` | 项目夜间灯光纹理 | 项目生成 | 提取 1,800 个城市亮度簇；`scripts/extract_city_lights.swift` |
-| `earth-water.webp` | three-globe Earth water mask | MIT | 海洋高光遮罩 |
-| `earth-topology.webp` | three-globe Earth topology | MIT | 地表粗糙度和细节调制 |
+| `earth-normal-2k.jpg` | [Three.js Earth normal map](https://threejs.org/examples/textures/planets/earth_normal_2048.jpg) | MIT | 地表法线 |
+| `earth-specular-2k.jpg` | [Three.js Earth specular map](https://threejs.org/examples/textures/planets/earth_specular_2048.jpg) | MIT | 海洋高光与陆地粗糙度 |
 
 ## 科学流线
 

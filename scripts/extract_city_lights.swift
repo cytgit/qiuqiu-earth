@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-let input = root.appendingPathComponent("public/textures/earth-night-2k.jpg")
+let input = root.appendingPathComponent("public/textures/earth-lights-2k.png")
 let output = root.appendingPathComponent("public/earth/city-lights.json")
 let image = NSImage(contentsOf: input)!
 let rep = NSBitmapImageRep(data: image.tiffRepresentation!)!
