@@ -1,6 +1,7 @@
 import * as Switch from '@radix-ui/react-switch';
-import { Building2, Cloud, CloudSun, Droplets, Waves, Wind, type LucideIcon } from 'lucide-react';
+import { Building2, Cloud, CloudSun, Droplets, SunMoon, Waves, Wind, type LucideIcon } from 'lucide-react';
 import {
+  dayNightLayerDefinition,
   earthLayerDefinitions,
   type EarthLayerId,
   type EarthLayerState,
@@ -11,7 +12,7 @@ type EarthLayerDockProps = {
   onToggle: (id: EarthLayerId) => void;
 };
 
-const layerIcons: Record<EarthLayerId, LucideIcon> = {
+const layerIcons: Record<Exclude<EarthLayerId, 'dayNight'>, LucideIcon> = {
   atmosphere: CloudSun,
   clouds: Cloud,
   currents: Waves,
@@ -21,17 +22,35 @@ const layerIcons: Record<EarthLayerId, LucideIcon> = {
 };
 
 export function EarthLayerDock({ layers, onToggle }: EarthLayerDockProps) {
-  const activeCount = earthLayerDefinitions.filter((layer) => layers[layer.id]).length;
+  const activeCount = earthLayerDefinitions.filter(
+    (layer) => layers[layer.id] && (layer.id !== 'cityLights' || layers.dayNight),
+  ).length;
 
   return (
     <section className="earth-layer-dock" aria-label="地球科学图层" data-testid="earth-layer-dock">
-      <div className="earth-layer-dock__heading" aria-hidden="true">
-        <span>科学图层</span>
-        <small>{activeCount}/6</small>
+      <div className="earth-layer-dock__heading">
+        <span className="earth-layer-dock__heading-label">
+          <span>科学图层</span>
+          <small>{activeCount}/6</small>
+        </span>
+        <label className="earth-day-night" htmlFor="earth-layer-dayNight" title={dayNightLayerDefinition.description}>
+          <SunMoon size={15} strokeWidth={1.75} aria-hidden="true" />
+          <span>昼夜</span>
+          <Switch.Root
+            id="earth-layer-dayNight"
+            className="earth-layer-switch earth-layer-switch--global"
+            checked={layers.dayNight}
+            onCheckedChange={() => onToggle('dayNight')}
+            aria-label="昼夜显示开关"
+            data-testid="earth-layer-toggle-dayNight"
+          >
+            <Switch.Thumb className="earth-layer-switch__thumb" />
+          </Switch.Root>
+        </label>
       </div>
       <div className="earth-layer-dock__items">
         {earthLayerDefinitions.map((layer) => {
-          const Icon = layerIcons[layer.id];
+          const Icon = layerIcons[layer.id as Exclude<EarthLayerId, 'dayNight'>];
           const switchId = `earth-layer-${layer.id}`;
           return (
             <div
@@ -50,6 +69,8 @@ export function EarthLayerDock({ layers, onToggle }: EarthLayerDockProps) {
                 checked={layers[layer.id]}
                 onCheckedChange={() => onToggle(layer.id)}
                 aria-label={`${layer.label}图层`}
+                aria-description={layer.id === 'cityLights' && !layers.dayNight ? '需要先开启昼夜显示' : undefined}
+                disabled={layer.id === 'cityLights' && !layers.dayNight}
                 data-testid={`earth-layer-toggle-${layer.id}`}
               >
                 <Switch.Thumb className="earth-layer-switch__thumb" />
@@ -63,7 +84,8 @@ export function EarthLayerDock({ layers, onToggle }: EarthLayerDockProps) {
         {layers.currents ? <span className="is-cold">寒流</span> : null}
         {layers.rivers ? <span className="is-water">河流湖泊</span> : null}
         {layers.wind ? <span className="is-wind">风速越高，拖尾越长</span> : null}
-        {layers.cityLights ? <span className="is-city">城市灯光只在夜面</span> : null}
+        {!layers.dayNight ? <span className="is-day">均匀照明 · 城市灯光暂不显示</span> : null}
+        {layers.dayNight && layers.cityLights ? <span className="is-city">城市灯光只在夜面</span> : null}
       </div>
     </section>
   );

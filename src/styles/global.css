@@ -3709,3 +3709,71 @@ button {
     scrollbar-width: none;
   }
 }
+
+.earth-layer-dock__heading-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.earth-day-night {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px 3px 8px;
+  border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
+  border-radius: 8px;
+  background: #0d2b30;
+  color: var(--earth-text, #effaf7);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.earth-day-night:has(.earth-layer-switch[data-state="checked"]) {
+  border-color: rgba(255, 210, 125, 0.66);
+  background: color-mix(in srgb, #ffd27d 10%, #0d2b30);
+}
+
+.earth-day-night svg {
+  color: #ffd27d;
+}
+
+.earth-layer-switch--global {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: 30px;
+  height: 18px;
+  flex-basis: 30px;
+}
+
+.earth-layer-switch--global .earth-layer-switch__thumb {
+  width: 12px;
+  height: 12px;
+}
+
+.earth-layer-switch--global[data-state="checked"] .earth-layer-switch__thumb {
+  transform: translateX(14px);
+}
+
+.earth-layer-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.earth-layer-item:has(.earth-layer-switch:disabled) {
+  opacity: 0.58;
+}
+
+.earth-layer-dock__legend .is-day {
+  color: #ffd27d;
+}
+
+@media (max-width: 700px), (orientation: portrait) {
+  .earth-day-night {
+    flex: 0 0 auto;
+  }
+}

@@ -10,11 +10,11 @@
 |---|---|
 | TypeScript | `pnpm check` 通过 |
 | 单元与组件测试 | Vitest 49 项通过 |
-| 真实浏览器回归 | Playwright 25 项通过 |
+| 真实浏览器回归 | Playwright 26 项通过 |
 | 生产构建 | `pnpm build` 通过 |
-| 首屏传输 | 2,769,866 bytes |
+| 首屏传输 | 2,771,247 bytes |
 | 动画采样 | 60.7fps |
-| PWA | 79 项预缓存，约 13,045.48KiB |
+| PWA | 79 项预缓存，约 13,049.99KiB |
 | 三视口 | iPad 横屏、4:3、竖屏无横向溢出 |
 | 国家点击 | WebGL 国家选择回归通过 |
 | 离线 | PWA 离线重新打开通过 |
@@ -36,6 +36,8 @@
   - `docs/delivery/screenshots/earth-v2-default.png`
   - `docs/delivery/screenshots/earth-v2-all.png`
   - `docs/delivery/screenshots/earth-v2-portrait.png`
+  - `docs/delivery/screenshots/earth-day-night-on.png`
+  - `docs/delivery/screenshots/earth-day-night-off.png`
 
 ## 数据说明
 

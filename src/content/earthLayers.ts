@@ -1,4 +1,4 @@
-export const earthLayerIds = ['atmosphere', 'clouds', 'currents', 'rivers', 'wind', 'cityLights'] as const;
+export const earthLayerIds = ['dayNight', 'atmosphere', 'clouds', 'currents', 'rivers', 'wind', 'cityLights'] as const;
 
 export type EarthLayerId = (typeof earthLayerIds)[number];
 export type EarthLayerState = Record<EarthLayerId, boolean>;
@@ -9,6 +9,14 @@ export type EarthLayerDefinition = {
   shortLabel: string;
   description: string;
   accent: string;
+};
+
+export const dayNightLayerDefinition: EarthLayerDefinition = {
+  id: 'dayNight',
+  label: '昼夜',
+  shortLabel: '昼夜',
+  description: '开启后显示太阳照射、晨昏线、夜面和城市灯光；关闭后地球均匀照亮。',
+  accent: '#ffd27d',
 };
 
 export const earthLayerDefinitions: EarthLayerDefinition[] = [
@@ -57,6 +65,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
 ];
 
 export const defaultEarthLayerState: EarthLayerState = {
+  dayNight: true,
   atmosphere: true,
   clouds: true,
   currents: true,
@@ -65,7 +74,8 @@ export const defaultEarthLayerState: EarthLayerState = {
   cityLights: true,
 };
 
-const STORAGE_KEY = 'earth-spin:science-layers:v1';
+const STORAGE_KEY = 'earth-spin:science-layers:v2';
+const LEGACY_STORAGE_KEY = 'earth-spin:science-layers:v1';
 
 function sanitizeLayers(value: unknown): EarthLayerState {
   if (!value || typeof value !== 'object') return { ...defaultEarthLayerState };
@@ -78,7 +88,8 @@ function sanitizeLayers(value: unknown): EarthLayerState {
 export function readEarthLayerState(): EarthLayerState {
   if (typeof window === 'undefined') return { ...defaultEarthLayerState };
   try {
-    return sanitizeLayers(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null'));
+    const stored = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    return sanitizeLayers(JSON.parse(stored ?? 'null'));
   } catch {
     return { ...defaultEarthLayerState };
   }

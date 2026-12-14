@@ -10,6 +10,7 @@ export function createAtmosphereMaterial(outer = false) {
       sunDirection: { value: earthSunDirection.clone() },
       time: { value: 0 },
       intensity: { value: 0 },
+      dayNight: { value: 1 },
     },
     vertexShader: `
       varying vec3 vWorldNormal;
@@ -25,6 +26,7 @@ export function createAtmosphereMaterial(outer = false) {
       uniform vec3 sunDirection;
       uniform float time;
       uniform float intensity;
+      uniform float dayNight;
       varying vec3 vWorldNormal;
       varying vec3 vWorldPosition;
       void main() {
@@ -36,8 +38,9 @@ export function createAtmosphereMaterial(outer = false) {
         float mu = dot(viewDir, sunDir);
         float rayleigh = 0.75 * (1.0 + mu * mu);
         float sunDot = dot(normal, sunDir);
-        float sunSide = smoothstep(-0.4, 0.9, sunDot);
-        float twilight = 1.0 - smoothstep(0.0, 0.38, abs(sunDot));
+        float sunSideDirectional = smoothstep(-0.4, 0.9, sunDot);
+        float sunSide = mix(0.76, sunSideDirectional, dayNight);
+        float twilight = (1.0 - smoothstep(0.0, 0.38, abs(sunDot))) * dayNight;
         float waves = 0.96 + 0.04 * sin(vWorldPosition.y * 0.07 + time * 0.00022);
         vec3 deepBlue = vec3(0.045, 0.20, 0.47);
         vec3 cyan = vec3(0.16, 0.62, 0.95);
@@ -64,6 +67,7 @@ export function createCloudMaterial(texture: THREE.Texture, variant: 'low' | 'hi
       opacity: { value: 0 },
       uvScale: { value: variant === 'low' ? new THREE.Vector2(1.0, 1.0) : new THREE.Vector2(1.73, 1.17) },
       layerOpacity: { value: variant === 'low' ? 0.25 : 0.13 },
+      dayNight: { value: 1 },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -84,6 +88,7 @@ export function createCloudMaterial(texture: THREE.Texture, variant: 'low' | 'hi
       uniform float opacity;
       uniform vec2 uvScale;
       uniform float layerOpacity;
+      uniform float dayNight;
       varying vec2 vUv;
       varying vec3 vWorldNormal;
       varying vec3 vWorldPosition;
@@ -92,8 +97,9 @@ export function createCloudMaterial(texture: THREE.Texture, variant: 'low' | 'hi
         float n = sin(vWorldPosition.x * 0.045 + time * 0.00016) * 0.0015;
         float cloud = texture2D(cloudMap, uv + vec2(n, n * 0.6)).a;
         float sunSide = smoothstep(-0.34, 0.6, dot(normalize(vWorldNormal), normalize(sunDirection)));
-        float silverLining = pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0);
-        vec3 color = mix(vec3(0.10, 0.18, 0.24), vec3(0.92, 0.98, 1.0), 0.34 + sunSide * 0.66);
+        float silverLining = pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0) * dayNight;
+        float neutralLight = mix(0.78, sunSide, dayNight);
+        vec3 color = mix(vec3(0.14, 0.22, 0.27), vec3(0.92, 0.98, 1.0), 0.34 + neutralLight * 0.66);
         color += vec3(1.0, 0.82, 0.6) * silverLining * 0.22;
         float alpha = cloud * opacity * layerOpacity * (0.32 + sunSide * 0.72);
         gl_FragColor = vec4(color, alpha);
@@ -257,6 +263,7 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
       time: { value: 0 },
       opacity: { value: 0 },
       sunDirection: { value: earthSunDirection.clone() },
+      dayNight: { value: 1 },
       cloudMap: { value: cloudTexture },
       cloudOpacity: { value: 1 },
     },
@@ -269,11 +276,12 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
       uniform float time;
       uniform float opacity;
       uniform vec3 sunDirection;
+      uniform float dayNight;
       varying vec3 vColor;
       varying float vAlpha;
       void main() {
         vec3 normal = normalize(mat3(modelMatrix) * position);
-        float night = 1.0 - smoothstep(-0.14, 0.2, dot(normal, normalize(sunDirection)));
+        float night = (1.0 - smoothstep(-0.14, 0.2, dot(normal, normalize(sunDirection)))) * dayNight;
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         float shimmer = 0.86 + 0.14 * sin(time * 0.0014 + aPhase);
         vUv = aUv;

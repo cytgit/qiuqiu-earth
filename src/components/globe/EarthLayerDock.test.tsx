@@ -4,16 +4,20 @@ import { defaultEarthLayerState, type EarthLayerId } from '../../content/earthLa
 import { EarthLayerDock } from './EarthLayerDock';
 
 describe('EarthLayerDock', () => {
-  it('exposes six accessible switches and sends toggle changes', () => {
+  it('exposes the day-night and six layer switches', () => {
     const onToggle = vi.fn<(id: EarthLayerId) => void>();
     render(<EarthLayerDock layers={defaultEarthLayerState} onToggle={onToggle} />);
 
     expect(screen.getByRole('region', { name: '地球科学图层' })).toBeVisible();
-    expect(screen.getAllByRole('switch')).toHaveLength(6);
+    expect(screen.getAllByRole('switch')).toHaveLength(7);
+    expect(screen.getByRole('switch', { name: '昼夜显示开关' })).toBeChecked();
     expect(screen.getByRole('switch', { name: '大气层图层' })).toBeChecked();
     expect(screen.getByRole('switch', { name: '河流与湖泊图层' })).not.toBeChecked();
 
     fireEvent.click(screen.getByRole('switch', { name: '河流与湖泊图层' }));
     expect(onToggle).toHaveBeenCalledWith('rivers');
+
+    fireEvent.click(screen.getByRole('switch', { name: '昼夜显示开关' }));
+    expect(onToggle).toHaveBeenCalledWith('dayNight');
   });
 });

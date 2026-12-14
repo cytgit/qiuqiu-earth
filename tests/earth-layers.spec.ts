@@ -16,6 +16,7 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await scienceData;
 
   const globe = page.getByTestId('earth-globe');
+  await expect(globe).toHaveAttribute('data-day-night', 'on');
   await expect(globe).toHaveAttribute('data-atmosphere', 'on');
   await expect(globe).toHaveAttribute('data-clouds', 'on');
   await expect(globe).toHaveAttribute('data-currents', 'on');
@@ -26,9 +27,12 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await page.getByTestId('earth-layer-toggle-rivers').click();
   await page.getByTestId('earth-layer-toggle-wind').click();
   await page.getByTestId('earth-layer-toggle-cityLights').click();
+  await page.getByTestId('earth-layer-toggle-dayNight').click();
   await expect(globe).toHaveAttribute('data-rivers', 'on');
   await expect(globe).toHaveAttribute('data-wind', 'on');
   await expect(globe).toHaveAttribute('data-city-lights', 'off');
+  await expect(globe).toHaveAttribute('data-day-night', 'off');
+  await expect(page.getByTestId('earth-layer-toggle-cityLights')).toBeDisabled();
 
   await page.reload();
   await enterEarth(page);
@@ -36,6 +40,11 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await expect(restoredGlobe).toHaveAttribute('data-rivers', 'on');
   await expect(restoredGlobe).toHaveAttribute('data-wind', 'on');
   await expect(restoredGlobe).toHaveAttribute('data-city-lights', 'off');
+  await expect(restoredGlobe).toHaveAttribute('data-day-night', 'off');
+
+  await page.getByTestId('earth-layer-toggle-dayNight').click();
+  await expect(restoredGlobe).toHaveAttribute('data-day-night', 'on');
+  await expect(page.getByTestId('earth-layer-toggle-cityLights')).toBeEnabled();
 });
 
 test('layer controls stay usable without horizontal page overflow on portrait', async ({ page }) => {

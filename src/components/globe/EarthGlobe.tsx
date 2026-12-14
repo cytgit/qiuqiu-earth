@@ -140,6 +140,7 @@ export function EarthGlobe({
           sunDirection: { value: earthSunDirection.clone() },
           cityLights: { value: layers.cityLights ? 1 : 0 },
           cloudOpacity: { value: layers.clouds ? 1 : 0 },
+          dayNight: { value: layers.dayNight ? 1 : 0 },
         },
         vertexShader: `
           varying vec2 vUv;
@@ -162,6 +163,7 @@ export function EarthGlobe({
           uniform vec3 sunDirection;
           uniform float cityLights;
           uniform float cloudOpacity;
+          uniform float dayNight;
           varying vec2 vUv;
           varying vec3 vWorldNormal;
           varying vec3 vWorldPosition;
@@ -169,6 +171,7 @@ export function EarthGlobe({
             vec3 geometryNormal = normalize(vWorldNormal);
             vec3 sunDir = normalize(sunDirection);
             vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+            vec3 lightingDirection = normalize(mix(viewDir, sunDir, dayNight));
             vec3 positionDx = dFdx(vWorldPosition);
             vec3 positionDy = dFdy(vWorldPosition);
             vec2 uvDx = dFdx(vUv);
@@ -178,9 +181,9 @@ export function EarthGlobe({
             vec3 normalSample = texture2D(normalMap, vUv).xyz * 2.0 - 1.0;
             normalSample.xy *= 0.22;
             vec3 normal = normalize(mat3(tangent, bitangent, geometryNormal) * normalSample);
-            float sunDot = dot(normal, sunDir);
-            float daylight = smoothstep(-0.14, 0.22, sunDot);
-            float softDaylight = smoothstep(-0.18, 0.78, sunDot);
+            float sunDot = dot(normal, lightingDirection);
+            float daylight = mix(1.0, smoothstep(-0.14, 0.22, sunDot), dayNight);
+            float softDaylight = mix(1.0, smoothstep(-0.18, 0.78, sunDot), dayNight);
             vec3 dayColor = texture2D(dayMap, vUv).rgb * (0.62 + 0.68 * softDaylight);
             dayColor += vec3(0.008, 0.012, 0.017) * daylight;
             float highlightLuma = dot(dayColor, vec3(0.2126, 0.7152, 0.0722));
@@ -231,6 +234,7 @@ export function EarthGlobe({
     currents: layers.currents ? 1 : 0,
     wind: layers.wind ? 1 : 0,
     cityLights: layers.cityLights ? 1 : 0,
+    dayNight: layers.dayNight ? 1 : 0,
   });
   const flowSystemsRef = useRef<{ currents?: FlowParticleSystem; wind?: FlowParticleSystem }>({});
   const cityLightSystemRef = useRef<ReturnType<typeof createCityLightsPoints> | null>(null);
@@ -303,17 +307,23 @@ export function EarthGlobe({
       amounts.currents += ((target.currents ? 1 : 0) - amounts.currents) * easing;
       amounts.wind += ((target.wind ? 1 : 0) - amounts.wind) * easing;
       amounts.cityLights += ((target.cityLights ? 1 : 0) - amounts.cityLights) * easing;
+      amounts.dayNight += ((target.dayNight ? 1 : 0) - amounts.dayNight) * easing;
 
       atmosphereLowMaterial.uniforms.time.value = reducedMotion ? 0 : now;
       atmosphereHighMaterial.uniforms.time.value = reducedMotion ? 0 : now;
       atmosphereLowMaterial.uniforms.intensity.value = amounts.atmosphere;
       atmosphereHighMaterial.uniforms.intensity.value = amounts.atmosphere;
+      atmosphereLowMaterial.uniforms.dayNight.value = amounts.dayNight;
+      atmosphereHighMaterial.uniforms.dayNight.value = amounts.dayNight;
       cloudLowMaterial.uniforms.time.value = reducedMotion ? 0 : now;
       cloudHighMaterial.uniforms.time.value = reducedMotion ? 0 : now;
       cloudLowMaterial.uniforms.opacity.value = amounts.clouds;
       cloudHighMaterial.uniforms.opacity.value = amounts.clouds;
+      cloudLowMaterial.uniforms.dayNight.value = amounts.dayNight;
+      cloudHighMaterial.uniforms.dayNight.value = amounts.dayNight;
       globeMaterial.uniforms.cityLights.value = amounts.cityLights;
       globeMaterial.uniforms.cloudOpacity.value = amounts.clouds;
+      globeMaterial.uniforms.dayNight.value = amounts.dayNight;
 
       const atmosphereLow = layerObjectsRef.current.get('atmosphereLow');
       const atmosphereHigh = layerObjectsRef.current.get('atmosphereHigh');
@@ -349,7 +359,8 @@ export function EarthGlobe({
         cityLightSystemRef.current.material.uniforms.time.value = reducedMotion ? 0 : now;
         cityLightSystemRef.current.material.uniforms.opacity.value = amounts.cityLights;
         cityLightSystemRef.current.material.uniforms.cloudOpacity.value = amounts.clouds;
-        cityLightSystemRef.current.points.visible = amounts.cityLights > 0.004;
+        cityLightSystemRef.current.material.uniforms.dayNight.value = amounts.dayNight;
+        cityLightSystemRef.current.points.visible = amounts.cityLights > 0.004 && amounts.dayNight > 0.004;
       }
       frame = window.requestAnimationFrame(animate);
     };
@@ -590,6 +601,7 @@ export function EarthGlobe({
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-wind={layers.wind ? 'on' : 'off'}
       data-city-lights={layers.cityLights ? 'on' : 'off'}
+      data-day-night={layers.dayNight ? 'on' : 'off'}
     >
       {webglAvailable ? (
         <GlobeBoundary fallback={fallback}>
