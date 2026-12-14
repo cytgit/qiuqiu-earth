@@ -245,7 +245,7 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
     positions[index * 3 + 2] = coords.z;
     const color = new THREE.Color(point.brightness > 0.65 ? '#ffe2a2' : '#f6c977');
     color.toArray(colors, index * 3);
-    sizes[index] = 1.4 + point.brightness * 3.6;
+    sizes[index] = 1.6 + point.brightness * 4.0;
     phases[index] = Math.random() * Math.PI * 2;
     brightness[index] = point.brightness;
     uvs[index * 2] = (point.lng + 180) / 360;
@@ -286,7 +286,7 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
         float shimmer = 0.86 + 0.14 * sin(time * 0.0014 + aPhase);
         vUv = aUv;
         vColor = color;
-        vAlpha = opacity * night * (0.55 + aBrightness * 0.65) * shimmer;
+        vAlpha = opacity * night * (0.62 + aBrightness * 0.72) * shimmer;
         gl_PointSize = aSize * (300.0 / max(90.0, -mvPosition.z));
         gl_Position = projectionMatrix * mvPosition;
       }

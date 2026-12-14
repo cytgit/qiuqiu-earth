@@ -11,7 +11,7 @@
 | `earth-day-2k.jpg` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) | MIT | 地球页与日地月场景共用的真实日间地表 |
 | `earth-lights-2k.png` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_lights_2048.png) | MIT | 地球页与日地月场景共用的城市夜光 |
 | `earth-clouds-2k.png` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) | MIT | 厚云和薄云两层使用同一真实云图的不同尺度与旋转 |
-| `city-lights.json` | 项目夜间灯光纹理 | 项目生成 | 提取 1,800 个城市亮度簇；`scripts/extract_city_lights.swift` |
+| `city-lights.json` | 项目夜间灯光纹理 | 项目生成 | 提取约 3,200 个城市亮度簇；`scripts/extract_city_lights.swift` |
 | `earth-normal-2k.jpg` | [Three.js Earth normal map](https://threejs.org/examples/textures/planets/earth_normal_2048.jpg) | MIT | 地表法线 |
 | `earth-specular-2k.jpg` | [Three.js Earth specular map](https://threejs.org/examples/textures/planets/earth_specular_2048.jpg) | MIT | 海洋高光与陆地粗糙度 |
 
