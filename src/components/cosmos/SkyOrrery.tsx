@@ -1013,11 +1013,7 @@ export function SkyOrrery({
         projection.copy(worldPosition).project(camera);
         const visible = projection.z > -1 && projection.z < 1 && body !== challenge;
         const labelOffset =
-          body === 'earth'
-            ? { x: -34, y: 62 }
-            : body === 'moon'
-              ? { x: 52, y: -52 }
-              : { x: 0, y: 76 };
+          body === 'earth' ? { x: -34, y: 62 } : body === 'moon' ? { x: 52, y: -52 } : { x: 0, y: 76 };
         element.style.left = `${(projection.x * 0.5 + 0.5) * width + labelOffset.x}px`;
         element.style.top = `${(-projection.y * 0.5 + 0.5) * height + labelOffset.y}px`;
         element.style.opacity = visible ? '1' : '0';

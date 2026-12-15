@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security report
+    url: https://github.com/cytgit/qiuqiu-earth/security/advisories/new
+    about: Report vulnerabilities privately instead of opening a public issue.
+  - name: Support and contribution guide
+    url: https://github.com/cytgit/qiuqiu-earth/blob/master/CONTRIBUTING.md
+    about: Read setup, testing, asset, and pull-request requirements.

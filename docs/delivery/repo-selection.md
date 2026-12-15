@@ -11,27 +11,27 @@
 
 ## Candidates
 
-| Candidate | License | Latest activity | Deployment burden | Reusable capability | Security notes | Fit |
-|---|---|---|---|---|---|---|
-| react-globe.gl / three-globe | MIT | 2026 年持续更新 | 低 | 3D 地球、热点、图层 | 纯前端 WebGL 依赖 | 最高 |
-| CesiumJS | Apache-2.0 | 2026-12 活跃 | 高 | 专业 3D 地球与地理数据 | 体量大、系统复杂 | 中 |
-| GCompris | AGPLv3 | 2026-12 活跃 | 中 | 2–10 岁活动设计 | AGPL 传染性，不适合直接嵌入 | 参考 |
-| Kolibri | MIT | 2026-12 活跃 | 高 | 离线学习平台 | 平台能力超出首版 | 参考 |
-| Stellarium | GPL-2.0 | 2026-12 活跃 | 高 | 天文可视化体验 | GPL、桌面 C++ | 参考 |
-| cambecc/earth | MIT | 2022 年后少更新 | 中 | 地球数据可视化 | 维护较旧 | 参考 |
-| 儿童太阳系 PWA | MIT | 2026 活跃 | 低 | 低龄内容卡、语音、贴纸 | 项目体量小 | 参考 |
+| Candidate                    | License    | Latest activity | Deployment burden | Reusable capability    | Security notes              | Fit  |
+| ---------------------------- | ---------- | --------------- | ----------------- | ---------------------- | --------------------------- | ---- |
+| react-globe.gl / three-globe | MIT        | 2026 年持续更新 | 低                | 3D 地球、热点、图层    | 纯前端 WebGL 依赖           | 最高 |
+| CesiumJS                     | Apache-2.0 | 2026-12 活跃    | 高                | 专业 3D 地球与地理数据 | 体量大、系统复杂            | 中   |
+| GCompris                     | AGPLv3     | 2026-12 活跃    | 中                | 2–10 岁活动设计        | AGPL 传染性，不适合直接嵌入 | 参考 |
+| Kolibri                      | MIT        | 2026-12 活跃    | 高                | 离线学习平台           | 平台能力超出首版            | 参考 |
+| Stellarium                   | GPL-2.0    | 2026-12 活跃    | 高                | 天文可视化体验         | GPL、桌面 C++               | 参考 |
+| cambecc/earth                | MIT        | 2022 年后少更新 | 中                | 地球数据可视化         | 维护较旧                    | 参考 |
+| 儿童太阳系 PWA               | MIT        | 2026 活跃       | 低                | 低龄内容卡、语音、贴纸 | 项目体量小                  | 参考 |
 
 ## Scores
 
-| Candidate | License | Maintenance | Security | Deployment | Reuse | Quality | Fit | Total |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| react-globe.gl / three-globe | 5 | 5 | 4 | 5 | 5 | 4 | 5 | 33 |
-| CesiumJS | 5 | 5 | 4 | 2 | 3 | 5 | 3 | 27 |
-| GCompris | 2 | 5 | 4 | 3 | 2 | 5 | 3 | 24 |
-| Kolibri | 5 | 5 | 4 | 2 | 2 | 5 | 2 | 25 |
-| Stellarium | 2 | 5 | 4 | 1 | 2 | 5 | 2 | 21 |
-| cambecc/earth | 5 | 2 | 3 | 4 | 3 | 4 | 3 | 24 |
-| 儿童太阳系 PWA | 5 | 3 | 3 | 5 | 4 | 3 | 4 | 27 |
+| Candidate                    | License | Maintenance | Security | Deployment | Reuse | Quality | Fit | Total |
+| ---------------------------- | ------: | ----------: | -------: | ---------: | ----: | ------: | --: | ----: |
+| react-globe.gl / three-globe |       5 |           5 |        4 |          5 |     5 |       4 |   5 |    33 |
+| CesiumJS                     |       5 |           5 |        4 |          2 |     3 |       5 |   3 |    27 |
+| GCompris                     |       2 |           5 |        4 |          3 |     2 |       5 |   3 |    24 |
+| Kolibri                      |       5 |           5 |        4 |          2 |     2 |       5 |   2 |    25 |
+| Stellarium                   |       2 |           5 |        4 |          1 |     2 |       5 |   2 |    21 |
+| cambecc/earth                |       5 |           2 |        3 |          4 |     3 |       4 |   3 |    24 |
+| 儿童太阳系 PWA               |       5 |           3 |        3 |          5 |     4 |       3 |   4 |    27 |
 
 ## Recommendation
 

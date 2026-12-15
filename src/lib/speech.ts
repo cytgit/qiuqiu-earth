@@ -24,7 +24,9 @@ function cancelSpeech(synthesis: SpeechSynthesisLike | null) {
 }
 
 function selectChineseVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
-  return voices.find((voice) => /^zh(-|_)/i.test(voice.lang)) ?? voices.find((voice) => /\bChinese\b/i.test(voice.name));
+  return (
+    voices.find((voice) => /^zh(-|_)/i.test(voice.lang)) ?? voices.find((voice) => /\bChinese\b/i.test(voice.name))
+  );
 }
 
 export function stopCountrySpeech(synthesis: SpeechSynthesisLike | null = getDefaultSynthesis()) {
@@ -33,12 +35,7 @@ export function stopCountrySpeech(synthesis: SpeechSynthesisLike | null = getDef
 
 export function speakCountryName(
   name: string,
-  {
-    enabled = true,
-    synthesis = getDefaultSynthesis(),
-    createUtterance,
-    onFailure,
-  }: SpeakCountryNameOptions = {},
+  { enabled = true, synthesis = getDefaultSynthesis(), createUtterance, onFailure }: SpeakCountryNameOptions = {},
 ): CountrySpeechResult {
   if (!enabled) {
     cancelSpeech(synthesis);

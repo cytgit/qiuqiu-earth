@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 :root {
   --bg-canvas: #f2e8d6;
@@ -30,7 +30,7 @@
   --button-secondary: 56px;
   --touch-min: 56px;
   --hotspot-hit: 64px;
-  --font-sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-sans: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   --font-display: var(--font-sans);
   --font-body: var(--font-sans);
   color: var(--ink);
@@ -102,8 +102,10 @@ button {
   background-image:
     linear-gradient(115deg, transparent 0 48%, color-mix(in srgb, var(--primary) 4%, transparent) 49%, transparent 50%),
     linear-gradient(25deg, transparent 0 72%, color-mix(in srgb, var(--primary) 3%, transparent) 73%, transparent 74%);
-  background-size: 340px 340px, 460px 460px;
-  content: "";
+  background-size:
+    340px 340px,
+    460px 460px;
+  content: '';
   pointer-events: none;
 }
 
@@ -130,7 +132,7 @@ button {
   height: 2px;
   border-radius: var(--radius-round);
   background: var(--primary);
-  content: "";
+  content: '';
 }
 
 .brand-title {
@@ -338,11 +340,11 @@ button {
 }
 
 .world-map-fallback__dot--natural-history {
-  fill: #8A6045;
+  fill: #8a6045;
 }
 
 .world-map-fallback__dot--earth-science {
-  fill: #6F956F;
+  fill: #6f956f;
 }
 
 .world-map-fallback__glyph {
@@ -418,7 +420,7 @@ button {
   border-radius: var(--radius-round);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   box-shadow: 0 4px 12px var(--shadow);
-  content: "";
+  content: '';
 }
 
 .globe-hotspot__glyph {
@@ -483,7 +485,7 @@ button {
   border: 2px solid var(--primary);
   border-radius: var(--radius-round);
   animation: hotspot-pulse 1.8s ease-in-out infinite;
-  content: "";
+  content: '';
 }
 
 .globe-hotspot.is-behind-globe {
@@ -567,7 +569,7 @@ button {
   position: absolute;
   border: 1px dashed color-mix(in srgb, var(--primary) 12%, transparent);
   border-radius: var(--radius-round);
-  content: "";
+  content: '';
   pointer-events: none;
 }
 
@@ -990,7 +992,7 @@ button {
   height: 7px;
   border-radius: var(--radius-round);
   background: var(--primary);
-  content: "";
+  content: '';
 }
 
 .interaction-card {
@@ -1377,7 +1379,7 @@ button {
   border-bottom: 1px solid var(--primary);
   border-left: 1px solid var(--primary);
   background: var(--surface);
-  content: "";
+  content: '';
   transform: rotate(45deg);
 }
 
@@ -1571,7 +1573,7 @@ button {
   cursor: pointer;
 }
 
-.parent-switch[data-state="checked"] {
+.parent-switch[data-state='checked'] {
   background: var(--primary);
 }
 
@@ -1586,7 +1588,7 @@ button {
   transition: transform 160ms ease;
 }
 
-.parent-switch[data-state="checked"] .parent-switch__thumb {
+.parent-switch[data-state='checked'] .parent-switch__thumb {
   transform: translateX(30px);
 }
 
@@ -1790,8 +1792,7 @@ button {
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background:
-    linear-gradient(180deg, #102f36 0%, #173f43 56%, #28534d 100%);
+  background: linear-gradient(180deg, #102f36 0%, #173f43 56%, #28534d 100%);
   box-shadow: none;
   animation: sky-enter 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -1802,8 +1803,10 @@ button {
   background-image:
     linear-gradient(120deg, transparent 0 48%, color-mix(in srgb, #dcebe4 5%, transparent) 49%, transparent 50%),
     linear-gradient(25deg, transparent 0 70%, color-mix(in srgb, #dcebe4 4%, transparent) 71%, transparent 72%);
-  background-size: 420px 420px, 580px 580px;
-  content: "";
+  background-size:
+    420px 420px,
+    580px 580px;
+  content: '';
   opacity: 0.5;
   pointer-events: none;
 }
@@ -1959,7 +1962,9 @@ button {
 .sky-object:hover img,
 .sky-object:focus-visible img {
   border-color: #fff6d7;
-  box-shadow: 0 0 0 8px rgba(255, 246, 215, 0.1), 0 22px 58px rgba(1, 20, 24, 0.55);
+  box-shadow:
+    0 0 0 8px rgba(255, 246, 215, 0.1),
+    0 22px 58px rgba(1, 20, 24, 0.55);
   scale: 1.06;
 }
 
@@ -2188,8 +2193,11 @@ button {
   gap: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--line);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--primary-soft) 62%, var(--surface)) 0%, var(--surface-strong) 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary-soft) 62%, var(--surface)) 0%,
+    var(--surface-strong) 100%
+  );
   color: var(--primary);
   cursor: grab;
   touch-action: none;
@@ -2225,7 +2233,7 @@ button {
   inset: -8px;
   border: 1px solid transparent;
   border-radius: calc(var(--radius-card) + 8px);
-  content: "";
+  content: '';
   pointer-events: none;
 }
 
@@ -2588,9 +2596,7 @@ button {
 }
 
 .cosmos-scene {
-  background:
-    linear-gradient(180deg, rgba(5, 22, 28, 0.2), rgba(14, 53, 55, 0.16)),
-    #071a20;
+  background: linear-gradient(180deg, rgba(5, 22, 28, 0.2), rgba(14, 53, 55, 0.16)), #071a20;
   animation: cosmos-enter 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -2635,7 +2641,9 @@ button {
 .cosmos-body-label.is-active {
   border-color: #79d7d0;
   background: rgba(17, 61, 62, 0.94);
-  box-shadow: 0 0 0 7px rgba(121, 215, 208, 0.08), 0 12px 28px rgba(0, 12, 16, 0.35);
+  box-shadow:
+    0 0 0 7px rgba(121, 215, 208, 0.08),
+    0 12px 28px rgba(0, 12, 16, 0.35);
   scale: 1.06;
 }
 
@@ -2772,7 +2780,9 @@ button {
   place-items: center;
   border: 1px solid rgba(121, 215, 208, 0.45);
   border-radius: var(--radius-round);
-  box-shadow: 0 0 0 18px rgba(121, 215, 208, 0.06), 0 0 80px rgba(121, 215, 208, 0.16);
+  box-shadow:
+    0 0 0 18px rgba(121, 215, 208, 0.06),
+    0 0 80px rgba(121, 215, 208, 0.16);
   animation: portal-earth-zoom 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -2806,7 +2816,11 @@ button {
     radial-gradient(circle at 72% 18%, #b9ded8 0 1px, transparent 1.5px),
     radial-gradient(circle at 35% 67%, #fff6d7 0 1px, transparent 1.5px),
     radial-gradient(circle at 84% 61%, #b9ded8 0 1px, transparent 1.5px);
-  background-size: 190px 170px, 240px 220px, 280px 250px, 320px 300px;
+  background-size:
+    190px 170px,
+    240px 220px,
+    280px 250px,
+    320px 300px;
   opacity: 0.72;
 }
 
@@ -2823,7 +2837,9 @@ button {
   width: 170px;
   height: 170px;
   background: #e8b44f;
-  box-shadow: 0 0 0 20px rgba(232, 180, 79, 0.08), 0 0 60px rgba(232, 180, 79, 0.34);
+  box-shadow:
+    0 0 0 20px rgba(232, 180, 79, 0.08),
+    0 0 60px rgba(232, 180, 79, 0.34);
 }
 
 .cosmos-fallback__earth {
@@ -3102,8 +3118,12 @@ button {
   border: 1px solid rgba(255, 224, 154, 0.62);
   background: rgba(4, 22, 27, 0.72);
   color: rgba(255, 231, 173, 0.28);
-  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.72), 0 0 22px rgba(255, 224, 154, 0.12);
-  transition: filter 160ms ease, transform 160ms ease;
+  box-shadow:
+    inset 0 0 18px rgba(0, 0, 0, 0.72),
+    0 0 22px rgba(255, 224, 154, 0.12);
+  transition:
+    filter 160ms ease,
+    transform 160ms ease;
 }
 
 .scene-target:hover .scene-target__shape,
@@ -3419,7 +3439,9 @@ button {
   background-position: center;
   background-size: cover;
   filter: brightness(0.22) saturate(0.4);
-  box-shadow: inset 0 0 20px #000, 0 0 18px rgba(255, 224, 154, 0.15);
+  box-shadow:
+    inset 0 0 20px #000,
+    0 0 18px rgba(255, 224, 154, 0.15);
 }
 
 .celestial-target.is-ready .celestial-target__shape,
@@ -3504,8 +3526,16 @@ button {
     radial-gradient(circle, rgba(121, 215, 208, 0.24) 0 1px, transparent 1.4px),
     linear-gradient(rgba(121, 215, 208, 0.026) 1px, transparent 1px),
     linear-gradient(90deg, rgba(121, 215, 208, 0.026) 1px, transparent 1px);
-  background-position: 0 0, 19px 27px, 0 0, 0 0;
-  background-size: 61px 61px, 89px 89px, 64px 64px, 64px 64px;
+  background-position:
+    0 0,
+    19px 27px,
+    0 0,
+    0 0;
+  background-size:
+    61px 61px,
+    89px 89px,
+    64px 64px,
+    64px 64px;
 }
 
 .explorer-shell--earth .explorer-header {
@@ -3906,7 +3936,7 @@ button {
     border-color 160ms ease;
 }
 
-.earth-layer-switch[data-state="checked"] {
+.earth-layer-switch[data-state='checked'] {
   border-color: var(--layer-accent);
   background: var(--layer-accent);
 }
@@ -3922,7 +3952,7 @@ button {
   transition: transform 160ms ease;
 }
 
-.earth-layer-switch[data-state="checked"] .earth-layer-switch__thumb {
+.earth-layer-switch[data-state='checked'] .earth-layer-switch__thumb {
   background: #08252a;
   transform: translateX(14px);
 }
@@ -3999,14 +4029,24 @@ button {
   flex: 0 0 5px;
   border-radius: 50%;
   background: currentColor;
-  content: "";
+  content: '';
 }
 
-.earth-layer-dock__legend .is-warm { color: #ff9577; }
-.earth-layer-dock__legend .is-cold { color: #62d4ed; }
-.earth-layer-dock__legend .is-water { color: #64d8c9; }
-.earth-layer-dock__legend .is-wind { color: #b7f5e8; }
-.earth-layer-dock__legend .is-city { color: #f4e8c1; }
+.earth-layer-dock__legend .is-warm {
+  color: #ff9577;
+}
+.earth-layer-dock__legend .is-cold {
+  color: #62d4ed;
+}
+.earth-layer-dock__legend .is-water {
+  color: #64d8c9;
+}
+.earth-layer-dock__legend .is-wind {
+  color: #b7f5e8;
+}
+.earth-layer-dock__legend .is-city {
+  color: #f4e8c1;
+}
 
 @media (max-width: 700px), (orientation: portrait) {
   .earth-layer-dock__legend {
@@ -4037,7 +4077,7 @@ button {
   letter-spacing: 0;
 }
 
-.earth-day-night:has(.earth-layer-switch[data-state="checked"]) {
+.earth-day-night:has(.earth-layer-switch[data-state='checked']) {
   border-color: rgba(255, 210, 125, 0.66);
   background: color-mix(in srgb, #ffd27d 10%, #0d2b30);
 }
@@ -4060,7 +4100,7 @@ button {
   height: 12px;
 }
 
-.earth-layer-switch--global[data-state="checked"] .earth-layer-switch__thumb {
+.earth-layer-switch--global[data-state='checked'] .earth-layer-switch__thumb {
   transform: translateX(14px);
 }
 

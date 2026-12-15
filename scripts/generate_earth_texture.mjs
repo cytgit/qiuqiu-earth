@@ -10,16 +10,24 @@ const sphere = { type: 'Sphere' };
 const projection = geoEquirectangular().fitSize([width, height], sphere);
 const path = geoPath(projection);
 
-const land = countries.features.map((country) => {
-  const d = path(country);
-  return d ? `<path d="${d}" fill="url(#landGradient)" stroke="#3E665D" stroke-width="0.7"/>` : '';
-}).join('');
+const land = countries.features
+  .map((country) => {
+    const d = path(country);
+    return d ? `<path d="${d}" fill="url(#landGradient)" stroke="#3E665D" stroke-width="0.7"/>` : '';
+  })
+  .join('');
 const coast = path(countries) ?? '';
 const graticule = path({
   type: 'MultiLineString',
   coordinates: [
-    ...Array.from({ length: 11 }, (_, i) => [[-180, -90 + i * 18], [180, -90 + i * 18]]),
-    ...Array.from({ length: 19 }, (_, i) => [[-180 + i * 20, -90], [-180 + i * 20, 90]]),
+    ...Array.from({ length: 11 }, (_, i) => [
+      [-180, -90 + i * 18],
+      [180, -90 + i * 18],
+    ]),
+    ...Array.from({ length: 19 }, (_, i) => [
+      [-180 + i * 20, -90],
+      [-180 + i * 20, 90],
+    ]),
   ],
 });
 
@@ -51,22 +59,48 @@ const svg = `<?xml version="1.0" encoding="UTF-8"?>
 writeFileSync('/private/tmp/earth-equirectangular.svg', svg);
 console.log('earth svg written', svg.length);
 
-
 const nightProjection = geoEquirectangular().fitSize([width, height], sphere);
 const nightPath = geoPath(nightProjection);
-const nightLand = countries.features.map((country) => {
-  const d = nightPath(country);
-  return d ? `<path d="${d}" fill="#081820" stroke="#18343b" stroke-width="0.8"/>` : '';
-}).join('');
+const nightLand = countries.features
+  .map((country) => {
+    const d = nightPath(country);
+    return d ? `<path d="${d}" fill="#081820" stroke="#18343b" stroke-width="0.8"/>` : '';
+  })
+  .join('');
 
 const cityClusters = [
-  [116.4, 39.9], [121.5, 31.2], [113.3, 23.1], [139.7, 35.7], [127.0, 37.6],
-  [77.2, 28.6], [72.9, 19.1], [100.5, 13.8], [106.8, -6.2], [121.0, 14.6],
-  [-0.1, 51.5], [2.35, 48.9], [13.4, 52.5], [37.6, 55.8], [29.0, 41.0],
-  [31.2, 30.0], [3.4, 6.5], [36.8, -1.3], [28.0, -26.2],
-  [-74.0, 40.7], [-118.2, 34.1], [-99.1, 19.4], [-46.6, -23.5], [-58.4, -34.6],
-  [-77.0, -12.0], [55.3, 25.2], [46.7, 24.7], [51.4, 35.7],
-  [151.2, -33.9], [145.0, -37.8], [101.7, 3.1], [103.8, 1.35],
+  [116.4, 39.9],
+  [121.5, 31.2],
+  [113.3, 23.1],
+  [139.7, 35.7],
+  [127.0, 37.6],
+  [77.2, 28.6],
+  [72.9, 19.1],
+  [100.5, 13.8],
+  [106.8, -6.2],
+  [121.0, 14.6],
+  [-0.1, 51.5],
+  [2.35, 48.9],
+  [13.4, 52.5],
+  [37.6, 55.8],
+  [29.0, 41.0],
+  [31.2, 30.0],
+  [3.4, 6.5],
+  [36.8, -1.3],
+  [28.0, -26.2],
+  [-74.0, 40.7],
+  [-118.2, 34.1],
+  [-99.1, 19.4],
+  [-46.6, -23.5],
+  [-58.4, -34.6],
+  [-77.0, -12.0],
+  [55.3, 25.2],
+  [46.7, 24.7],
+  [51.4, 35.7],
+  [151.2, -33.9],
+  [145.0, -37.8],
+  [101.7, 3.1],
+  [103.8, 1.35],
 ];
 let lights = '';
 let seed = 20261212;

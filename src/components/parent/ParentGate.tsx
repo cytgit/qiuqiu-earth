@@ -11,13 +11,7 @@ type ParentGateProps = {
   onClearProgress: () => void;
 };
 
-export function ParentGate({
-  open,
-  onOpenChange,
-  soundOn,
-  onSoundChange,
-  onClearProgress,
-}: ParentGateProps) {
+export function ParentGate({ open, onOpenChange, soundOn, onSoundChange, onClearProgress }: ParentGateProps) {
   const [confirmingClear, setConfirmingClear] = useState(false);
 
   return (
@@ -39,12 +33,7 @@ export function ParentGate({
           <strong>声音</strong>
           <span>关闭后知识卡只显示文字。</span>
         </div>
-        <Switch.Root
-          className="parent-switch"
-          checked={soundOn}
-          onCheckedChange={onSoundChange}
-          aria-label="声音开关"
-        >
+        <Switch.Root className="parent-switch" checked={soundOn} onCheckedChange={onSoundChange} aria-label="声音开关">
           <Switch.Thumb className="parent-switch__thumb" />
         </Switch.Root>
       </div>
@@ -61,11 +50,7 @@ export function ParentGate({
         </div>
         {confirmingClear ? (
           <div className="parent-danger-zone__confirm">
-            <button
-              type="button"
-              className="parent-danger-zone__cancel"
-              onClick={() => setConfirmingClear(false)}
-            >
+            <button type="button" className="parent-danger-zone__cancel" onClick={() => setConfirmingClear(false)}>
               先不清除
             </button>
             <button
@@ -81,11 +66,7 @@ export function ParentGate({
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            className="parent-danger-zone__clear"
-            onClick={() => setConfirmingClear(true)}
-          >
+          <button type="button" className="parent-danger-zone__clear" onClick={() => setConfirmingClear(true)}>
             <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
             清除探索进度
           </button>

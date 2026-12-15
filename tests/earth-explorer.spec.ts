@@ -171,13 +171,17 @@ test('earth uses the cool space theme and country selection keeps an entry actio
 
   await expect(france).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('selected-country')).toContainText('法国');
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __spokenCountry: string }).__spokenCountry)).toBe('法国');
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __spokenCountry: string }).__spokenCountry))
+    .toBe('法国');
 
   const picker = page.getByRole('combobox', { name: '选择国家' });
   await expect(picker.locator('option')).toHaveCount(178);
   await picker.selectOption({ label: '中国' });
   await expect(page.getByTestId('selected-country')).toContainText('中国');
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __spokenCountry: string }).__spokenCountry)).toBe('中国');
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __spokenCountry: string }).__spokenCountry))
+    .toBe('中国');
 
   await page.getByRole('button', { name: '进入中国' }).click();
   await expect(page.getByText('中国内容正在准备中')).toBeVisible();

@@ -48,7 +48,9 @@ export function EarthExperimentScene({ spot, picked, completed, onTargetClick }:
           <span>{spot.interaction.successText}</span>
         </div>
       )}
-      <p className="photo-diorama__feedback" aria-live="polite">{feedback}</p>
+      <p className="photo-diorama__feedback" aria-live="polite">
+        {feedback}
+      </p>
     </section>
   );
 }

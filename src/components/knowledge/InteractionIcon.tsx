@@ -45,7 +45,10 @@ export function InteractionIcon({ icon, size = 56 }: InteractionIconProps) {
   if ((icon as string) === 'magma') {
     return (
       <svg {...common}>
-        <path d="M32 8c2 10 12 12 11 24-1 8-5 12-11 12s-10-5-10-12c0-7 3-11 6-15 1 5 3 8 5 9-1-8-3-13-1-18Z" fill="#D7824A" />
+        <path
+          d="M32 8c2 10 12 12 11 24-1 8-5 12-11 12s-10-5-10-12c0-7 3-11 6-15 1 5 3 8 5 9-1-8-3-13-1-18Z"
+          fill="#D7824A"
+        />
         <path d="M27 36c1 4 3 6 6 7" />
       </svg>
     );
@@ -53,7 +56,10 @@ export function InteractionIcon({ icon, size = 56 }: InteractionIconProps) {
   if ((icon as string) === 'rain') {
     return (
       <svg {...common}>
-        <path d="M17 30c0-8 6-14 14-14 6 0 11 3 13 8 7 0 12 4 12 10 0 5-4 9-10 9H22c-7 0-12-5-12-11 0-5 3-9 7-11Z" fill="#DCEAE3" />
+        <path
+          d="M17 30c0-8 6-14 14-14 6 0 11 3 13 8 7 0 12 4 12 10 0 5-4 9-10 9H22c-7 0-12-5-12-11 0-5 3-9 7-11Z"
+          fill="#DCEAE3"
+        />
         <path d="m22 50-3 6m13-6-3 6m13-6-3 6m13-6-3 6" stroke="#5D8F9A" />
       </svg>
     );

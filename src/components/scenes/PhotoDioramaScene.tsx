@@ -114,7 +114,9 @@ export function PhotoDioramaScene({ spot, picked, completed, onTargetClick }: Ph
         </div>
       )}
 
-      <p className="photo-diorama__feedback" aria-live="polite">{feedback}</p>
+      <p className="photo-diorama__feedback" aria-live="polite">
+        {feedback}
+      </p>
     </section>
   );
 }

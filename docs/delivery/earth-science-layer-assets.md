@@ -6,21 +6,21 @@
 
 ## 云图
 
-| 文件 | 来源 | 许可证 | 处理 |
-|---|---|---|---|
-| `earth-day-2k.jpg` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) | MIT | 地球页与日地月场景共用的真实日间地表 |
-| `earth-lights-2k.png` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_lights_2048.png) | MIT | 地球页与日地月场景共用的城市夜光 |
-| `earth-clouds-2k.png` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) | MIT | 厚云和薄云两层使用同一真实云图的不同尺度与旋转 |
-| `city-lights.json` | 项目夜间灯光纹理 | 项目生成 | 按 `0.15°` 空间分区提取 28,000 个真实亮像素，并施加确定性亚像素抖动；`scripts/extract_city_lights.swift` |
-| `earth-normal-2k.jpg` | [Three.js Earth normal map](https://threejs.org/examples/textures/planets/earth_normal_2048.jpg) | MIT | 地表法线 |
-| `earth-specular-2k.jpg` | [Three.js Earth specular map](https://threejs.org/examples/textures/planets/earth_specular_2048.jpg) | MIT | 海洋高光与陆地粗糙度 |
+| 文件                    | 来源                                                                                                   | 许可证   | 处理                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------- |
+| `earth-day-2k.jpg`      | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg)  | MIT      | 地球页与日地月场景共用的真实日间地表                                                                     |
+| `earth-lights-2k.png`   | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_lights_2048.png) | MIT      | 地球页与日地月场景共用的城市夜光                                                                         |
+| `earth-clouds-2k.png`   | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) | MIT      | 厚云和薄云两层使用同一真实云图的不同尺度与旋转                                                           |
+| `city-lights.json`      | 项目夜间灯光纹理                                                                                       | 项目生成 | 按 `0.15°` 空间分区提取 28,000 个真实亮像素，并施加确定性亚像素抖动；`scripts/extract_city_lights.swift` |
+| `earth-normal-2k.jpg`   | [Three.js Earth normal map](https://threejs.org/examples/textures/planets/earth_normal_2048.jpg)       | MIT      | 地表法线                                                                                                 |
+| `earth-specular-2k.jpg` | [Three.js Earth specular map](https://threejs.org/examples/textures/planets/earth_specular_2048.jpg)   | MIT      | 海洋高光与陆地粗糙度                                                                                     |
 
 ## 科学流线
 
-| 文件 | 数据来源 | 许可证/使用边界 |
-|---|---|---|
-| `science-layers.json` | [cambecc/earth](https://github.com/cambecc/earth) 中的 OSCAR 表层洋流样例与 NCEP GFS 10m 风场样例 | 仓库 MIT；页面标注教学样例日期，不代表实时数据 |
-| 同文件河流与湖泊路径 | [Natural Earth 1:110m physical vectors](https://www.naturalearthdata.com/downloads/110m-physical-vectors/) | 公有领域 |
+| 文件                  | 数据来源                                                                                                   | 许可证/使用边界                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `science-layers.json` | [cambecc/earth](https://github.com/cambecc/earth) 中的 OSCAR 表层洋流样例与 NCEP GFS 10m 风场样例          | 仓库 MIT；页面标注教学样例日期，不代表实时数据 |
+| 同文件河流与湖泊路径  | [Natural Earth 1:110m physical vectors](https://www.naturalearthdata.com/downloads/110m-physical-vectors/) | 公有领域                                       |
 
 当前样例日期：`2014-01-31`。该数据用于展示洋流和风场的运动方式与空间形态，不作为实时预报或精确科考数据。
 

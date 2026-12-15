@@ -1,10 +1,25 @@
 {
-  "name": "earth-spin",
+  "name": "qiuqiu-earth",
   "private": true,
   "version": "0.3.2",
+  "description": "Interactive Earth exploration PWA for children and families.",
+  "license": "MIT",
+  "author": "cytgit",
+  "homepage": "https://github.com/cytgit/qiuqiu-earth#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cytgit/qiuqiu-earth.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cytgit/qiuqiu-earth/issues"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25"
+  },
+  "packageManager": "pnpm@10.34.9",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host 127.0.0.1 --port 4176 --strictPort",
     "validate:content": "vitest run src/content/validate-content.test.ts src/content/assets.test.ts",
     "build": "pnpm validate:content && tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4176 --strictPort",
@@ -12,7 +27,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.4",
@@ -41,6 +58,7 @@
     "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.2.0",
+    "prettier": "3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

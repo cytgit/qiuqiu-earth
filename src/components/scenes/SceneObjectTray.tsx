@@ -151,7 +151,10 @@ export function SceneObjectTray({
       >
         <SceneObjectVisual spot={spot} />
         <strong>{spot.interaction.object.label}</strong>
-        <span><Hand size={14} strokeWidth={1.75} aria-hidden="true" />拖一拖</span>
+        <span>
+          <Hand size={14} strokeWidth={1.75} aria-hidden="true" />
+          拖一拖
+        </span>
       </button>
       <p className="scene-object-tray__hint">拖到场景里的同形缺口，或者先点物体再点缺口。</p>
       {ghost && typeof document !== 'undefined'

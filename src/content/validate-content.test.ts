@@ -11,9 +11,7 @@ describe('validateContent', () => {
     expect(() =>
       validateContent(
         knowledgeSpots.map((spot) =>
-          spot.id === 'african-elephant'
-            ? { ...spot, narration: { ...spot.narration, transcript: '' } }
-            : spot,
+          spot.id === 'african-elephant' ? { ...spot, narration: { ...spot.narration, transcript: '' } } : spot,
         ),
       ),
     ).toThrow();

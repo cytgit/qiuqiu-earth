@@ -13,8 +13,7 @@ function distanceKm(latA: number, lngA: number, latB: number, lngB: number) {
   const deltaLat = (latB - latA) * radians;
   const deltaLng = (lngB - lngA) * radians;
   const haversine =
-    Math.sin(deltaLat / 2) ** 2 +
-    Math.cos(latA * radians) * Math.cos(latB * radians) * Math.sin(deltaLng / 2) ** 2;
+    Math.sin(deltaLat / 2) ** 2 + Math.cos(latA * radians) * Math.cos(latB * radians) * Math.sin(deltaLng / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 }
 
@@ -45,9 +44,7 @@ describe('city light rendering', () => {
       ['圣保罗', -23.5505, -46.6333],
     ] as const;
     for (const [name, lat, lng] of cities) {
-      const nearestKm = Math.min(
-        ...cityLightData.points.map((point) => distanceKm(lat, lng, point.lat, point.lng)),
-      );
+      const nearestKm = Math.min(...cityLightData.points.map((point) => distanceKm(lat, lng, point.lat, point.lng)));
       expect(nearestKm, `${name} nearest city light`).toBeLessThanOrEqual(15);
     }
 

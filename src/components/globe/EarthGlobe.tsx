@@ -363,13 +363,7 @@ export function EarthGlobe({
     };
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
-  }, [
-    atmosphereHighMaterial,
-    atmosphereLowMaterial,
-    cloudHighMaterial,
-    cloudLowMaterial,
-    globeMaterial,
-  ]);
+  }, [atmosphereHighMaterial, atmosphereLowMaterial, cloudHighMaterial, cloudLowMaterial, globeMaterial]);
 
   useEffect(() => {
     const globe = globeRef.current;
@@ -401,36 +395,35 @@ export function EarthGlobe({
     }
   }, [globeReady, globeTextures.clouds, scienceData, showScienceLayers]);
 
-  const createCustomLayerObject = useCallback((rawItem: object) => {
-    const kind = (rawItem as { kind: SurfaceLayerKind }).kind;
-    const material = kind === 'atmosphereLow'
-      ? atmosphereLowMaterial
-      : kind === 'atmosphereHigh'
-        ? atmosphereHighMaterial
-        : kind === 'cloudLow'
-          ? cloudLowMaterial
-          : cloudHighMaterial;
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 64, 64), material);
-    mesh.renderOrder = kind === 'atmosphereHigh' ? 1 : kind === 'atmosphereLow' ? 2 : kind === 'cloudLow' ? 3 : 4;
-    mesh.raycast = () => undefined;
-    const active = kind.startsWith('atmosphere') ? layerStateRef.current.atmosphere : layerStateRef.current.clouds;
-    mesh.visible = active;
-    layerObjectsRef.current.set(kind, mesh);
-    return mesh;
-  }, [atmosphereHighMaterial, atmosphereLowMaterial, cloudHighMaterial, cloudLowMaterial]);
+  const createCustomLayerObject = useCallback(
+    (rawItem: object) => {
+      const kind = (rawItem as { kind: SurfaceLayerKind }).kind;
+      const material =
+        kind === 'atmosphereLow'
+          ? atmosphereLowMaterial
+          : kind === 'atmosphereHigh'
+            ? atmosphereHighMaterial
+            : kind === 'cloudLow'
+              ? cloudLowMaterial
+              : cloudHighMaterial;
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 64, 64), material);
+      mesh.renderOrder = kind === 'atmosphereHigh' ? 1 : kind === 'atmosphereLow' ? 2 : kind === 'cloudLow' ? 3 : 4;
+      mesh.raycast = () => undefined;
+      const active = kind.startsWith('atmosphere') ? layerStateRef.current.atmosphere : layerStateRef.current.clouds;
+      mesh.visible = active;
+      layerObjectsRef.current.set(kind, mesh);
+      return mesh;
+    },
+    [atmosphereHighMaterial, atmosphereLowMaterial, cloudHighMaterial, cloudLowMaterial],
+  );
 
   const updateCustomLayerObject = useCallback((object: object, rawItem: object) => {
     const kind = (rawItem as { kind: SurfaceLayerKind }).kind;
     const mesh = object as THREE.Mesh;
     const radius = globeRef.current?.getGlobeRadius() ?? 100;
-    const scale = kind === 'atmosphereHigh'
-      ? 1.075
-      : kind === 'atmosphereLow'
-        ? 1.018
-        : kind === 'cloudLow'
-          ? 1.008
-          : 1.028;
-    mesh.scale.setScalar(radius * scale / 100);
+    const scale =
+      kind === 'atmosphereHigh' ? 1.075 : kind === 'atmosphereLow' ? 1.018 : kind === 'cloudLow' ? 1.008 : 1.028;
+    mesh.scale.setScalar((radius * scale) / 100);
     mesh.position.set(0, 0, 0);
   }, []);
 
@@ -751,7 +744,8 @@ export function EarthGlobe({
 
       {showScienceLayers && (layers.currents || layers.rivers || layers.wind || layers.cityLights) ? (
         <p className={`earth-layer-status ${scienceError ? 'is-error' : ''}`.trim()} role="status">
-          {scienceError ?? (scienceData ? `洋流与风场教学数据 · ${scienceData.currents.sampleDate}` : '正在准备科学图层…')}
+          {scienceError ??
+            (scienceData ? `洋流与风场教学数据 · ${scienceData.currents.sampleDate}` : '正在准备科学图层…')}
         </p>
       ) : null}
 
@@ -786,7 +780,11 @@ export function EarthGlobe({
             className={`globe-hotspot globe-hotspot--${spot.section} ${guideSpotId === spot.id ? 'is-guided' : ''} ${activeSpotId === spot.id ? 'is-active' : ''}`.trim()}
             aria-label={`探索${spot.title}`}
             onClick={() => onSelectSpot(spot)}
-            style={{ '--float-delay': `${-([...spot.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 32) / 10}s` } as React.CSSProperties}
+            style={
+              {
+                '--float-delay': `${-([...spot.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 32) / 10}s`,
+              } as React.CSSProperties
+            }
           >
             <span className="globe-hotspot__glyph" aria-hidden="true">
               {spot.scene.thumbnail ? <img src={spot.scene.thumbnail} alt="" /> : '转'}
@@ -798,7 +796,11 @@ export function EarthGlobe({
       </div>
 
       {enableCountrySelection && selectedCountry ? (
-        <section className="country-selection" aria-label={`已选择${selectedCountry.name}`} data-testid="selected-country">
+        <section
+          className="country-selection"
+          aria-label={`已选择${selectedCountry.name}`}
+          data-testid="selected-country"
+        >
           <div className="country-selection__copy" role="status" aria-live="polite" aria-atomic="true">
             <span className="country-selection__eyebrow">已选择国家</span>
             <strong>{selectedCountry.name}</strong>

@@ -11,10 +11,7 @@ async function browserPlayer(src: string): Promise<void> {
   await audio.play();
 }
 
-export async function playNarration(
-  src: string,
-  player: NarrationPlayer = browserPlayer,
-): Promise<NarrationResult> {
+export async function playNarration(src: string, player: NarrationPlayer = browserPlayer): Promise<NarrationResult> {
   try {
     await player(src);
     return { status: 'played', showTranscript: false };

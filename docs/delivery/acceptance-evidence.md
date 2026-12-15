@@ -12,29 +12,29 @@
 
 ## Evidence
 
-| Requirement | Method | Result | Artifact |
-|---|---|---|---|
-| 地球页移除旧分类 | 内容测试 + Playwright | 无“只看…”分类按钮，19 个热点直接显示 | 测试日志、Earth 截图 |
-| 18 种动物全部进入内容清单 | Vitest | 21 张卡片，18 种动物 + 地球自转 + 月球 + 太阳 | `src/content/spots.test.ts` |
-| 动物使用真实场景背景 | 资源测试 + 截图 | 18 张本地场景照片存在，资源校验通过 | `public/scenes/`、`scene-assets.md` |
-| 拖动物与目标使用同形缺口 | 组件测试 + 浏览器 | 物体与缺口共享 shape，拖入后缺口消失 | `SceneObjectTray.test.tsx`、`PhotoDioramaScene.test.tsx` |
-| 18 个拖动物全部使用摄影素材 | 资源测试 + 素材检查 | 每个动物卡都有 `/cutouts/` 摄影物体；14 张透明 WebP、4 张真实照片裁切 | `cutout-assets.md` |
-| 完成后拖动物消失 | 组件测试 + 截图 | 托盘显示“已拼好”，不重复显示拖动物 | Elephant 完成截图 |
-| 已完成卡片默认观察 | 组件测试 | 显示“已完成观察”，点击“再玩互动”才重新挑战 | `KnowledgePanel.test.tsx` |
-| 月球缺失与恢复 | Playwright | 月球隐藏、轨道缺口出现；补齐后恢复运行 | `tests/earth-explorer.spec.ts` |
-| 太阳缺失与恢复 | 浏览器实测 | 太阳隐藏、地球变暗；补齐后太阳与昼夜恢复 | Sun 场景截图 |
-| 地球自转互动 | 浏览器实测 | 轴线缺口和旋转环可补齐，完成后地球恢复自转 | Earth-rotation 截图 |
-| 海洋动物场景 | Playwright | 蓝鲸卡完成缺口互动并获得成功反馈 | 新增 E2E |
-| 21 枚印章 | Vitest + 浏览器 | 印章册 21 格，旧 6 个 ID 不显示 | `StampBook.test.tsx` |
-| 旧进度兼容 | Vitest | 过滤退役 ID，保留仍然存在的 ID 和引导状态 | `progress.test.ts` |
-| 三视口无横向溢出 | Playwright | 1180×820、1024×768、820×1180 通过 | 三视口截图 |
-| 统一无衬线字体 | Playwright | 所有可见文字使用统一字体栈 | 字体测试 |
-| 离线重新打开 | Playwright | 通过，场景与音频进入 PWA 预缓存 | 离线测试 |
-| 首屏资源预算 | Performance test | 1,687,307 bytes | 测试日志 |
-| 动画性能 | requestAnimationFrame | 60.7fps | 测试日志 |
-| 单元/组件测试 | Vitest | 34 项通过 | 测试日志 |
-| 真实浏览器测试 | Playwright | 18 项通过 | 测试日志 |
-| 生产构建与 PWA | Vite + Workbox | 72 项预缓存，约 11,113.04KiB | `dist/` |
+| Requirement                 | Method                | Result                                                                | Artifact                                                 |
+| --------------------------- | --------------------- | --------------------------------------------------------------------- | -------------------------------------------------------- |
+| 地球页移除旧分类            | 内容测试 + Playwright | 无“只看…”分类按钮，19 个热点直接显示                                  | 测试日志、Earth 截图                                     |
+| 18 种动物全部进入内容清单   | Vitest                | 21 张卡片，18 种动物 + 地球自转 + 月球 + 太阳                         | `src/content/spots.test.ts`                              |
+| 动物使用真实场景背景        | 资源测试 + 截图       | 18 张本地场景照片存在，资源校验通过                                   | `public/scenes/`、`scene-assets.md`                      |
+| 拖动物与目标使用同形缺口    | 组件测试 + 浏览器     | 物体与缺口共享 shape，拖入后缺口消失                                  | `SceneObjectTray.test.tsx`、`PhotoDioramaScene.test.tsx` |
+| 18 个拖动物全部使用摄影素材 | 资源测试 + 素材检查   | 每个动物卡都有 `/cutouts/` 摄影物体；14 张透明 WebP、4 张真实照片裁切 | `cutout-assets.md`                                       |
+| 完成后拖动物消失            | 组件测试 + 截图       | 托盘显示“已拼好”，不重复显示拖动物                                    | Elephant 完成截图                                        |
+| 已完成卡片默认观察          | 组件测试              | 显示“已完成观察”，点击“再玩互动”才重新挑战                            | `KnowledgePanel.test.tsx`                                |
+| 月球缺失与恢复              | Playwright            | 月球隐藏、轨道缺口出现；补齐后恢复运行                                | `tests/earth-explorer.spec.ts`                           |
+| 太阳缺失与恢复              | 浏览器实测            | 太阳隐藏、地球变暗；补齐后太阳与昼夜恢复                              | Sun 场景截图                                             |
+| 地球自转互动                | 浏览器实测            | 轴线缺口和旋转环可补齐，完成后地球恢复自转                            | Earth-rotation 截图                                      |
+| 海洋动物场景                | Playwright            | 蓝鲸卡完成缺口互动并获得成功反馈                                      | 新增 E2E                                                 |
+| 21 枚印章                   | Vitest + 浏览器       | 印章册 21 格，旧 6 个 ID 不显示                                       | `StampBook.test.tsx`                                     |
+| 旧进度兼容                  | Vitest                | 过滤退役 ID，保留仍然存在的 ID 和引导状态                             | `progress.test.ts`                                       |
+| 三视口无横向溢出            | Playwright            | 1180×820、1024×768、820×1180 通过                                     | 三视口截图                                               |
+| 统一无衬线字体              | Playwright            | 所有可见文字使用统一字体栈                                            | 字体测试                                                 |
+| 离线重新打开                | Playwright            | 通过，场景与音频进入 PWA 预缓存                                       | 离线测试                                                 |
+| 首屏资源预算                | Performance test      | 1,687,307 bytes                                                       | 测试日志                                                 |
+| 动画性能                    | requestAnimationFrame | 60.7fps                                                               | 测试日志                                                 |
+| 单元/组件测试               | Vitest                | 34 项通过                                                             | 测试日志                                                 |
+| 真实浏览器测试              | Playwright            | 18 项通过                                                             | 测试日志                                                 |
+| 生产构建与 PWA              | Vite + Workbox        | 72 项预缓存，约 11,113.04KiB                                          | `dist/`                                                  |
 
 ## Risk-specific checks
 
@@ -68,22 +68,22 @@
 - Environment: macOS，Node `v24.22.3`，pnpm `10.34.9`，Vite `8.4.2`，Playwright `1.66.0`，Chrome headless。
 - Design tokens: `#071A20` 背景、`#194B49` 陆地、`#79D7D0` 强调色、`#B7F5E8` 选中描边；控件圆角 8px、卡片圆角 10px。
 
-| Requirement | Method | Result | Artifact |
-|---|---|---|---|
-| 地球页去除暖色背景 | Playwright computed style + 截图 | 地球壳层背景为 `rgb(7, 26, 32)` | `ipad-landscape.png`、`tablet-portrait.png` |
-| 177 个国家均可选择 | Vitest 数据覆盖 | `countries-110m` 全部中文名称映射齐全，无遗漏 | `countries.test.ts` |
-| WebGL 国家点击与高亮 | Playwright | 真实球体多边形点击后出现选中卡片和抬升高亮 | `earth-country-selected.png` |
-| 2D 降级与键盘选择 | 组件测试 + Playwright | 国家路径支持点击、Enter/空格，并同步 `aria-pressed` | `EarthGlobe.test.tsx`、E2E |
-| 小国与键盘可达性 | 组件测试 + Playwright | 原生国家选择器包含全部 177 国，选择后自动聚焦进入按钮 | `EarthGlobe.test.tsx`、E2E |
-| 地球提亮与实体感 | 真实浏览器截图 | 海洋、陆地和描边提亮；材质 `opacity=1`、`transparent=false`、`depthWrite=true`，侧面不透明 | `ipad-landscape.png`、`tablet-portrait.png` |
-| 初始视角放大 | Playwright 三视口 | 相机 `altitude` 从 2.15 调至 1.65，地球明显放大；三视口无横向溢出 | 三视口截图 |
-| 背面热点不穿透 | Playwright computed style + 截图 | 背面热点 `visibility:hidden`、`opacity:0`、`aria-hidden=true`、`tabindex=-1`；正面热点可见可点 | `visual.spec.ts`、`earth-backside-fixed.png` |
-| 国名语音播报 | Vitest + 浏览器 stub | `zh-CN` 语音播报；关闭声音时不调用播报 | `speech.test.ts` |
-| 进入国家入口保留 | 组件测试 + Playwright | 选中后显示“进入{国名}”，当前反馈内容准备中 | `EarthGlobe.test.tsx`、E2E |
-| 竖屏国家卡片边界 | Playwright | 820×1180 下卡片与 56px 入口按钮均在视口内且无横向溢出 | `earth-country-selected-portrait.png` |
-| 自动化回归 | Vitest + Playwright | Vitest 44 项、Playwright 23 项全部通过 | 测试日志 |
-| 独立代码审查 | 只读子代理评审 | 发现 6 项，修复 WebGL 悬停空值、小国可达性、键盘路径、静态地图误导和语音失败反馈；知识卡保留照片内容表现 | 本轮评审记录 |
-| 性能与生产构建 | Performance + Vite | 首屏 1,693,076 bytes，动画 60.7fps；PWA 预缓存 72 项，约 11,052.93KiB | `dist/` |
+| Requirement          | Method                           | Result                                                                                                   | Artifact                                     |
+| -------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 地球页去除暖色背景   | Playwright computed style + 截图 | 地球壳层背景为 `rgb(7, 26, 32)`                                                                          | `ipad-landscape.png`、`tablet-portrait.png`  |
+| 177 个国家均可选择   | Vitest 数据覆盖                  | `countries-110m` 全部中文名称映射齐全，无遗漏                                                            | `countries.test.ts`                          |
+| WebGL 国家点击与高亮 | Playwright                       | 真实球体多边形点击后出现选中卡片和抬升高亮                                                               | `earth-country-selected.png`                 |
+| 2D 降级与键盘选择    | 组件测试 + Playwright            | 国家路径支持点击、Enter/空格，并同步 `aria-pressed`                                                      | `EarthGlobe.test.tsx`、E2E                   |
+| 小国与键盘可达性     | 组件测试 + Playwright            | 原生国家选择器包含全部 177 国，选择后自动聚焦进入按钮                                                    | `EarthGlobe.test.tsx`、E2E                   |
+| 地球提亮与实体感     | 真实浏览器截图                   | 海洋、陆地和描边提亮；材质 `opacity=1`、`transparent=false`、`depthWrite=true`，侧面不透明               | `ipad-landscape.png`、`tablet-portrait.png`  |
+| 初始视角放大         | Playwright 三视口                | 相机 `altitude` 从 2.15 调至 1.65，地球明显放大；三视口无横向溢出                                        | 三视口截图                                   |
+| 背面热点不穿透       | Playwright computed style + 截图 | 背面热点 `visibility:hidden`、`opacity:0`、`aria-hidden=true`、`tabindex=-1`；正面热点可见可点           | `visual.spec.ts`、`earth-backside-fixed.png` |
+| 国名语音播报         | Vitest + 浏览器 stub             | `zh-CN` 语音播报；关闭声音时不调用播报                                                                   | `speech.test.ts`                             |
+| 进入国家入口保留     | 组件测试 + Playwright            | 选中后显示“进入{国名}”，当前反馈内容准备中                                                               | `EarthGlobe.test.tsx`、E2E                   |
+| 竖屏国家卡片边界     | Playwright                       | 820×1180 下卡片与 56px 入口按钮均在视口内且无横向溢出                                                    | `earth-country-selected-portrait.png`        |
+| 自动化回归           | Vitest + Playwright              | Vitest 44 项、Playwright 23 项全部通过                                                                   | 测试日志                                     |
+| 独立代码审查         | 只读子代理评审                   | 发现 6 项，修复 WebGL 悬停空值、小国可达性、键盘路径、静态地图误导和语音失败反馈；知识卡保留照片内容表现 | 本轮评审记录                                 |
+| 性能与生产构建       | Performance + Vite               | 首屏 1,693,076 bytes，动画 60.7fps；PWA 预缓存 72 项，约 11,052.93KiB                                    | `dist/`                                      |
 
 ### Remaining limitations
 
@@ -97,18 +97,18 @@
 - Scope: 宇宙主场景地球从固定蓝色大气球壳升级为真实地表、城市夜光、云层、法线与 Fresnel 大气散射，并关闭海洋镜面高光。
 - Root cause: 原大气层为半径 `1.1` 的 `BackSide MeshBasicMaterial` 球壳，固定青色、`opacity=0.17`，因此形成粗糙均匀蓝圈。
 
-| Requirement | Method | Result | Artifact |
-|---|---|---|---|
-| 移除粗糙蓝色厚圈 | 代码检查 + Playwright 截图 | 固定 BackSide 球壳已删除，改为 FrontSide Fresnel Shader | `cosmos-earth-realistic-closeup.png` |
-| 真实地表与夜光 | 资源测试 + 浏览器截图 | 5 张本地地球贴图存在，昼夜与城市灯光生效 | `assets.test.ts`、`cosmos-main.png` |
-| 云层与法线 | 浏览器截图 + 静态契约 | `data-effects` 包含 `earth-clouds-normal fresnel-atmosphere` | `visual.spec.ts` |
-| 关闭海洋镜面高光、柔化昼面 | 浏览器截图 + 代码检查 | 白色高光斑消失；法线扰动 0.22，昼面采用平滑包裹光照并提高环境光底值 | `cosmos-earth-realistic-closeup.png` |
-| 北极过曝修复 | 浏览器截图 + Shader 检查 | 昼面高光柔性压缩，极地冰雪加入冷色修正，极区云层衰减 78% | `cosmos-earth-realistic-closeup.png` |
-| 太阳随机低纬活动区 | Playwright 真实浏览器 | 6 个槽位随机生成 `±60°` 内且朝向相机的活动区；每 1.433 秒新增喷发、持续 4.2 秒，同时活跃簇不少于 2 | `cosmos-sun-random-low-latitude.png` |
-| 点击与天体交互回归 | Playwright 全量回归 | 地球/太阳/月球点击、国家页、离线和引导通过 | 测试日志 |
-| 性能 | Performance test | 首屏 2,772,129 bytes；动画 61.3fps | 测试日志 |
-| 自动化回归 | Vitest + Playwright | Vitest 49 项、Playwright 26 项全部通过 | 测试日志 |
-| 生产构建与 PWA | Vite + Workbox | 79 项预缓存，约 13,053.77KiB | `dist/` |
+| Requirement                | Method                     | Result                                                                                             | Artifact                             |
+| -------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| 移除粗糙蓝色厚圈           | 代码检查 + Playwright 截图 | 固定 BackSide 球壳已删除，改为 FrontSide Fresnel Shader                                            | `cosmos-earth-realistic-closeup.png` |
+| 真实地表与夜光             | 资源测试 + 浏览器截图      | 5 张本地地球贴图存在，昼夜与城市灯光生效                                                           | `assets.test.ts`、`cosmos-main.png`  |
+| 云层与法线                 | 浏览器截图 + 静态契约      | `data-effects` 包含 `earth-clouds-normal fresnel-atmosphere`                                       | `visual.spec.ts`                     |
+| 关闭海洋镜面高光、柔化昼面 | 浏览器截图 + 代码检查      | 白色高光斑消失；法线扰动 0.22，昼面采用平滑包裹光照并提高环境光底值                                | `cosmos-earth-realistic-closeup.png` |
+| 北极过曝修复               | 浏览器截图 + Shader 检查   | 昼面高光柔性压缩，极地冰雪加入冷色修正，极区云层衰减 78%                                           | `cosmos-earth-realistic-closeup.png` |
+| 太阳随机低纬活动区         | Playwright 真实浏览器      | 6 个槽位随机生成 `±60°` 内且朝向相机的活动区；每 1.433 秒新增喷发、持续 4.2 秒，同时活跃簇不少于 2 | `cosmos-sun-random-low-latitude.png` |
+| 点击与天体交互回归         | Playwright 全量回归        | 地球/太阳/月球点击、国家页、离线和引导通过                                                         | 测试日志                             |
+| 性能                       | Performance test           | 首屏 2,772,129 bytes；动画 61.3fps                                                                 | 测试日志                             |
+| 自动化回归                 | Vitest + Playwright        | Vitest 49 项、Playwright 26 项全部通过                                                             | 测试日志                             |
+| 生产构建与 PWA             | Vite + Workbox             | 79 项预缓存，约 13,053.77KiB                                                                       | `dist/`                              |
 
 ### Known limitations
 
@@ -122,17 +122,17 @@
 - Scope: 家园地球夜面城市灯光从粗粒度亮斑调整为细密暖色灯点，并加入微弱、非同步的呼吸节奏。
 - Deployment: 项目规则限定为本地交付，本轮未线上部署。
 
-| Requirement | Method | Result | Artifact |
-|---|---|---|---|
-| 万家灯火密度 | 数据生成 + Vitest | 城市灯光增加到 28,000 个真实亮像素点，空间分区细化到 `0.15°` | `city-lights.json`、`earthVisuals.test.ts` |
-| 真实城市位置 | 陆地命中率 + 10 城距离校验 | 灯点陆地命中率 92.93%；北京、上海、东京、伦敦、纽约、巴黎、悉尼、开罗、孟买、圣保罗最近灯点均不超过 14.2km | `earthVisuals.test.ts` |
-| 消除规整点阵 | 坐标量化检查 + 浏览器截图 | 坐标保留 `0.001°` 并施加确定性亚像素抖动；固定 `0.05°` 格点仅剩 10/28,000 | `earth-city-lights-real-cities.png` |
-| 近景圆斑与可见度修正 | Shader 检查 + 东亚近景浏览器截图 | 城市灯光完全由暖色普通混合点光绘制，不再叠加夜间底图亮斑；点光约 1.5–2.5px，既有清晰可见度，又不会叠加成白色圆斑 | `earth-city-lights-real-cities.png` |
-| 暖色层次与过曝压缩 | Shader 检查 + 浏览器截图 | 使用暗金、暖金、灯芯三级色；Bloom 收敛至 `0.14/0.12/1.0` | `EarthGlobe.tsx`、`earthVisuals.ts` |
-| 微弱呼吸节奏 | Shader 检查 + 浏览器帧差 | 4.3–7.4 秒非同步正弦呼吸，深度 `1.2%–7.2%`；夜面区域 2.1 秒平均通道变化约 2.3–6.3/255，静态海洋约 0.5/255 | `earthVisuals.ts`、浏览器截图 |
-| 减少动态效果 | Playwright | `data-city-light-motion=static`，灯光保持不变 | `earth-layers.spec.ts` |
-| 性能与回归 | Performance + Playwright | 首屏 2,771,775 bytes；61.3fps；全量 27 项通过 | 测试日志 |
-| 单元与构建 | Vitest + Vite | Vitest 52 项通过；生产构建与 PWA 生成通过；预缓存 79 项，约 15,066.29KiB | `dist/` |
+| Requirement          | Method                           | Result                                                                                                           | Artifact                                   |
+| -------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 万家灯火密度         | 数据生成 + Vitest                | 城市灯光增加到 28,000 个真实亮像素点，空间分区细化到 `0.15°`                                                     | `city-lights.json`、`earthVisuals.test.ts` |
+| 真实城市位置         | 陆地命中率 + 10 城距离校验       | 灯点陆地命中率 92.93%；北京、上海、东京、伦敦、纽约、巴黎、悉尼、开罗、孟买、圣保罗最近灯点均不超过 14.2km       | `earthVisuals.test.ts`                     |
+| 消除规整点阵         | 坐标量化检查 + 浏览器截图        | 坐标保留 `0.001°` 并施加确定性亚像素抖动；固定 `0.05°` 格点仅剩 10/28,000                                        | `earth-city-lights-real-cities.png`        |
+| 近景圆斑与可见度修正 | Shader 检查 + 东亚近景浏览器截图 | 城市灯光完全由暖色普通混合点光绘制，不再叠加夜间底图亮斑；点光约 1.5–2.5px，既有清晰可见度，又不会叠加成白色圆斑 | `earth-city-lights-real-cities.png`        |
+| 暖色层次与过曝压缩   | Shader 检查 + 浏览器截图         | 使用暗金、暖金、灯芯三级色；Bloom 收敛至 `0.14/0.12/1.0`                                                         | `EarthGlobe.tsx`、`earthVisuals.ts`        |
+| 微弱呼吸节奏         | Shader 检查 + 浏览器帧差         | 4.3–7.4 秒非同步正弦呼吸，深度 `1.2%–7.2%`；夜面区域 2.1 秒平均通道变化约 2.3–6.3/255，静态海洋约 0.5/255        | `earthVisuals.ts`、浏览器截图              |
+| 减少动态效果         | Playwright                       | `data-city-light-motion=static`，灯光保持不变                                                                    | `earth-layers.spec.ts`                     |
+| 性能与回归           | Performance + Playwright         | 首屏 2,771,775 bytes；61.3fps；全量 27 项通过                                                                    | 测试日志                                   |
+| 单元与构建           | Vitest + Vite                    | Vitest 52 项通过；生产构建与 PWA 生成通过；预缓存 79 项，约 15,066.29KiB                                         | `dist/`                                    |
 
 ### Rollback
 

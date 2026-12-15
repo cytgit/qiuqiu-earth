@@ -140,11 +140,12 @@ export function createFlowParticleSystem(
   let index = 0;
 
   for (const path of paths) {
-    const color = path.kind === 'warm'
-      ? new THREE.Color('#ff9577')
-      : path.kind === 'cold'
-        ? new THREE.Color('#62d4ed')
-        : new THREE.Color(kind === 'wind' ? '#c2fff5' : '#7fe9df');
+    const color =
+      path.kind === 'warm'
+        ? new THREE.Color('#ff9577')
+        : path.kind === 'cold'
+          ? new THREE.Color('#62d4ed')
+          : new THREE.Color(kind === 'wind' ? '#c2fff5' : '#7fe9df');
     for (let particle = 0; particle < perPath; particle += 1) {
       const offset = (particle / perPath + Math.random() * 0.025) % 1;
       seeds.push({ path: path.points, offset, speed: 0.000035 + Math.random() * 0.000045, color });
@@ -204,11 +205,7 @@ export function createFlowParticleSystem(
   return { points, material, seeds, positions };
 }
 
-export function updateFlowParticleSystem(
-  system: FlowParticleSystem,
-  globe: GlobeMethods,
-  time: number,
-) {
+export function updateFlowParticleSystem(system: FlowParticleSystem, globe: GlobeMethods, time: number) {
   for (let index = 0; index < system.seeds.length; index += 1) {
     const seed = system.seeds[index];
     if (seed.path.length < 2) continue;
@@ -254,7 +251,7 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
       point.brightness >= 0.88 ? '#ffe0a0' : point.brightness >= 0.68 ? '#ffc970' : '#e9a94f',
     );
     color.toArray(colors, index * 3);
-    sizes[index] = (0.70 + point.brightness * 1.55) * (0.84 + seed * 0.32);
+    sizes[index] = (0.7 + point.brightness * 1.55) * (0.84 + seed * 0.32);
     phases[index] = seed * Math.PI * 2;
     brightness[index] = point.brightness;
     seeds[index] = seed;

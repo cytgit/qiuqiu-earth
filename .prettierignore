@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+output/
+public/earth/city-lights.json
+public/earth/science-layers.json
+pnpm-lock.yaml
+docs/delivery/screenshots/
+docs/superpowers/

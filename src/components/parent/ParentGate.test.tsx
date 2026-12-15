@@ -6,13 +6,7 @@ describe('ParentGate', () => {
   it('requires a second confirmation before clearing progress', () => {
     const onClearProgress = vi.fn();
     render(
-      <ParentGate
-        open
-        onOpenChange={vi.fn()}
-        soundOn
-        onSoundChange={vi.fn()}
-        onClearProgress={onClearProgress}
-      />,
+      <ParentGate open onOpenChange={vi.fn()} soundOn onSoundChange={vi.fn()} onClearProgress={onClearProgress} />,
     );
     fireEvent.click(screen.getByRole('button', { name: '清除探索进度' }));
     expect(onClearProgress).not.toHaveBeenCalled();

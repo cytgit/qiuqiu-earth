@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  defaultEarthLayerState,
-  readEarthLayerState,
-  toggleEarthLayer,
-  writeEarthLayerState,
-} from './earthLayers';
+import { defaultEarthLayerState, readEarthLayerState, toggleEarthLayer, writeEarthLayerState } from './earthLayers';
 
 describe('earth science layer preferences', () => {
   afterEach(() => window.localStorage.clear());

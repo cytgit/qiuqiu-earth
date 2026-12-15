@@ -1,10 +1,6 @@
 import countriesTopology from 'world-atlas/countries-110m.json';
 import { describe, expect, it } from 'vitest';
-import {
-  countries,
-  countryNameZhByAtlasName,
-  getCountryForPolygon,
-} from './countries';
+import { countries, countryNameZhByAtlasName, getCountryForPolygon } from './countries';
 
 describe('country atlas data', () => {
   it('provides a Chinese label for every country polygon', () => {

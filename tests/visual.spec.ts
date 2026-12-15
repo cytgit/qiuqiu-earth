@@ -79,9 +79,7 @@ test('reduced motion pauses the cosmos simulation and guided pulse', async ({ pa
   await expect(hotspot).toHaveClass(/is-guided/);
   await expect
     .poll(async () =>
-      Number.parseFloat(
-        await hotspot.evaluate((element) => getComputedStyle(element, '::after').animationDuration),
-      ),
+      Number.parseFloat(await hotspot.evaluate((element) => getComputedStyle(element, '::after').animationDuration)),
     )
     .toBeLessThan(0.1);
 });
@@ -172,7 +170,6 @@ test('capture cosmic system and direct moon manipulation', async ({ page }) => {
   });
 });
 
-
 test('cosmos bodies move and can be paused', async ({ page }) => {
   await page.goto('/');
   const skip = page.getByRole('button', { name: '跳过引导' });
@@ -248,18 +245,14 @@ test('backside knowledge hotspots never render through the globe', async ({ page
   await expect.poll(() => page.locator('.globe-hotspot.is-behind-globe').count()).toBeGreaterThan(0);
   await expect(behind).toHaveAttribute('aria-hidden', 'true');
   await expect(behind).toHaveAttribute('tabindex', '-1');
-  await expect
-    .poll(() => behind.evaluate((element) => getComputedStyle(element).visibility))
-    .toBe('hidden');
+  await expect.poll(() => behind.evaluate((element) => getComputedStyle(element).visibility)).toBe('hidden');
   await expect
     .poll(async () => Number.parseFloat(await behind.evaluate((element) => getComputedStyle(element).opacity)))
     .toBe(0);
 
   const visible = page.locator('.globe-hotspot.is-positioned:not(.is-behind-globe)').first();
   await expect(visible).toHaveAttribute('aria-hidden', 'false');
-  await expect
-    .poll(() => visible.evaluate((element) => getComputedStyle(element).visibility))
-    .toBe('visible');
+  await expect.poll(() => visible.evaluate((element) => getComputedStyle(element).visibility)).toBe('visible');
 });
 
 test('sun flare activity cycles through six random visible low-latitude regions', async ({ page }) => {
@@ -279,9 +272,7 @@ test('sun flare activity cycles through six random visible low-latitude regions'
     .poll(async () => Number.parseFloat((await scene.getAttribute('data-solar-active-facing')) ?? '-1'))
     .toBeGreaterThan(0.08);
 
-  await expect
-    .poll(async () => scene.getAttribute('data-solar-active-region'), { timeout: 11_000 })
-    .not.toBe('0');
+  await expect.poll(async () => scene.getAttribute('data-solar-active-region'), { timeout: 11_000 }).not.toBe('0');
 
   const activeRegion = Number.parseInt((await scene.getAttribute('data-solar-active-region')) ?? '-1', 10);
   const activeFacing = Number.parseFloat((await scene.getAttribute('data-solar-active-facing')) ?? '-1');

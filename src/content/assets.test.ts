@@ -8,9 +8,15 @@ describe('local assets', () => {
     for (const spot of knowledgeSpots) {
       expect(existsSync(resolve('public', spot.narration.src.replace(/^\//, ''))), spot.narration.src).toBe(true);
       if (spot.scene.background) {
-        expect(existsSync(resolve('public', spot.scene.background.src.replace(/^\//, ''))), spot.scene.background.src).toBe(true);
+        expect(
+          existsSync(resolve('public', spot.scene.background.src.replace(/^\//, ''))),
+          spot.scene.background.src,
+        ).toBe(true);
         if (spot.scene.successBackground) {
-          expect(existsSync(resolve('public', spot.scene.successBackground.src.replace(/^\//, ''))), spot.scene.successBackground.src).toBe(true);
+          expect(
+            existsSync(resolve('public', spot.scene.successBackground.src.replace(/^\//, ''))),
+            spot.scene.successBackground.src,
+          ).toBe(true);
         }
       }
       if (spot.interaction.object.imageSrc) {

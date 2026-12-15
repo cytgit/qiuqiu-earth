@@ -226,7 +226,9 @@ const countryByPolygon = new Map<object, CountryDatum>(
 );
 const countryByAtlasName = new Map(countries.map((country) => [country.atlasName, country]));
 const countryByAtlasId = new Map(
-  countries.flatMap((country) => (country.polygon.id === undefined ? [] : [[String(country.polygon.id), country] as const])),
+  countries.flatMap((country) =>
+    country.polygon.id === undefined ? [] : [[String(country.polygon.id), country] as const],
+  ),
 );
 
 export function getCountryForPolygon(polygon: object | null | undefined): CountryDatum | undefined {

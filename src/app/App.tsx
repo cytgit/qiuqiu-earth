@@ -102,10 +102,7 @@ export function App() {
   const parentHoldTimer = useRef<number | null>(null);
   const earthTransitionTimer = useRef<number | null>(null);
 
-  const activeSpot = useMemo(
-    () => knowledgeSpots.find((spot) => spot.id === activeSpotId) ?? null,
-    [activeSpotId],
-  );
+  const activeSpot = useMemo(() => knowledgeSpots.find((spot) => spot.id === activeSpotId) ?? null, [activeSpotId]);
 
   const activeCosmicBody = useMemo<CosmicBody | null>(() => {
     if (activeSpot?.id === 'sun') return 'sun';
@@ -113,10 +110,7 @@ export function App() {
     return null;
   }, [activeSpot]);
 
-  const guideFocusSpot = useMemo(
-    () => knowledgeSpots.find((spot) => spot.id === guideSpotId) ?? null,
-    [guideSpotId],
-  );
+  const guideFocusSpot = useMemo(() => knowledgeSpots.find((spot) => spot.id === guideSpotId) ?? null, [guideSpotId]);
 
   const shellClass =
     view === 'cosmos'
@@ -337,9 +331,7 @@ export function App() {
               guideSpotId={guideSpotId}
               activeSpotId={activeSpotId}
             />
-            {!activeSpot && !guideSpotId ? (
-              <EarthLayerDock layers={earthLayers} onToggle={toggleEarthLayer} />
-            ) : null}
+            {!activeSpot && !guideSpotId ? <EarthLayerDock layers={earthLayers} onToggle={toggleEarthLayer} /> : null}
           </>
         )}
       </section>
@@ -385,18 +377,10 @@ export function App() {
       ) : null}
 
       {!progress.guideCompleted && !activeSpot ? (
-        <GuideOverlay
-          mode={guideSpotId ? 'search' : 'intro'}
-          onFindElephant={startGuide}
-          onSkip={skipGuide}
-        />
+        <GuideOverlay mode={guideSpotId ? 'search' : 'intro'} onFindElephant={startGuide} onSkip={skipGuide} />
       ) : null}
 
-      <StampBook
-        open={stampBookOpen}
-        onOpenChange={setStampBookOpen}
-        discoveredIds={progress.discoveredIds}
-      />
+      <StampBook open={stampBookOpen} onOpenChange={setStampBookOpen} discoveredIds={progress.discoveredIds} />
 
       <ParentGate
         open={parentOpen}
