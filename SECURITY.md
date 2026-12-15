@@ -24,4 +24,6 @@ Maintainers will acknowledge the report through GitHub and coordinate a fix and 
 
 The application is a local-first static PWA. Relevant security areas include supply-chain integrity, unsafe HTML injection, dependency vulnerabilities, service-worker cache poisoning, credential leakage, and untrusted external assets.
 
+The repository runs a production dependency audit in GitHub Actions. GitHub CodeQL code scanning is not enabled because it requires GitHub Advanced Security on this private repository; enable it if the repository moves to a plan or visibility that supports code scanning.
+
 Never include passwords, tokens, private keys, or personal data in issues, pull requests, logs, screenshots, or test fixtures.

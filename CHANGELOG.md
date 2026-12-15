@@ -7,7 +7,7 @@ All notable changes to this project are documented here. The format follows Keep
 ### Added
 
 - MIT project license and third-party attribution notice.
-- CI, CodeQL, dependency update, release, and repository contribution workflows.
+- CI, dependency security audit, dependency update, release, and repository contribution workflows.
 - Security policy, contribution guide, code of conduct, issue forms, pull request template, and code owners.
 - Node and package-manager version pinning.
 - Prettier formatting checks and repository metadata.
