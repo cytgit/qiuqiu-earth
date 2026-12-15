@@ -24,6 +24,12 @@ const bodyLabels: Record<CosmicBody, { label: string; hint: string }> = {
   moon: { label: '月球', hint: '探索卫星' },
 };
 
+const SOLAR_FLARE_SLOT_COUNT = 6;
+const SOLAR_FLARE_LATITUDE_LIMIT_DEG = 60;
+const SOLAR_FLARE_BURST_INTERVAL = 1.433;
+const SOLAR_FLARE_BURST_DURATION = 4.2;
+const SOLAR_FLARE_PARTICLES_PER_BURST = 76;
+
 function seededRandom(seed: number) {
   let state = seed >>> 0;
   return () => {
@@ -153,6 +159,21 @@ type PlasmaArc = {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   material: THREE.ShaderMaterial;
   phase: number;
+};
+
+type SolarFlareBurst = {
+  direction: THREE.Vector3;
+  tangentA: THREE.Vector3;
+  tangentB: THREE.Vector3;
+  group: THREE.Group;
+  arcs: PlasmaArc[];
+  glow: THREE.Sprite;
+  positions: Float32Array;
+  velocities: THREE.Vector3[];
+  particleGeometry: THREE.BufferGeometry;
+  particleMaterial: THREE.PointsMaterial;
+  random: () => number;
+  age: number;
 };
 
 function createPlasmaArc(
@@ -577,92 +598,203 @@ export function SkyOrrery({
     sun.add(prominenceGroup);
 
     const flareGroup = new THREE.Group();
-    const activeDirection = new THREE.Vector3(0.46, 0.28, 0.84).normalize();
-    sunMaterial.uniforms.flareDirection.value.copy(activeDirection);
-    const activeTangentA = new THREE.Vector3(-activeDirection.y, activeDirection.x, 0).normalize();
-    const activeTangentB = new THREE.Vector3().crossVectors(activeDirection, activeTangentA).normalize();
-    const flareArcs: PlasmaArc[] = [];
-    for (let index = 0; index < 4; index += 1) {
-      const offset = (index - 1.5) * 0.018;
-      const startDirection = activeDirection
-        .clone()
-        .addScaledVector(activeTangentA, offset)
-        .addScaledVector(activeTangentB, (index % 2 === 0 ? -1 : 1) * 0.012)
-        .normalize();
-      const endDirection = activeDirection
-        .clone()
-        .addScaledVector(activeTangentA, offset + 0.025)
-        .addScaledVector(activeTangentB, 0.022)
-        .normalize();
-      const arc = createPlasmaArc(
-        startDirection,
-        endDirection,
-        2.03 + index * 0.025,
-        0.022 + index * 0.002,
-        0.86,
-        index * 0.8,
-      );
-      arc.material.uniforms.activity.value = 0.08;
-      flareArcs.push(arc);
-      flareGroup.add(arc.mesh);
-    }
-
     const flareTexture = createFlareTexture();
-    const flareGlow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: flareTexture,
-        color: '#fff1c4',
+    const sceneRoot = containerRef.current?.closest<HTMLElement>('.cosmos-scene') ?? null;
+    const sunWorldQuaternion = new THREE.Quaternion();
+    const cameraDirection = new THREE.Vector3();
+    const regionWorldDirection = new THREE.Vector3();
+    let nextBurstRegionCursor = 0;
+    let burstClock = 0;
+    let lastActiveBurstCount = -1;
+
+    const createSolarFlareBurst = (direction: THREE.Vector3, index: number): SolarFlareBurst => {
+      const tangentA = new THREE.Vector3(-direction.y, direction.x, 0).normalize();
+      const tangentB = new THREE.Vector3().crossVectors(direction, tangentA).normalize();
+      const group = new THREE.Group();
+      group.visible = false;
+
+      const glow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: flareTexture,
+          color: '#fff1c4',
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      glow.position.copy(direction).multiplyScalar(2.02);
+      glow.scale.setScalar(0.2);
+      group.add(glow);
+
+      const positions = new Float32Array(SOLAR_FLARE_PARTICLES_PER_BURST * 3);
+      const particleGeometry = new THREE.BufferGeometry();
+      particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const particleMaterial = new THREE.PointsMaterial({
+        color: '#FFD27A',
+        size: 0.038,
         transparent: true,
         opacity: 0,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-      }),
-    );
-    flareGlow.position.copy(activeDirection).multiplyScalar(2.02);
-    flareGlow.scale.setScalar(0.24);
-    flareGroup.add(flareGlow);
+        sizeAttenuation: true,
+      });
+      group.add(new THREE.Points(particleGeometry, particleMaterial));
+      flareGroup.add(group);
 
-    const flareCount = 76;
-    const flarePositions = new Float32Array(flareCount * 3);
-    const flareVelocities: THREE.Vector3[] = [];
-    const flareGeometry = new THREE.BufferGeometry();
-    flareGeometry.setAttribute('position', new THREE.BufferAttribute(flarePositions, 3));
-    const flareMaterial = new THREE.PointsMaterial({
-      color: '#FFD27A',
-      size: 0.032,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      sizeAttenuation: true,
-    });
-    const flareParticles = new THREE.Points(flareGeometry, flareMaterial);
-    flareGroup.add(flareParticles);
-    const flareRandom = seededRandom(8104);
-    let flareAge = 0;
-    const resetFlare = () => {
-      const activeOrigin = activeDirection.clone().multiplyScalar(1.94);
-      flareVelocities.length = 0;
-      for (let index = 0; index < flareCount; index += 1) {
+      return {
+        direction,
+        tangentA,
+        tangentB,
+        group,
+        arcs: [],
+        glow,
+        positions,
+        velocities: [],
+        particleGeometry,
+        particleMaterial,
+        random: seededRandom(8104 + index * 137),
+        age: Number.POSITIVE_INFINITY,
+      };
+    };
+
+    const flareBursts = Array.from({ length: SOLAR_FLARE_SLOT_COUNT }, (_, index) =>
+      createSolarFlareBurst(new THREE.Vector3(0, 0, 1), index),
+    );
+    sun.add(flareGroup);
+
+    const resetBurstParticles = (burst: SolarFlareBurst) => {
+      const activeOrigin = burst.direction.clone().multiplyScalar(1.94);
+      burst.velocities.length = 0;
+      for (let index = 0; index < SOLAR_FLARE_PARTICLES_PER_BURST; index += 1) {
         const origin = activeOrigin
           .clone()
-          .addScaledVector(activeTangentA, (flareRandom() - 0.5) * 0.18)
-          .addScaledVector(activeTangentB, (flareRandom() - 0.5) * 0.14)
-          .addScaledVector(activeDirection, flareRandom() * 0.035);
-        const velocity = activeDirection
+          .addScaledVector(burst.tangentA, (burst.random() - 0.5) * 0.18)
+          .addScaledVector(burst.tangentB, (burst.random() - 0.5) * 0.14)
+          .addScaledVector(burst.direction, burst.random() * 0.035);
+        const velocity = burst.direction
           .clone()
-          .multiplyScalar(0.35 + flareRandom() * 0.85)
-          .addScaledVector(activeTangentA, (flareRandom() - 0.5) * 0.42)
-          .addScaledVector(activeTangentB, (flareRandom() - 0.5) * 0.3);
-        flareVelocities.push(velocity);
-        flarePositions[index * 3] = origin.x;
-        flarePositions[index * 3 + 1] = origin.y;
-        flarePositions[index * 3 + 2] = origin.z;
+          .multiplyScalar(0.35 + burst.random() * 0.85)
+          .addScaledVector(burst.tangentA, (burst.random() - 0.5) * 0.42)
+          .addScaledVector(burst.tangentB, (burst.random() - 0.5) * 0.3);
+        burst.velocities.push(velocity);
+        burst.positions[index * 3] = origin.x;
+        burst.positions[index * 3 + 1] = origin.y;
+        burst.positions[index * 3 + 2] = origin.z;
       }
-      flareGeometry.attributes.position.needsUpdate = true;
+      burst.particleGeometry.attributes.position.needsUpdate = true;
     };
-    resetFlare();
-    sun.add(flareGroup);
+
+    const rebuildBurstArcs = (burst: SolarFlareBurst) => {
+      for (const arc of burst.arcs) {
+        burst.group.remove(arc.mesh);
+        arc.mesh.geometry.dispose();
+        arc.material.dispose();
+      }
+      burst.arcs = [];
+      for (let arcIndex = 0; arcIndex < 3; arcIndex += 1) {
+        const offset = (arcIndex - 1) * 0.022;
+        const startDirection = burst.direction
+          .clone()
+          .addScaledVector(burst.tangentA, offset)
+          .addScaledVector(burst.tangentB, (arcIndex % 2 === 0 ? -1 : 1) * 0.012)
+          .normalize();
+        const endDirection = burst.direction
+          .clone()
+          .addScaledVector(burst.tangentA, offset + 0.028)
+          .addScaledVector(burst.tangentB, 0.02)
+          .normalize();
+        const arc = createPlasmaArc(
+          startDirection,
+          endDirection,
+          2.02 + arcIndex * 0.03,
+          0.02 + arcIndex * 0.002,
+          0.78,
+          arcIndex * 0.8,
+        );
+        arc.material.uniforms.activity.value = 0;
+        burst.arcs.push(arc);
+        burst.group.add(arc.mesh);
+      }
+    };
+
+    const flareRegionRandom = seededRandom((Date.now() ^ 0x9e3779b9) >>> 0);
+    const sunInverseQuaternion = new THREE.Quaternion();
+    const localRegionDirection = new THREE.Vector3();
+    const latitudeLimitRadians = THREE.MathUtils.degToRad(SOLAR_FLARE_LATITUDE_LIMIT_DEG);
+
+    const generateRandomVisibleRegion = () => {
+      sun.getWorldQuaternion(sunWorldQuaternion);
+      sunInverseQuaternion.copy(sunWorldQuaternion).invert();
+      cameraDirection.copy(camera.position).sub(sun.position).normalize();
+      let fallback: { direction: THREE.Vector3; facing: number; latitude: number; longitude: number } | null = null;
+
+      for (let attempt = 0; attempt < 48; attempt += 1) {
+        const latitude = (flareRegionRandom() * 2 - 1) * latitudeLimitRadians;
+        const longitude = flareRegionRandom() * Math.PI * 2;
+        const cosLatitude = Math.cos(latitude);
+        localRegionDirection.set(
+          cosLatitude * Math.cos(longitude),
+          Math.sin(latitude),
+          cosLatitude * Math.sin(longitude),
+        );
+        regionWorldDirection.copy(localRegionDirection).applyQuaternion(sunWorldQuaternion).normalize();
+        const facing = regionWorldDirection.dot(cameraDirection);
+        if (facing <= 0.08) continue;
+
+        const candidate = {
+          direction: localRegionDirection.clone(),
+          facing,
+          latitude: THREE.MathUtils.radToDeg(latitude),
+          longitude: THREE.MathUtils.radToDeg(longitude),
+        };
+        if (!fallback) fallback = candidate;
+        const overlapsActiveBurst = flareBursts.some(
+          (burst) => Number.isFinite(burst.age) && burst.direction.dot(candidate.direction) > 0.9,
+        );
+        if (!overlapsActiveBurst) return candidate;
+      }
+
+      if (fallback) return fallback;
+
+      localRegionDirection.copy(cameraDirection).applyQuaternion(sunInverseQuaternion).normalize();
+      if (Math.abs(localRegionDirection.y) > Math.sin(latitudeLimitRadians)) {
+        localRegionDirection.y = Math.sign(localRegionDirection.y || 1) * Math.sin(latitudeLimitRadians);
+        localRegionDirection.normalize();
+      }
+      const latitude = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(localRegionDirection.y, -1, 1)));
+      const longitude = THREE.MathUtils.radToDeg(Math.atan2(localRegionDirection.z, localRegionDirection.x));
+      return { direction: localRegionDirection.clone(), facing: 1, latitude, longitude };
+    };
+
+    const triggerNextVisibleBurst = () => {
+      let selectedIndex = nextBurstRegionCursor;
+      for (let step = 0; step < flareBursts.length; step += 1) {
+        const candidateIndex = (nextBurstRegionCursor + step) % flareBursts.length;
+        if (!Number.isFinite(flareBursts[candidateIndex].age)) {
+          selectedIndex = candidateIndex;
+          break;
+        }
+      }
+
+      const region = generateRandomVisibleRegion();
+      const burst = flareBursts[selectedIndex];
+      burst.direction.copy(region.direction);
+      burst.tangentA.set(-burst.direction.y, burst.direction.x, 0).normalize();
+      burst.tangentB.crossVectors(burst.direction, burst.tangentA).normalize();
+      burst.glow.position.copy(burst.direction).multiplyScalar(2.02);
+      rebuildBurstArcs(burst);
+      burst.age = 0;
+      resetBurstParticles(burst);
+      nextBurstRegionCursor = (selectedIndex + 1) % flareBursts.length;
+      sceneRoot?.setAttribute('data-solar-active-region', String(selectedIndex));
+      sceneRoot?.setAttribute('data-solar-active-facing', region.facing.toFixed(3));
+      sceneRoot?.setAttribute('data-solar-active-latitude', region.latitude.toFixed(1));
+      sceneRoot?.setAttribute('data-solar-active-longitude', region.longitude.toFixed(1));
+    };
+
+    triggerNextVisibleBurst();
+    sceneRoot?.setAttribute('data-flare-active-bursts', '1');
 
     const earthOrbit = new THREE.Group();
     scene.add(earthOrbit);
@@ -676,15 +808,85 @@ export function SkyOrrery({
     earthTilt.rotation.z = THREE.MathUtils.degToRad(23.4);
     earthGroup.add(earthTilt);
 
-    const earthTexture = textureLoader.load('/textures/earth-2k.jpg');
+    const earthTexture = textureLoader.load('/textures/earth-day-2k.jpg');
     earthTexture.colorSpace = THREE.SRGBColorSpace;
-    const earthNightTexture = textureLoader.load('/textures/earth-night-2k.jpg');
+    const earthNightTexture = textureLoader.load('/textures/earth-lights-2k.png');
     earthNightTexture.colorSpace = THREE.SRGBColorSpace;
+    const earthCloudTexture = textureLoader.load('/textures/earth-clouds-2k.png');
+    const earthNormalTexture = textureLoader.load('/textures/earth-normal-2k.jpg');
+    const textureAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    for (const texture of [earthTexture, earthNightTexture, earthCloudTexture, earthNormalTexture]) {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.anisotropy = textureAnisotropy;
+    }
     const earthSunDirection = new THREE.Vector3(1, 0, 0);
     const earthMaterial = new THREE.ShaderMaterial({
       uniforms: {
         dayMap: { value: earthTexture },
         nightMap: { value: earthNightTexture },
+        normalMap: { value: earthNormalTexture },
+        sunDirection: { value: earthSunDirection },
+        sunEnergy: { value: 1 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPosition;
+        void main() {
+          vUv = uv;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPosition.xyz;
+          gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D dayMap;
+        uniform sampler2D nightMap;
+        uniform sampler2D normalMap;
+        uniform vec3 sunDirection;
+        uniform float sunEnergy;
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPosition;
+        void main() {
+          vec3 geometryNormal = normalize(vWorldNormal);
+          vec3 viewDirection = normalize(cameraPosition - vWorldPosition);
+          vec3 lightDirection = normalize(sunDirection);
+
+          vec3 positionDx = dFdx(vWorldPosition);
+          vec3 positionDy = dFdy(vWorldPosition);
+          vec2 uvDx = dFdx(vUv);
+          vec2 uvDy = dFdy(vUv);
+          vec3 tangent = normalize(cross(positionDy, geometryNormal) * uvDx.x + cross(geometryNormal, positionDx) * uvDy.x);
+          vec3 bitangent = normalize(cross(positionDy, geometryNormal) * uvDx.y + cross(geometryNormal, positionDx) * uvDy.y);
+          vec3 normalSample = texture2D(normalMap, vUv).xyz * 2.0 - 1.0;
+          normalSample.xy *= 0.22;
+          vec3 normal = normalize(mat3(tangent, bitangent, geometryNormal) * normalSample);
+
+          float sunDot = dot(normal, lightDirection);
+          float daylight = smoothstep(-0.14, 0.22, sunDot);
+          float softDaylight = smoothstep(-0.18, 0.78, sunDot);
+          vec3 dayColor = texture2D(dayMap, vUv).rgb * (0.62 + 0.68 * softDaylight) * sunEnergy;
+          dayColor += vec3(0.008, 0.012, 0.017) * daylight;
+          float highlightLuma = dot(dayColor, vec3(0.2126, 0.7152, 0.0722));
+          float highlightCompression = 1.0 / (1.0 + max(highlightLuma - 0.78, 0.0) * 0.9);
+          dayColor *= highlightCompression;
+          float polar = smoothstep(0.80, 0.985, abs(vUv.y * 2.0 - 1.0));
+          vec3 polarIce = dayColor * vec3(0.64, 0.75, 0.88) + vec3(0.008, 0.014, 0.020);
+          dayColor = mix(dayColor, polarIce, polar * 0.58);
+          vec3 nightColor = texture2D(nightMap, vUv).rgb;
+          gl_FragColor = vec4(mix(nightColor, dayColor, daylight), 1.0);
+        }
+      `,
+    });
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(1.05, 64, 64), earthMaterial);
+    earth.userData.body = 'earth';
+    earthTilt.add(earth);
+
+    const cloudMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        cloudMap: { value: earthCloudTexture },
         sunDirection: { value: earthSunDirection },
         sunEnergy: { value: 1 },
       },
@@ -698,35 +900,71 @@ export function SkyOrrery({
         }
       `,
       fragmentShader: `
-        uniform sampler2D dayMap;
-        uniform sampler2D nightMap;
+        uniform sampler2D cloudMap;
         uniform vec3 sunDirection;
         uniform float sunEnergy;
         varying vec2 vUv;
         varying vec3 vWorldNormal;
         void main() {
-          vec3 normal = normalize(vWorldNormal);
-          float sunDot = dot(normal, normalize(sunDirection));
-          float daylight = smoothstep(-0.16, 0.2, sunDot);
-          vec3 dayColor = texture2D(dayMap, vUv).rgb * (0.42 + 0.72 * max(sunDot, 0.0)) * sunEnergy;
-          vec3 nightColor = texture2D(nightMap, vUv).rgb;
-          gl_FragColor = vec4(mix(nightColor, dayColor, daylight), 1.0);
+          vec4 cloudSample = texture2D(cloudMap, vUv);
+          float cloudCoverage = smoothstep(0.035, 0.72, cloudSample.a);
+          float lightAmount = smoothstep(-0.18, 0.28, dot(normalize(vWorldNormal), normalize(sunDirection)));
+          vec3 cloudColor = mix(vec3(0.10, 0.15, 0.22), vec3(0.82, 0.88, 0.95), lightAmount);
+          float polarCloudFade = 1.0 - smoothstep(0.80, 0.985, abs(vUv.y * 2.0 - 1.0)) * 0.78;
+          float alpha = cloudCoverage * (0.04 + lightAmount * 0.38) * (0.35 + sunEnergy * 0.65) * polarCloudFade;
+          gl_FragColor = vec4(cloudColor, alpha);
         }
       `,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.FrontSide,
     });
-    const earth = new THREE.Mesh(new THREE.SphereGeometry(1.05, 64, 64), earthMaterial);
-    earth.userData.body = 'earth';
-    earthTilt.add(earth);
+    const clouds = new THREE.Mesh(new THREE.SphereGeometry(1.057, 64, 64), cloudMaterial);
+    clouds.rotation.y = 0.27;
+    clouds.renderOrder = 1;
+    earth.add(clouds);
 
-    const atmosphere = new THREE.Mesh(
-      new THREE.SphereGeometry(1.1, 48, 48),
-      new THREE.MeshBasicMaterial({
-        color: '#70cbd0',
-        transparent: true,
-        opacity: 0.17,
-        side: THREE.BackSide,
-      }),
-    );
+    const atmosphereMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        sunDirection: { value: earthSunDirection },
+        sunEnergy: { value: 1 },
+      },
+      vertexShader: `
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPosition;
+        void main() {
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPosition.xyz;
+          gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 sunDirection;
+        uniform float sunEnergy;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPosition;
+        void main() {
+          vec3 normal = normalize(vWorldNormal);
+          vec3 viewDirection = normalize(cameraPosition - vWorldPosition);
+          vec3 lightDirection = normalize(sunDirection);
+          float rim = pow(1.0 - max(dot(normal, viewDirection), 0.0), 2.8);
+          float sunFacing = smoothstep(-0.35, 0.55, dot(normal, lightDirection));
+          vec3 shadowColor = vec3(0.055, 0.16, 0.32);
+          vec3 sunlitColor = vec3(0.30, 0.62, 0.98);
+          vec3 color = mix(shadowColor, sunlitColor, sunFacing);
+          float alpha = rim * (0.035 + sunFacing * 0.34) * sunEnergy;
+          gl_FragColor = vec4(color, alpha);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: true,
+      side: THREE.FrontSide,
+    });
+    const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(1.085, 64, 64), atmosphereMaterial);
+    atmosphere.renderOrder = 2;
     earthTilt.add(atmosphere);
 
     const axisGeometry = new THREE.BufferGeometry().setFromPoints([
@@ -853,6 +1091,8 @@ export function SkyOrrery({
       corona.visible = !sunMissing;
       moon.visible = !moonMissing;
       earthMaterial.uniforms.sunEnergy.value = sunMissing ? 0.14 : 1;
+      atmosphereMaterial.uniforms.sunEnergy.value = sunMissing ? 0.12 : 1;
+      cloudMaterial.uniforms.sunEnergy.value = sunMissing ? 0.12 : 1;
       sunlight.intensity = sunMissing ? 0 : 3.68;
       if (!pausedRef.current && !challenge) {
         simulationTime += delta;
@@ -860,6 +1100,7 @@ export function SkyOrrery({
         coronaMaterial.uniforms.time.value = simulationTime;
         earthOrbit.rotation.y += delta * 0.13;
         earth.rotation.y += delta * 0.7;
+        clouds.rotation.y -= delta * 0.008;
         moonOrbit.rotation.y += delta * 0.92;
         moon.rotation.y = -moonOrbit.rotation.y;
         sun.rotation.y += delta * 0.08;
@@ -875,27 +1116,63 @@ export function SkyOrrery({
           prominence.material.uniforms.activity.value = 0.36 + wave * 0.54;
         }
 
-        flareAge += delta;
-        if (flareAge > 8.6) {
-          flareAge = 0;
-          resetFlare();
+        burstClock += delta;
+        if (burstClock >= SOLAR_FLARE_BURST_INTERVAL) {
+          burstClock -= SOLAR_FLARE_BURST_INTERVAL;
+          triggerNextVisibleBurst();
         }
-        const flareVisible = flareAge < 2.8;
-        const flareEnvelope = flareVisible ? Math.sin((flareAge / 2.8) * Math.PI) : 0;
-        sunMaterial.uniforms.flareIntensity.value = flareEnvelope;
-        flareMaterial.opacity = flareEnvelope * 0.72;
-        flareGlow.material.opacity = flareEnvelope * 0.8;
-        flareGlow.scale.setScalar(0.18 + flareEnvelope * 0.34);
-        for (const arc of flareArcs) arc.material.uniforms.activity.value = 0.1 + flareEnvelope * 1.9;
-        if (flareVisible) {
-          for (let index = 0; index < flareVelocities.length; index += 1) {
-            const velocity = flareVelocities[index];
-            flarePositions[index * 3] += velocity.x * delta;
-            flarePositions[index * 3 + 1] += velocity.y * delta;
-            flarePositions[index * 3 + 2] += velocity.z * delta;
+
+        let strongestEnvelope = 0;
+        let strongestBurst: SolarFlareBurst | null = null;
+        let activeBurstCount = 0;
+        for (const burst of flareBursts) {
+          if (!Number.isFinite(burst.age)) {
+            burst.group.visible = false;
+            continue;
+          }
+
+          burst.age += delta;
+          if (burst.age >= SOLAR_FLARE_BURST_DURATION) {
+            burst.age = Number.POSITIVE_INFINITY;
+            burst.group.visible = false;
+            burst.particleMaterial.opacity = 0;
+            burst.glow.material.opacity = 0;
+            for (const arc of burst.arcs) arc.material.uniforms.activity.value = 0;
+            continue;
+          }
+
+          const progress = burst.age / SOLAR_FLARE_BURST_DURATION;
+          const attack = Math.min(progress / 0.1, 1);
+          const release = Math.min((1 - progress) / 0.32, 1);
+          const envelope = Math.min(attack, release);
+          burst.group.visible = envelope > 0.005;
+          if (!burst.group.visible) continue;
+          activeBurstCount += 1;
+          burst.particleMaterial.opacity = envelope * 0.82;
+          burst.glow.material.opacity = envelope * 0.72;
+          burst.glow.scale.setScalar(0.16 + envelope * 0.3);
+          for (const arc of burst.arcs) arc.material.uniforms.activity.value = 0.04 + envelope * 1.55;
+
+          for (let index = 0; index < burst.velocities.length; index += 1) {
+            const velocity = burst.velocities[index];
+            burst.positions[index * 3] += velocity.x * delta;
+            burst.positions[index * 3 + 1] += velocity.y * delta;
+            burst.positions[index * 3 + 2] += velocity.z * delta;
             velocity.multiplyScalar(0.986);
           }
-          flareGeometry.attributes.position.needsUpdate = true;
+          burst.particleGeometry.attributes.position.needsUpdate = true;
+
+          if (envelope > strongestEnvelope) {
+            strongestEnvelope = envelope;
+            strongestBurst = burst;
+          }
+        }
+
+        sunMaterial.uniforms.flareIntensity.value = strongestEnvelope;
+        if (strongestBurst) sunMaterial.uniforms.flareDirection.value.copy(strongestBurst.direction);
+        if (activeBurstCount !== lastActiveBurstCount) {
+          lastActiveBurstCount = activeBurstCount;
+          sceneRoot?.setAttribute('data-flare-active-bursts', String(activeBurstCount));
         }
       }
       const earthWorldPosition = new THREE.Vector3();
@@ -924,6 +1201,8 @@ export function SkyOrrery({
       });
       earthTexture.dispose();
       earthNightTexture.dispose();
+      earthCloudTexture.dispose();
+      earthNormalTexture.dispose();
       moonTexture.dispose();
       sunTexture.dispose();
       flareTexture.dispose();
@@ -938,7 +1217,18 @@ export function SkyOrrery({
   }
 
   return (
-    <section className="cosmos-scene" aria-label="太阳—地球—月球三维场景" data-effects="sun-prominences-flares earth-day-night">
+    <section
+      className="cosmos-scene"
+      aria-label="太阳—地球—月球三维场景"
+      data-effects="sun-prominences-flares sun-multi-region-rotation earth-day-night earth-clouds-normal fresnel-atmosphere"
+      data-solar-active-region="0"
+      data-flare-region-count={SOLAR_FLARE_SLOT_COUNT}
+      data-flare-region-mode="random-low-latitude"
+      data-flare-latitude-limit={SOLAR_FLARE_LATITUDE_LIMIT_DEG}
+      data-flare-burst-interval={SOLAR_FLARE_BURST_INTERVAL}
+      data-flare-burst-duration={SOLAR_FLARE_BURST_DURATION}
+      data-flare-particles-per-burst={SOLAR_FLARE_PARTICLES_PER_BURST}
+    >
       <div ref={containerRef} className="cosmos-canvas-host" />
       <div className="cosmos-title">
         <span>天体运行系统</span>

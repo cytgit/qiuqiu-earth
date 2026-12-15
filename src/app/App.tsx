@@ -11,6 +11,7 @@ import { EarthExperimentScene } from '../components/scenes/EarthExperimentScene'
 import { PhotoDioramaScene } from '../components/scenes/PhotoDioramaScene';
 import { StampBook } from '../components/stamps/StampBook';
 import { IconButton } from '../components/ui/IconButton';
+import type { CountryDatum } from '../content/countries';
 import { earthSpots, knowledgeSpots } from '../content/spots';
 import type { KnowledgeSpot } from '../content/schema';
 
@@ -123,8 +124,8 @@ export function App() {
         ? 'explorer-shell--cosmos-detail'
         : 'explorer-shell--cosmos'
       : activeSpot
-        ? 'explorer-shell--detail'
-        : '';
+        ? 'explorer-shell--earth explorer-shell--detail'
+        : 'explorer-shell--earth';
 
   useEffect(() => {
     if (!stampToast) return;
@@ -203,6 +204,10 @@ export function App() {
     setObjectPicked(false);
     setSceneOutcome('challenge');
     setView('cosmos');
+  };
+
+  const enterCountry = (country: CountryDatum) => {
+    setStampToast(`${country.name}内容正在准备中`);
   };
 
   const startGuide = () => {
@@ -324,8 +329,10 @@ export function App() {
             <EarthGlobe
               spots={earthSpots}
               onSelectSpot={openSpot}
+              onEnterCountry={enterCountry}
               focusSpot={activeSpot ?? (guideSpotId ? guideFocusSpot : null)}
               autoRotate={!activeSpot && !guideSpotId}
+              soundOn={soundOn}
               layers={earthLayers}
               guideSpotId={guideSpotId}
               activeSpotId={activeSpotId}

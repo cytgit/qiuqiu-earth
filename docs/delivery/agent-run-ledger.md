@@ -149,3 +149,63 @@
 - Verification: Vitest 33 项；Playwright 18 项；首屏 1,686,902 bytes；60.7fps；PWA 55 项，约 10,340.72KiB。
 - Commit: `3689157`。
 - Remaining: 真机、儿童观察、辅助技术、专家终审；多数拖动物替换为摄影抠图；更多物种专属完成动画。
+
+
+## v0.2.1 photographic cutouts
+
+- Trigger: 用户要求把 18 个动物拖动物继续逐张替换为摄影抠图。
+- Changes: macOS Vision 前景蒙版、透明 WebP、真实照片裁切、同形暗色缺口和摄影物体托盘。
+- Verification: Vitest 34 项；Playwright 18 项；首屏 1,687,307 bytes；60.7fps；PWA 72 项，约 11,113.04KiB。
+- Remaining: 少量边缘手工修边、真机、儿童观察、辅助技术和专家终审。
+
+
+## v0.2.2 earth-country exploration
+
+- Trigger: 用户要求地球场景去除暖色背景，并与深青星空主场景统一；每个国家可点击、高亮、语音播报国名，同时保留国家内容入口。
+- Design: `docs/superpowers/specs/2026-12-13-earth-country-interaction.md`。
+- Changes: 地球页深青视觉、提亮且不透明的实体地球、初始相机放大、177 国中文映射、WebGL 与 2D 国家选择、原生全国选择器、选中抬升高亮、`zh-CN` 语音播报、进入国家入口、PWA 启动色同步。
+- Verification: Vitest 44 项；Playwright 23 项通过，覆盖真实球体国家点击、2D 键盘选择、全国选择器、三视口、竖屏国家卡片边界和背面热点隐藏。
+- Remaining: 国家详情内容、真机语音音色和辅助技术人工测试。
+
+
+## v0.3.0 realistic cosmic Earth
+
+- Trigger: 用户指出宇宙场景地球外层蓝色圆环粗糙，并希望达到接近太阳的真实地球环境。
+- Root cause: 固定 `BackSide MeshBasicMaterial` 大气壳，均匀青色和固定透明度形成塑料圈。
+- Changes: Fresnel 大气 Shader、真实白天/夜光/云层/法线/海洋高光五张贴图、昼夜与海面高光合成、相对漂移云层、纹理下载脚本。
+- Verification: Vitest 49 项；Playwright 25 项；首屏 2,990,126 bytes；60.7fps；PWA 80 项，约 13,316.93KiB。
+- Remaining: Three.js 示例纹理商用许可复核、移动端纹理压缩、真机大气质量检查。
+
+
+## v0.3.1 softer daylight
+
+- Trigger: 用户要求关闭海洋镜面高光，并降低昼面塑料感、继续提高亮度。
+- Changes: 删除海洋高光 Shader、uniform、贴图加载和打包素材；法线扰动降至 0.22；移除地表内部边缘加光；降低云层纯白强度；昼面改为平滑包裹光照并提高环境光底值；增加高光压缩、极地冷色修正和极区云层衰减。
+- Verification: Vitest 49 项；Playwright 25 项；首屏 2,769,626 bytes；60.7fps；PWA 81 项，约 13,176.39KiB。
+- Remaining: Three.js 示例纹理商用许可复核和真机视觉检查。
+
+
+## v0.3.1 multi-region solar flares
+
+- Trigger: 用户要求耀斑间隔保持固定，但在若干活动区之间轮换，并注意可见性、避开两极。
+- Changes: 4 个低纬活动区、8.6 秒固定轮换、相机朝向筛选、耀斑方向/弧/辉光/粒子同步重建，以及可测试的活动区状态属性。
+- Verification: Vitest 49 项；Playwright 26 项；首屏 2,770,325 bytes；60.7fps；PWA 79 项，约 13,046.67KiB。
+- Remaining: 真机太阳活动视觉检查与线上部署。
+
+
+## v0.3.2 staggered solar bursts
+
+- Trigger: 用户希望参考视频的持续活动强度，并明确要求 4 个错开的活动区各一个粒子喷发簇。
+- Changes: 6 个独立活动区槽位、每槽 76 个粒子/3 条耀斑弧/辉光；运行时在 `±60°` 内随机生成可见低纬活动区，1.433 秒错峰，4.2 秒持续，并避开当前重叠区。
+- Verification: Vitest 49 项；Playwright 26 项；首屏 2,772,129 bytes；61.3fps；PWA 79 项，约 13,053.77KiB。
+- Remaining: 真机视觉确认和线上部署。
+
+
+## Unreleased home city lights breathing
+
+- Trigger: 用户反馈家园地球城市灯光粗糙，希望出现万家灯火式星点，并明确要求微弱、非同步的呼吸感。
+- Diagnosis: 旧实现为 1,800 个 `0.9°` 粗粒度簇点，每个点内部重复 5 个卫星光斑，叠加较强 Bloom 后形成块状白团。
+- Changes: 修正南北纬反向映射；按 `0.15°` 空间分区提取 28,000 个真实亮像素点，坐标保留 `0.001°` 并施加确定性亚像素抖动，增加尺寸扰动；夜间底图不叠加城市亮斑，Bloom 为 `0.14/0.12/1.0`；保留 4.3–7.4 秒非同步呼吸。
+- Verification: Vitest 52 项；全量 Playwright 27 项；首屏 2,771,775 bytes；61.3fps；PWA 79 项，约 15,066.29KiB；陆地命中率 92.93%，10 个代表城市最近灯点均不超过 14.2km，固定 `0.05°` 格点仅剩 10/28,000。
+- Artifact: `docs/delivery/screenshots/earth-city-lights-real-cities.png`。
+- Remaining: iPadOS Safari / Android Chrome 真机视觉确认；本轮按项目规则未线上部署。

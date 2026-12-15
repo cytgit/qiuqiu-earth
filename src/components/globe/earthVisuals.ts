@@ -229,6 +229,11 @@ export function updateFlowParticleSystem(
   system.points.geometry.attributes.position.needsUpdate = true;
 }
 
+export function cityLightSeed(point: EarthCityLight): number {
+  const value = Math.sin(point.lat * 127.1 + point.lng * 311.7 + point.brightness * 74.7) * 43758.5453123;
+  return value - Math.floor(value);
+}
+
 export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMethods, cloudTexture: THREE.Texture) {
   const count = points.length;
   const positions = new Float32Array(count * 3);
@@ -236,6 +241,7 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
   const sizes = new Float32Array(count);
   const phases = new Float32Array(count);
   const brightness = new Float32Array(count);
+  const seeds = new Float32Array(count);
   const uvs = new Float32Array(count * 2);
   for (let index = 0; index < count; index += 1) {
     const point = points[index];
@@ -243,11 +249,15 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
     positions[index * 3] = coords.x;
     positions[index * 3 + 1] = coords.y;
     positions[index * 3 + 2] = coords.z;
-    const color = new THREE.Color(point.brightness > 0.65 ? '#ffe2a2' : '#f6c977');
+    const seed = cityLightSeed(point);
+    const color = new THREE.Color(
+      point.brightness >= 0.88 ? '#ffe0a0' : point.brightness >= 0.68 ? '#ffc970' : '#e9a94f',
+    );
     color.toArray(colors, index * 3);
-    sizes[index] = 1.6 + point.brightness * 4.0;
-    phases[index] = Math.random() * Math.PI * 2;
+    sizes[index] = (0.70 + point.brightness * 1.55) * (0.84 + seed * 0.32);
+    phases[index] = seed * Math.PI * 2;
     brightness[index] = point.brightness;
+    seeds[index] = seed;
     uvs[index * 2] = (point.lng + 180) / 360;
     uvs[index * 2 + 1] = (point.lat + 90) / 180;
   }
@@ -257,6 +267,7 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
   geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
   geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
   geometry.setAttribute('aBrightness', new THREE.BufferAttribute(brightness, 1));
+  geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
   geometry.setAttribute('aUv', new THREE.BufferAttribute(uvs, 2));
   const material = new THREE.ShaderMaterial({
     uniforms: {
@@ -271,6 +282,7 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
       attribute float aSize;
       attribute float aPhase;
       attribute float aBrightness;
+      attribute float aSeed;
       attribute vec2 aUv;
       varying vec2 vUv;
       uniform float time;
@@ -283,11 +295,13 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
         vec3 normal = normalize(mat3(modelMatrix) * position);
         float night = (1.0 - smoothstep(-0.14, 0.2, dot(normal, normalize(sunDirection)))) * dayNight;
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        float shimmer = 0.86 + 0.14 * sin(time * 0.0014 + aPhase);
+        float breathDepth = mix(0.012, 0.072, smoothstep(0.52, 0.92, aSeed));
+        float breathWave = 0.5 + 0.5 * sin(time * (0.0009 + aSeed * 0.00055) + aPhase);
+        float breathing = 1.0 - breathDepth * (1.0 - breathWave);
         vUv = aUv;
         vColor = color;
-        vAlpha = opacity * night * (0.62 + aBrightness * 0.72) * shimmer;
-        gl_PointSize = aSize * (300.0 / max(90.0, -mvPosition.z));
+        vAlpha = opacity * night * (0.60 + aBrightness * 0.40) * breathing;
+        gl_PointSize = max(1.50, aSize * (160.0 / max(90.0, -mvPosition.z)));
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
@@ -298,16 +312,18 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
       uniform sampler2D cloudMap;
       uniform float cloudOpacity;
       void main() {
-        float distanceToCenter = length(gl_PointCoord - vec2(0.5));
-        if (distanceToCenter > 0.5) discard;
+        vec2 p = gl_PointCoord - vec2(0.5);
+        float radial = length(p);
+        if (radial > 0.5) discard;
+
+        float core = 1.0 - smoothstep(0.30, 0.50, radial);
         float cloud = texture2D(cloudMap, vUv).a;
-        float glow = pow(1.0 - distanceToCenter * 2.0, 2.6);
-        float cloudOcclusion = 1.0 - cloud * 0.58 * cloudOpacity;
-        gl_FragColor = vec4(vColor * (0.8 + glow * 2.0), glow * vAlpha * cloudOcclusion);
+        float cloudOcclusion = 1.0 - cloud * 0.52 * cloudOpacity;
+        gl_FragColor = vec4(vColor, core * vAlpha * cloudOcclusion * 0.72);
       }
     `,
     transparent: true,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
     depthWrite: false,
     vertexColors: true,
   });

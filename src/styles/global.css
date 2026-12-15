@@ -384,6 +384,7 @@ button {
   background: transparent;
   cursor: pointer;
   opacity: 0;
+  visibility: hidden;
   pointer-events: auto;
   transform: translate(-50%, -50%);
   animation: hotspot-float 3.2s ease-in-out infinite;
@@ -397,6 +398,7 @@ button {
 
 .globe-hotspot.is-positioned {
   opacity: 1;
+  visibility: visible;
 }
 
 .globe-hotspot:hover,
@@ -485,7 +487,8 @@ button {
 }
 
 .globe-hotspot.is-behind-globe {
-  opacity: 0.12;
+  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
@@ -3480,6 +3483,308 @@ button {
 
   .stamp-book-grid--single {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Earth view: cool deep-space palette shared with the cosmic scene. */
+.explorer-shell--earth {
+  --earth-bg: #071a20;
+  --earth-surface: #0d2b30;
+  --earth-surface-strong: #12383d;
+  --earth-text: #effaf7;
+  --earth-muted: #9bbcb6;
+  --earth-line: rgba(172, 222, 214, 0.26);
+  --earth-accent: #79d7d0;
+  --earth-accent-strong: #b7f5e8;
+  --earth-land: #24615c;
+  --earth-ocean: #0f3a43;
+  background-color: var(--earth-bg);
+  background-image:
+    radial-gradient(circle, rgba(183, 245, 232, 0.34) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgba(121, 215, 208, 0.24) 0 1px, transparent 1.4px),
+    linear-gradient(rgba(121, 215, 208, 0.026) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(121, 215, 208, 0.026) 1px, transparent 1px);
+  background-position: 0 0, 19px 27px, 0 0, 0 0;
+  background-size: 61px 61px, 89px 89px, 64px 64px, 64px 64px;
+}
+
+.explorer-shell--earth .explorer-header {
+  background: color-mix(in srgb, var(--earth-bg) 88%, transparent);
+}
+
+.explorer-shell--earth .brand-title,
+.explorer-shell--earth .brand-kicker {
+  color: var(--earth-text);
+}
+
+.explorer-shell--earth .brand-kicker::before {
+  background: var(--earth-accent);
+}
+
+.explorer-shell--earth .ui-icon-button {
+  border-color: var(--earth-line);
+  background: var(--earth-surface);
+  color: var(--earth-accent-strong);
+}
+
+.explorer-shell--earth .ui-icon-button:hover:not(:disabled) {
+  border-color: var(--earth-accent);
+  background: var(--earth-surface-strong);
+}
+
+.explorer-shell--earth .theme-dock__item {
+  border-color: var(--earth-line);
+  background: var(--earth-surface);
+  color: var(--earth-muted);
+}
+
+.explorer-shell--earth .theme-dock__item:hover,
+.explorer-shell--earth .theme-dock__item:focus-visible {
+  border-color: var(--earth-accent);
+  background: var(--earth-surface-strong);
+  color: var(--earth-accent-strong);
+}
+
+.explorer-shell--earth .globe-stage__halo {
+  border-color: rgba(121, 215, 208, 0.18);
+}
+
+.explorer-shell--earth .globe-stage__halo::before,
+.explorer-shell--earth .globe-stage__halo::after {
+  border-color: rgba(121, 215, 208, 0.13);
+}
+
+.explorer-shell--earth .globe-stage__eyebrow {
+  color: var(--earth-muted);
+}
+
+.explorer-shell--earth .globe-stage__label strong {
+  color: var(--earth-text);
+}
+
+.explorer-shell--earth .globe-hotspot::before {
+  border-color: rgba(143, 225, 211, 0.45);
+  background: rgba(7, 26, 32, 0.94);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+}
+
+.explorer-shell--earth .globe-hotspot:hover::before,
+.explorer-shell--earth .globe-hotspot:focus-visible::before,
+.explorer-shell--earth .globe-hotspot.is-guided::before {
+  border-color: var(--earth-accent);
+  background: var(--earth-surface);
+}
+
+.explorer-shell--earth .globe-hotspot__label {
+  border-color: var(--earth-line);
+  background: var(--earth-surface);
+  color: var(--earth-text);
+}
+
+.explorer-shell--earth .globe-hotspot:hover .globe-hotspot__label,
+.explorer-shell--earth .globe-hotspot:focus-visible .globe-hotspot__label,
+.explorer-shell--earth .globe-hotspot.is-guided .globe-hotspot__label {
+  border-color: var(--earth-accent);
+  background: var(--earth-surface-strong);
+  color: var(--earth-accent-strong);
+}
+
+.explorer-shell--earth .globe-hotspot__ripple,
+.explorer-shell--earth .globe-hotspot.is-guided::after {
+  border-color: var(--earth-accent);
+}
+
+.world-map-fallback__country {
+  fill: var(--earth-land, #194b49);
+  stroke: #67aea5;
+  stroke-width: 1.1;
+  cursor: pointer;
+  transition:
+    fill 150ms ease,
+    stroke 150ms ease,
+    stroke-width 150ms ease;
+}
+
+.world-map-fallback__country.is-static {
+  cursor: default;
+  pointer-events: none;
+}
+
+.world-map-fallback__country:nth-of-type(3n + 2) {
+  fill: #31756d;
+}
+
+.world-map-fallback__country:nth-of-type(3n) {
+  fill: #2a6862;
+}
+
+.world-map-fallback__country:hover,
+.world-map-fallback__country:focus-visible {
+  fill: #3b8c82;
+  stroke: #a0f2e5;
+  stroke-width: 1.8;
+}
+
+.world-map-fallback__country.is-selected {
+  fill: #67d9c6;
+  stroke: #c4fff0;
+  stroke-width: 2.4;
+}
+
+.world-map-fallback__country:focus-visible {
+  outline: 2px solid #c4fff0;
+  outline-offset: 1px;
+}
+
+.explorer-shell--earth .world-map-fallback__halo {
+  fill: rgba(121, 215, 208, 0.15);
+}
+
+.explorer-shell--earth .world-map-fallback__dot {
+  fill: var(--earth-accent);
+  stroke: var(--earth-bg);
+}
+
+.explorer-shell--earth .world-map-fallback__glyph {
+  fill: var(--earth-bg);
+}
+
+.explorer-shell--earth .world-map-fallback__label {
+  border-color: var(--earth-line);
+  background: var(--earth-surface);
+  color: var(--earth-text);
+}
+
+.explorer-shell--earth .world-map-fallback__label:hover,
+.explorer-shell--earth .world-map-fallback__label:focus-visible {
+  border-color: var(--earth-accent);
+  background: var(--earth-surface-strong);
+  color: var(--earth-accent-strong);
+}
+
+.country-selection {
+  position: absolute;
+  right: clamp(16px, 3vw, 32px);
+  bottom: 18px;
+  z-index: 9;
+  display: flex;
+  min-width: min(360px, calc(100% - 32px));
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 13px 14px 13px 16px;
+  border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
+  border-radius: var(--radius-card);
+  background: #0b292f;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
+  color: var(--earth-text, #effaf7);
+}
+
+.country-selection__copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.country-selection__eyebrow {
+  color: var(--earth-muted, #9bbcb6);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.country-selection__hint {
+  color: var(--earth-muted, #9bbcb6);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.country-selection strong {
+  overflow: hidden;
+  color: var(--earth-text, #effaf7);
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.country-selection__enter {
+  min-height: 56px;
+  flex: 0 0 auto;
+  padding: 0 16px;
+  border: 1px solid var(--earth-accent, #79d7d0);
+  border-radius: var(--radius-control);
+  background: var(--earth-accent, #79d7d0);
+  color: #062126;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 800;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.country-selection__enter:hover:not(:disabled) {
+  border-color: var(--earth-accent-strong, #b7f5e8);
+  background: var(--earth-accent-strong, #b7f5e8);
+}
+
+.country-selection__enter:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.country-selection__enter:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.country-picker {
+  position: absolute;
+  top: 14px;
+  right: clamp(16px, 3vw, 32px);
+  z-index: 10;
+  min-width: 154px;
+  min-height: 56px;
+  padding: 0 38px 0 14px;
+  border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
+  border-radius: var(--radius-control);
+  background-color: var(--earth-surface, #0d2b30);
+  color: var(--earth-text, #effaf7);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.country-picker:hover,
+.country-picker:focus-visible {
+  border-color: var(--earth-accent, #79d7d0);
+  background-color: var(--earth-surface-strong, #12383d);
+}
+
+@media (max-width: 700px), (orientation: portrait) {
+  .country-selection {
+    right: 16px;
+    bottom: 14px;
+    left: 16px;
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .country-selection strong {
+    font-size: 19px;
+  }
+
+  .country-selection__enter {
+    min-height: 56px;
+    padding-inline: 13px;
+  }
+
+  .country-picker {
+    top: 12px;
+    right: 16px;
+    min-width: 138px;
   }
 }
 

@@ -121,3 +121,101 @@ test('earth has no category filters and marine scenes use the same puzzle intera
   await page.getByTestId('scene-target-blue-whale').click();
   await expect(page.getByText(/蓝鲸张口向前游去/).first()).toBeVisible();
 });
+
+test('earth uses the cool space theme and country selection keeps an entry action', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      configurable: true,
+      value: () => null,
+    });
+
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        cancel: () => undefined,
+        getVoices: () => [{ lang: 'zh-CN', name: 'Chinese Mainland' }],
+        speak: (utterance: SpeechSynthesisUtterance) => {
+          (window as unknown as { __spokenCountry: string }).__spokenCountry = utterance.text;
+        },
+      },
+    });
+
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: class {
+        text: string;
+        lang = '';
+        rate = 1;
+        pitch = 1;
+        volume = 1;
+        voice: SpeechSynthesisVoice | null = null;
+
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    });
+  });
+
+  await page.goto('/');
+  await enterEarth(page);
+
+  await expect
+    .poll(() => page.locator('.explorer-shell--earth').evaluate((element) => getComputedStyle(element).backgroundColor))
+    .toBe('rgb(7, 26, 32)');
+
+  const france = page.getByRole('button', { name: '选择国家：法国', exact: true });
+  await expect(france).toBeVisible();
+  await france.focus();
+  await page.keyboard.press('Enter');
+
+  await expect(france).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('selected-country')).toContainText('法国');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __spokenCountry: string }).__spokenCountry)).toBe('法国');
+
+  const picker = page.getByRole('combobox', { name: '选择国家' });
+  await expect(picker.locator('option')).toHaveCount(178);
+  await picker.selectOption({ label: '中国' });
+  await expect(page.getByTestId('selected-country')).toContainText('中国');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __spokenCountry: string }).__spokenCountry)).toBe('中国');
+
+  await page.getByRole('button', { name: '进入中国' }).click();
+  await expect(page.getByText('中国内容正在准备中')).toBeVisible();
+});
+
+test('webgl country polygons are directly selectable on the globe', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await enterEarth(page);
+
+  const canvas = page.locator('.earth-globe canvas');
+  await expect(canvas).toBeVisible();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  await page.waitForTimeout(1000);
+  for (const [x, y] of [
+    [0.6, 0.4],
+    [0.57, 0.52],
+    [0.64, 0.52],
+  ]) {
+    await page.mouse.move(box.x + box.width * x, box.y + box.height * y);
+    await page.waitForTimeout(100);
+    if (await canvas.evaluate((element) => element.classList.contains('clickable'))) {
+      await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+      break;
+    }
+  }
+  await expect(page.getByTestId('selected-country')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^进入/ })).toBeVisible();
+  await page.mouse.move(box.x + 12, box.y + 12);
+  await page.waitForTimeout(100);
+  expect(pageErrors).toEqual([]);
+  await page.screenshot({
+    path: 'docs/delivery/screenshots/earth-country-selected.png',
+    fullPage: true,
+  });
+});

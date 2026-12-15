@@ -63,3 +63,15 @@ test('layer controls stay usable without horizontal page overflow on portrait', 
   await page.getByTestId('earth-layer-toggle-clouds').click();
   await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-clouds', 'off');
 });
+
+test('city lights breathe slowly and stay static when reduced motion is requested', async ({ page }) => {
+  await page.goto('/');
+  await enterEarth(page);
+  const globe = page.getByTestId('earth-globe');
+  await expect(globe).toHaveAttribute('data-city-light-motion', 'breathing');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await enterEarth(page);
+  await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-city-light-motion', 'static');
+});

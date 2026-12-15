@@ -11,7 +11,7 @@
 | `earth-day-2k.jpg` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) | MIT | 地球页与日地月场景共用的真实日间地表 |
 | `earth-lights-2k.png` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_lights_2048.png) | MIT | 地球页与日地月场景共用的城市夜光 |
 | `earth-clouds-2k.png` | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) | MIT | 厚云和薄云两层使用同一真实云图的不同尺度与旋转 |
-| `city-lights.json` | 项目夜间灯光纹理 | 项目生成 | 提取约 3,200 个城市亮度簇；`scripts/extract_city_lights.swift` |
+| `city-lights.json` | 项目夜间灯光纹理 | 项目生成 | 按 `0.15°` 空间分区提取 28,000 个真实亮像素，并施加确定性亚像素抖动；`scripts/extract_city_lights.swift` |
 | `earth-normal-2k.jpg` | [Three.js Earth normal map](https://threejs.org/examples/textures/planets/earth_normal_2048.jpg) | MIT | 地表法线 |
 | `earth-specular-2k.jpg` | [Three.js Earth specular map](https://threejs.org/examples/textures/planets/earth_specular_2048.jpg) | MIT | 海洋高光与陆地粗糙度 |
 
@@ -37,6 +37,8 @@ python3 scripts/prepare_earth_layers.py
 ```bash
 swift scripts/extract_city_lights.swift
 ```
+
+城市灯光点使用真实夜间卫星纹理中的亮像素坐标：北纬映射为 `90° → -90°`，坐标为 `0.001°` 精度，并在所属采样单元内加入确定性亚像素抖动，避免固定经纬网格。每个点拥有独立相位，以 4.3–7.4 秒的正弦周期轻微呼吸；开启系统“减少动态效果”后保持静态。最终城市灯光完全由暖色普通混合点光绘制，不再叠加夜间底图中的城市亮斑。
 
 ## 引用与说明
 

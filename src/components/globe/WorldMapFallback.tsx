@@ -1,6 +1,5 @@
 import { geoMercator, geoPath } from 'd3-geo';
-import { feature } from 'topojson-client';
-import countriesTopology from 'world-atlas/countries-110m.json';
+import { countries, type CountryDatum } from '../../content/countries';
 import type { KnowledgeSpot } from '../../content/schema';
 
 type VisiblePoint = KnowledgeSpot & { location: NonNullable<KnowledgeSpot['location']> };
@@ -8,23 +7,30 @@ type VisiblePoint = KnowledgeSpot & { location: NonNullable<KnowledgeSpot['locat
 type WorldMapFallbackProps = {
   spots: KnowledgeSpot[];
   onSelectSpot: (spot: KnowledgeSpot) => void;
+  onSelectCountry: (country: CountryDatum) => void;
+  selectedCountryId?: string | null;
+  selectableCountries?: boolean;
   activeSpotId?: string | null;
 };
 
 const width = 1000;
 const height = 620;
-const countries = feature(
-  countriesTopology as never,
-  (countriesTopology as { objects: { countries: unknown } }).objects.countries as never,
-) as unknown as { type: 'FeatureCollection'; features: unknown[] };
 
-export function WorldMapFallback({ spots, onSelectSpot, activeSpotId }: WorldMapFallbackProps) {
+export function WorldMapFallback({
+  spots,
+  onSelectSpot,
+  onSelectCountry,
+  selectedCountryId,
+  selectableCountries = true,
+  activeSpotId,
+}: WorldMapFallbackProps) {
+  const countryFeatures = countries.map((country) => country.polygon);
   const projection = geoMercator().fitExtent(
     [
       [36, 54],
       [width - 36, height - 54],
     ],
-    countries as never,
+    { type: 'FeatureCollection', features: countryFeatures } as never,
   );
   const path = geoPath(projection);
 
@@ -34,17 +40,39 @@ export function WorldMapFallback({ spots, onSelectSpot, activeSpotId }: WorldMap
 
   return (
     <div className="world-map-fallback">
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="可以点击知识点的世界地图">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="group"
+        aria-label={selectableCountries ? '可以点击国家和知识点的世界地图' : '世界地图'}
+      >
         <rect width={width} height={height} rx="18" fill="transparent" />
-        {countries.features.map((country, index) => (
-          <path
-            key={index}
-            d={path(country as never) ?? undefined}
-            fill={index % 3 === 0 ? '#D8B875' : '#E3C98F'}
-            stroke="#8A7553"
-            strokeWidth="1.4"
-          />
-        ))}
+        {countries.map((country) => {
+          const selected = selectedCountryId === country.id;
+          return selectableCountries ? (
+            <path
+              key={country.id}
+              d={path(country.polygon as never) ?? undefined}
+              role="button"
+              tabIndex={0}
+              aria-label={`选择国家：${country.name}`}
+              aria-pressed={selected}
+              className={`world-map-fallback__country ${selected ? 'is-selected' : ''}`.trim()}
+              onClick={() => onSelectCountry(country)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                onSelectCountry(country);
+              }}
+            />
+          ) : (
+            <path
+              key={country.id}
+              d={path(country.polygon as never) ?? undefined}
+              aria-hidden="true"
+              className="world-map-fallback__country is-static"
+            />
+          );
+        })}
         {visiblePoints.map((spot) => {
           const point = projection([spot.location.lng, spot.location.lat]);
           if (!point) return null;

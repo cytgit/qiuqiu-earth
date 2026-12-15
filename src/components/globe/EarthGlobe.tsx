@@ -3,10 +3,16 @@ import Globe, { type GlobeMethods } from 'react-globe.gl';
 import * as THREE from 'three';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import {
+  countries,
+  countryPolygons,
+  getCountryForPolygon,
+  type CountryDatum,
+  type CountryPolygon,
+} from '../../content/countries';
 import { defaultEarthLayerState, type EarthLayerState } from '../../content/earthLayers';
 import type { KnowledgeSpot } from '../../content/schema';
-import { feature } from 'topojson-client';
-import countriesTopology from 'world-atlas/countries-110m.json';
+import { speakCountryName, stopCountrySpeech } from '../../lib/speech';
 import { supportsWebGL } from '../../lib/webgl';
 import { WorldMapFallback } from './WorldMapFallback';
 import { useEarthScienceData, type EarthCityLight, type EarthPathDatum, type EarthPathPoint } from './earthScience';
@@ -23,8 +29,11 @@ import {
 type EarthGlobeProps = {
   spots: KnowledgeSpot[];
   onSelectSpot: (spot: KnowledgeSpot) => void;
+  onEnterCountry?: (country: CountryDatum) => void;
   focusSpot: KnowledgeSpot | null;
   autoRotate: boolean;
+  soundOn: boolean;
+  enableCountrySelection?: boolean;
   layers?: EarthLayerState;
   showScienceLayers?: boolean;
   guideSpotId?: string | null;
@@ -41,10 +50,6 @@ const customLayerData: Array<{ kind: SurfaceLayerKind }> = [
   { kind: 'cloudLow' },
   { kind: 'cloudHigh' },
 ];
-const landData = feature(
-  countriesTopology as never,
-  (countriesTopology as { objects: { countries: unknown } }).objects.countries as never,
-) as unknown as { features: object[] };
 
 function useElementSize(ref: React.RefObject<HTMLElement | null>) {
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -95,8 +100,11 @@ class GlobeBoundary extends Component<GlobeBoundaryProps, { failed: boolean }> {
 export function EarthGlobe({
   spots,
   onSelectSpot,
+  onEnterCountry,
   focusSpot,
   autoRotate,
+  soundOn,
+  enableCountrySelection = true,
   layers = defaultEarthLayerState,
   showScienceLayers = true,
   guideSpotId,
@@ -108,9 +116,14 @@ export function EarthGlobe({
   const [webglAvailable] = useState(() => supportsWebGL());
   const [globeReady, setGlobeReady] = useState(false);
   const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [selectedCountryId, setSelectedCountryId] = useState<string | null>(null);
+  const [hoveredCountryId, setHoveredCountryId] = useState<string | null>(null);
+  const [speechHint, setSpeechHint] = useState<string | null>(null);
   const { data: scienceData, error: scienceError } = useEarthScienceData(
     showScienceLayers && Boolean(layers.currents || layers.rivers || layers.wind || layers.cityLights),
   );
+  const entryButtonRef = useRef<HTMLButtonElement>(null);
+  const focusEntryAfterSelection = useRef(false);
   const globeTextures = useMemo(() => {
     const loader = new THREE.TextureLoader();
     const day = loader.load('/textures/earth-day-2k.jpg');
@@ -138,7 +151,6 @@ export function EarthGlobe({
           specularMap: { value: globeTextures.specular },
           cloudMap: { value: globeTextures.clouds },
           sunDirection: { value: earthSunDirection.clone() },
-          cityLights: { value: layers.cityLights ? 1 : 0 },
           cloudOpacity: { value: layers.clouds ? 1 : 0 },
           dayNight: { value: layers.dayNight ? 1 : 0 },
         },
@@ -161,7 +173,6 @@ export function EarthGlobe({
           uniform sampler2D specularMap;
           uniform sampler2D cloudMap;
           uniform vec3 sunDirection;
-          uniform float cityLights;
           uniform float cloudOpacity;
           uniform float dayNight;
           varying vec2 vUv;
@@ -200,19 +211,6 @@ export function EarthGlobe({
             vec3 polarIce = dayColor * vec3(0.64, 0.75, 0.88) + vec3(0.008, 0.014, 0.020);
             dayColor = mix(dayColor, polarIce, polar * 0.58);
             vec3 nightColor = dayColor * vec3(0.075, 0.11, 0.135);
-            vec2 texel = vec2(1.0 / 2048.0, 1.0 / 1024.0);
-            vec3 lights = texture2D(nightMap, vUv).rgb;
-            vec3 glow = texture2D(nightMap, vUv + vec2(4.0, 0.0) * texel).rgb * 0.22
-                      + texture2D(nightMap, vUv - vec2(4.0, 0.0) * texel).rgb * 0.22
-                      + texture2D(nightMap, vUv + vec2(0.0, 4.0) * texel).rgb * 0.22
-                      + texture2D(nightMap, vUv - vec2(0.0, 4.0) * texel).rgb * 0.22
-                      + texture2D(nightMap, vUv + vec2(3.0, 3.0) * texel).rgb * 0.16
-                      + texture2D(nightMap, vUv - vec2(3.0, 3.0) * texel).rgb * 0.16
-                      + texture2D(nightMap, vUv + vec2(3.0, -3.0) * texel).rgb * 0.16
-                      + texture2D(nightMap, vUv - vec2(3.0, -3.0) * texel).rgb * 0.16;
-            lights = max(lights, glow);
-            float lightMask = smoothstep(0.03, 0.28, max(lights.r, max(lights.g, lights.b)));
-            nightColor += lights * vec3(1.0, 0.88, 0.65) * lightMask * cityLights * 2.4;
             gl_FragColor = vec4(mix(nightColor, dayColor, daylight), 1.0);
           }
         `,
@@ -321,7 +319,6 @@ export function EarthGlobe({
       cloudHighMaterial.uniforms.opacity.value = amounts.clouds;
       cloudLowMaterial.uniforms.dayNight.value = amounts.dayNight;
       cloudHighMaterial.uniforms.dayNight.value = amounts.dayNight;
-      globeMaterial.uniforms.cityLights.value = amounts.cityLights;
       globeMaterial.uniforms.cloudOpacity.value = amounts.clouds;
       globeMaterial.uniforms.dayNight.value = amounts.dayNight;
 
@@ -448,9 +445,9 @@ export function EarthGlobe({
     renderer.toneMappingExposure = 1.08;
     const bloom = new UnrealBloomPass(
       new THREE.Vector2(size.width || 900, size.height || 700),
-      reducedMotion ? 0.2 : 0.46,
-      0.42,
-      0.82,
+      reducedMotion ? 0.08 : 0.14,
+      0.12,
+      1.0,
     );
     const output = new OutputPass();
     composer.addPass(bloom);
@@ -470,16 +467,34 @@ export function EarthGlobe({
     [spots],
   );
 
+  const selectedCountry = useMemo(
+    () => countries.find((country) => country.id === selectedCountryId) ?? null,
+    [selectedCountryId],
+  );
+  const sortedCountries = useMemo(
+    () => [...countries].sort((left, right) => left.name.localeCompare(right.name, 'zh-CN')),
+    [],
+  );
+
+  useEffect(() => {
+    if (!selectedCountry || !focusEntryAfterSelection.current) return;
+    focusEntryAfterSelection.current = false;
+    entryButtonRef.current?.focus();
+  }, [selectedCountry]);
+
   useEffect(() => {
     if (!globeRef.current) return;
     const controls = globeRef.current.controls();
     controls.autoRotate =
-      autoRotate && !focusSpot && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+      autoRotate &&
+      !focusSpot &&
+      !selectedCountryId &&
+      window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
     controls.autoRotateSpeed = 0.55;
     controls.enablePan = false;
     controls.minDistance = 220;
     controls.maxDistance = 620;
-  }, [autoRotate, focusSpot, size.width]);
+  }, [autoRotate, focusSpot, selectedCountryId, size.width]);
 
   useEffect(() => {
     if (!focusSpot?.location || !globeRef.current) return;
@@ -490,6 +505,11 @@ export function EarthGlobe({
       window.matchMedia('(prefers-reduced-motion: no-preference)').matches ? 900 : 0,
     );
   }, [focusSpot]);
+
+  useEffect(() => {
+    if (!soundOn) stopCountrySpeech();
+    return () => stopCountrySpeech();
+  }, [soundOn]);
 
   const hotspotRefs = useRef(new Map<string, HTMLButtonElement>());
 
@@ -531,10 +551,61 @@ export function EarthGlobe({
     return () => window.cancelAnimationFrame(frame);
   }, [earthSpots, size.width, size.height]);
 
-  const polygonColor = (polygon: object) => {
-    const name = (polygon as { properties?: { name?: string } }).properties?.name ?? '';
-    const hash = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-    return hash % 3 === 0 ? 'rgba(28, 78, 72, 0.045)' : hash % 3 === 1 ? 'rgba(36, 89, 82, 0.04)' : 'rgba(23, 70, 65, 0.05)';
+  const layeredPolygons = useMemo(() => {
+    const polygons: Array<CountryPolygon & { __layer: 'country' | 'lake' }> = countryPolygons.map((polygon) => ({
+      ...polygon,
+      __layer: 'country' as const,
+    }));
+    if (layers.rivers && scienceData?.lakes.polygons) {
+      polygons.push(
+        ...scienceData.lakes.polygons.map((polygon) => ({
+          ...(polygon as CountryPolygon),
+          __layer: 'lake' as const,
+        })),
+      );
+    }
+    return polygons;
+  }, [layers.rivers, scienceData]);
+
+  const selectCountry = (country: CountryDatum, focusEntry = false) => {
+    if (!enableCountrySelection) return;
+    focusEntryAfterSelection.current = focusEntry;
+    setSelectedCountryId(country.id);
+    setSpeechHint(null);
+    const speechResult = speakCountryName(country.name, {
+      enabled: soundOn,
+      onFailure: () => setSpeechHint('语音暂时无法播放'),
+    });
+    if (speechResult === 'unsupported') setSpeechHint('当前设备暂不支持语音播报');
+  };
+
+  const countryColor = (polygon: object) => {
+    const layer = (polygon as { __layer?: string }).__layer;
+    if (layer === 'lake') return 'rgba(54, 190, 196, 0.54)';
+    const country = getCountryForPolygon(polygon);
+    if (!country) return baseLandColors[0];
+    if (country.id === selectedCountryId) return 'rgba(104, 242, 225, 0.34)';
+    if (country.id === hoveredCountryId) return 'rgba(59, 157, 145, 0.16)';
+    const hash = [...country.atlasName].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    return baseLandColors[hash % baseLandColors.length];
+  };
+
+  const countryStrokeColor = (polygon: object) => {
+    const layer = (polygon as { __layer?: string }).__layer;
+    if (layer === 'lake') return '#79f1ee';
+    const country = getCountryForPolygon(polygon);
+    if (country?.id === selectedCountryId) return '#C4FFF0';
+    if (country?.id === hoveredCountryId) return '#8EE7D9';
+    return 'rgba(92, 164, 157, 0.24)';
+  };
+
+  const countryAltitude = (polygon: object) => {
+    const layer = (polygon as { __layer?: string }).__layer;
+    if (layer === 'lake') return 0.012;
+    const country = getCountryForPolygon(polygon);
+    if (country?.id === selectedCountryId) return 0.018;
+    if (country?.id === hoveredCountryId) return 0.01;
+    return 0.003;
   };
 
   const pathColor = (item: object) => {
@@ -587,7 +658,14 @@ export function EarthGlobe({
   };
 
   const fallback = (
-    <WorldMapFallback spots={spots} onSelectSpot={onSelectSpot} activeSpotId={activeSpotId} />
+    <WorldMapFallback
+      spots={spots}
+      onSelectSpot={onSelectSpot}
+      onSelectCountry={selectCountry}
+      selectedCountryId={selectedCountryId}
+      selectableCountries={enableCountrySelection}
+      activeSpotId={activeSpotId}
+    />
   );
 
   return (
@@ -602,6 +680,7 @@ export function EarthGlobe({
       data-wind={layers.wind ? 'on' : 'off'}
       data-city-lights={layers.cityLights ? 'on' : 'off'}
       data-day-night={layers.dayNight ? 'on' : 'off'}
+      data-city-light-motion={reducedMotion ? 'static' : 'breathing'}
     >
       {webglAvailable ? (
         <GlobeBoundary fallback={fallback}>
@@ -633,12 +712,28 @@ export function EarthGlobe({
               const datum = data as { layer?: string; kind?: string };
               return !datum.layer && !datum.kind;
             }}
-            polygonsData={landData.features}
-            polygonAltitude={0.003}
-            polygonCapColor={polygonColor}
+            polygonsData={layeredPolygons}
+            polygonAltitude={countryAltitude}
+            polygonCapColor={countryColor}
             polygonSideColor={() => '#08262A'}
-            polygonStrokeColor={() => 'rgba(92, 164, 157, 0.24)'}
+            polygonStrokeColor={countryStrokeColor}
+            polygonLabel={(polygon) => {
+              if (!enableCountrySelection || (polygon as { __layer?: string }).__layer === 'lake') return '';
+              return getCountryForPolygon(polygon as CountryPolygon)?.name ?? '';
+            }}
             polygonsTransitionDuration={0}
+            onPolygonClick={(polygon) => {
+              if (!enableCountrySelection || (polygon as { __layer?: string }).__layer === 'lake') return;
+              const country = getCountryForPolygon(polygon as CountryPolygon);
+              if (country) selectCountry(country);
+            }}
+            onPolygonHover={(polygon) => {
+              if (!enableCountrySelection || (polygon as { __layer?: string } | null)?.__layer === 'lake') {
+                setHoveredCountryId(null);
+                return;
+              }
+              setHoveredCountryId(getCountryForPolygon(polygon as CountryPolygon | null)?.id ?? null);
+            }}
             onGlobeReady={() => {
               if (!globeRef.current) return;
               const controls = globeRef.current.controls();
@@ -658,6 +753,25 @@ export function EarthGlobe({
         <p className={`earth-layer-status ${scienceError ? 'is-error' : ''}`.trim()} role="status">
           {scienceError ?? (scienceData ? `洋流与风场教学数据 · ${scienceData.currents.sampleDate}` : '正在准备科学图层…')}
         </p>
+      ) : null}
+
+      {enableCountrySelection ? (
+        <select
+          className="country-picker"
+          aria-label="选择国家"
+          value={selectedCountryId ?? ''}
+          onChange={(event) => {
+            const country = countries.find((item) => item.id === event.target.value);
+            if (country) selectCountry(country, true);
+          }}
+        >
+          <option value="">选择国家</option>
+          {sortedCountries.map((country) => (
+            <option key={country.id} value={country.id}>
+              {country.name}
+            </option>
+          ))}
+        </select>
       ) : null}
 
       <div className="globe-hotspot-overlay" aria-label="地球知识点">
@@ -683,6 +797,25 @@ export function EarthGlobe({
         ))}
       </div>
 
+      {enableCountrySelection && selectedCountry ? (
+        <section className="country-selection" aria-label={`已选择${selectedCountry.name}`} data-testid="selected-country">
+          <div className="country-selection__copy" role="status" aria-live="polite" aria-atomic="true">
+            <span className="country-selection__eyebrow">已选择国家</span>
+            <strong>{selectedCountry.name}</strong>
+            {speechHint ? <small className="country-selection__hint">{speechHint}</small> : null}
+          </div>
+          <button
+            ref={entryButtonRef}
+            type="button"
+            className="country-selection__enter"
+            aria-label={`进入${selectedCountry.name}`}
+            onClick={() => onEnterCountry?.(selectedCountry)}
+            disabled={!onEnterCountry}
+          >
+            进入
+          </button>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,95 @@
+import { geoContains } from 'd3-geo';
+import type { GlobeMethods } from 'react-globe.gl';
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import cityLightData from '../../../public/earth/city-lights.json';
+import { countryPolygons } from '../../content/countries';
+import { cityLightSeed, createCityLightsPoints } from './earthVisuals';
+
+const earthLand = { type: 'FeatureCollection', features: countryPolygons };
+
+function distanceKm(latA: number, lngA: number, latB: number, lngB: number) {
+  const radians = Math.PI / 180;
+  const deltaLat = (latB - latA) * radians;
+  const deltaLng = (lngB - lngA) * radians;
+  const haversine =
+    Math.sin(deltaLat / 2) ** 2 +
+    Math.cos(latA * radians) * Math.cos(latB * radians) * Math.sin(deltaLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+}
+
+describe('city light rendering', () => {
+  it('ships a dense, valid city light sample', () => {
+    expect(cityLightData.points).toHaveLength(28000);
+    expect(Math.min(...cityLightData.points.map((point) => point.brightness))).toBeGreaterThan(0);
+    expect(Math.max(...cityLightData.points.map((point) => point.brightness))).toBe(1);
+    expect(cityLightData.points.every((point) => point.lat >= -90 && point.lat <= 90)).toBe(true);
+    expect(cityLightData.points.every((point) => point.lng >= -180 && point.lng <= 180)).toBe(true);
+  });
+
+  it('places lights on land, near real cities, without a visible coordinate grid', () => {
+    const sampled = cityLightData.points.filter((_, index) => index % 10 === 0);
+    const landSamples = sampled.filter((point) => geoContains(earthLand as never, [point.lng, point.lat])).length;
+    expect(landSamples / sampled.length).toBeGreaterThan(0.85);
+
+    const cities = [
+      ['北京', 39.9042, 116.4074],
+      ['上海', 31.2304, 121.4737],
+      ['东京', 35.6762, 139.6503],
+      ['伦敦', 51.5074, -0.1278],
+      ['纽约', 40.7128, -74.006],
+      ['巴黎', 48.8566, 2.3522],
+      ['悉尼', -33.8688, 151.2093],
+      ['开罗', 30.0444, 31.2357],
+      ['孟买', 19.076, 72.8777],
+      ['圣保罗', -23.5505, -46.6333],
+    ] as const;
+    for (const [name, lat, lng] of cities) {
+      const nearestKm = Math.min(
+        ...cityLightData.points.map((point) => distanceKm(lat, lng, point.lat, point.lng)),
+      );
+      expect(nearestKm, `${name} nearest city light`).toBeLessThanOrEqual(15);
+    }
+
+    const quantizedTo005 = cityLightData.points.filter(
+      (point) =>
+        Math.abs(point.lat * 20 - Math.round(point.lat * 20)) < 1e-9 &&
+        Math.abs(point.lng * 20 - Math.round(point.lng * 20)) < 1e-9,
+    ).length;
+    expect(quantizedTo005 / cityLightData.points.length).toBeLessThan(0.01);
+  });
+
+  it('creates stable breathing phases and compact soft light attributes', () => {
+    const cityLights = [
+      { lat: 31.2, lng: 121.5, brightness: 0.94 },
+      { lat: 51.5, lng: -0.1, brightness: 0.72 },
+      { lat: -33.9, lng: 151.2, brightness: 0.58 },
+    ];
+    const globe = {
+      getCoords: (lat: number, lng: number, altitude: number) => new THREE.Vector3(lng, lat, altitude),
+    } as unknown as GlobeMethods;
+    const cloudTexture = new THREE.Texture();
+    const system = createCityLightsPoints(cityLights, globe, cloudTexture);
+    const geometry = system.points.geometry as THREE.BufferGeometry;
+    const material = system.material as THREE.ShaderMaterial;
+
+    const firstSeed = cityLightSeed(cityLights[0]);
+    expect(firstSeed).toBe(cityLightSeed(cityLights[0]));
+    expect(firstSeed).toBeGreaterThanOrEqual(0);
+    expect(firstSeed).toBeLessThan(1);
+    expect(geometry.getAttribute('aSeed').count).toBe(cityLights.length);
+    expect(geometry.getAttribute('aPhase').getX(0)).toBeCloseTo(firstSeed * Math.PI * 2);
+    expect(geometry.getAttribute('aSize').getX(0)).toBeLessThan(2.5);
+    expect(material.vertexShader).toContain('breathDepth');
+    expect(material.vertexShader).toContain('breathWave');
+    expect(material.vertexShader).toContain('max(1.50, aSize');
+    expect(material.vertexShader).not.toContain('Math.random');
+    expect(material.fragmentShader).not.toContain('satellite');
+    expect(material.fragmentShader).not.toContain('halo');
+    expect(material.blending).toBe(THREE.NormalBlending);
+
+    geometry.dispose();
+    cloudTexture.dispose();
+    material.dispose();
+  });
+});

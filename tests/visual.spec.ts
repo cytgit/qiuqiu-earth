@@ -142,7 +142,10 @@ test('portrait knowledge card becomes a bottom drawer', async ({ page }) => {
 
 test('capture cosmic system and direct moon manipulation', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.cosmos-scene')).toHaveAttribute('data-effects', 'sun-prominences-flares earth-day-night');
+  await expect(page.locator('.cosmos-scene')).toHaveAttribute(
+    'data-effects',
+    'sun-prominences-flares sun-multi-region-rotation earth-day-night earth-clouds-normal fresnel-atmosphere',
+  );
   const skipGuide = page.getByRole('button', { name: '跳过引导' });
   if (await skipGuide.isVisible()) await skipGuide.click();
   await page.waitForTimeout(700);
@@ -187,4 +190,112 @@ test('cosmos bodies move and can be paused', async ({ page }) => {
   await page.waitForTimeout(650);
   const stillAt = await left();
   expect(Math.abs(stillAt - pausedAt)).toBeLessThan(0.5);
+});
+
+test('selected country card fits the portrait layout', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      configurable: true,
+      value: () => null,
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: '关闭声音' }).click();
+  await enterEarth(page);
+
+  const france = page.getByRole('button', { name: '选择国家：法国', exact: true });
+  await france.focus();
+  await page.keyboard.press('Enter');
+
+  const card = page.getByTestId('selected-country');
+  await expect(card).toBeVisible();
+  const layout = await page.evaluate(() => {
+    const cardElement = document.querySelector<HTMLElement>('[data-testid="selected-country"]');
+    const enterButton = cardElement?.querySelector<HTMLButtonElement>('button');
+    if (!cardElement || !enterButton) return null;
+    const cardBox = cardElement.getBoundingClientRect();
+    const buttonBox = enterButton.getBoundingClientRect();
+    return {
+      cardLeft: cardBox.left,
+      cardRight: cardBox.right,
+      cardBottom: cardBox.bottom,
+      buttonHeight: buttonBox.height,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    };
+  });
+
+  expect(layout).not.toBeNull();
+  if (!layout) return;
+  expect(layout.cardLeft).toBeGreaterThanOrEqual(0);
+  expect(layout.cardRight).toBeLessThanOrEqual(820);
+  expect(layout.cardBottom).toBeLessThanOrEqual(1180);
+  expect(layout.buttonHeight).toBeGreaterThanOrEqual(56);
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
+
+  await page.screenshot({
+    path: 'docs/delivery/screenshots/earth-country-selected-portrait.png',
+    fullPage: true,
+  });
+});
+
+test('backside knowledge hotspots never render through the globe', async ({ page }) => {
+  await page.goto('/');
+  await enterEarth(page);
+
+  const behind = page.locator('.globe-hotspot.is-behind-globe').first();
+  await expect.poll(() => page.locator('.globe-hotspot.is-behind-globe').count()).toBeGreaterThan(0);
+  await expect(behind).toHaveAttribute('aria-hidden', 'true');
+  await expect(behind).toHaveAttribute('tabindex', '-1');
+  await expect
+    .poll(() => behind.evaluate((element) => getComputedStyle(element).visibility))
+    .toBe('hidden');
+  await expect
+    .poll(async () => Number.parseFloat(await behind.evaluate((element) => getComputedStyle(element).opacity)))
+    .toBe(0);
+
+  const visible = page.locator('.globe-hotspot.is-positioned:not(.is-behind-globe)').first();
+  await expect(visible).toHaveAttribute('aria-hidden', 'false');
+  await expect
+    .poll(() => visible.evaluate((element) => getComputedStyle(element).visibility))
+    .toBe('visible');
+});
+
+test('sun flare activity cycles through six random visible low-latitude regions', async ({ page }) => {
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
+  const scene = page.locator('.cosmos-scene');
+  await expect(scene).toHaveAttribute('data-flare-region-count', '6');
+  await expect(scene).toHaveAttribute('data-flare-region-mode', 'random-low-latitude');
+  await expect(scene).toHaveAttribute('data-flare-latitude-limit', '60');
+  await expect(scene).toHaveAttribute('data-solar-active-region', '0');
+  await expect(scene).toHaveAttribute('data-flare-burst-interval', '1.433');
+  await expect(scene).toHaveAttribute('data-flare-burst-duration', '4.2');
+  await expect(scene).toHaveAttribute('data-flare-particles-per-burst', '76');
+
+  await expect
+    .poll(async () => Number.parseFloat((await scene.getAttribute('data-solar-active-facing')) ?? '-1'))
+    .toBeGreaterThan(0.08);
+
+  await expect
+    .poll(async () => scene.getAttribute('data-solar-active-region'), { timeout: 11_000 })
+    .not.toBe('0');
+
+  const activeRegion = Number.parseInt((await scene.getAttribute('data-solar-active-region')) ?? '-1', 10);
+  const activeFacing = Number.parseFloat((await scene.getAttribute('data-solar-active-facing')) ?? '-1');
+  const activeLatitude = Number.parseFloat((await scene.getAttribute('data-solar-active-latitude')) ?? '999');
+  expect(activeRegion).toBeGreaterThanOrEqual(1);
+  expect(activeRegion).toBeLessThanOrEqual(5);
+  expect(activeFacing).toBeGreaterThan(0.08);
+  expect(Math.abs(activeLatitude)).toBeLessThanOrEqual(60);
+  await expect
+    .poll(async () => Number.parseInt((await scene.getAttribute('data-flare-active-bursts')) ?? '0', 10))
+    .toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(700);
+  await page.screenshot({
+    path: 'docs/delivery/screenshots/cosmos-sun-random-low-latitude.png',
+    fullPage: true,
+  });
 });

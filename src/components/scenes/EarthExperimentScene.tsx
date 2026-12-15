@@ -20,6 +20,8 @@ export function EarthExperimentScene({ spot, picked, completed, onTargetClick }:
         onSelectSpot={() => undefined}
         focusSpot={null}
         autoRotate={completed}
+        soundOn={false}
+        enableCountrySelection={false}
         showScienceLayers={false}
         activeSpotId={spot.id}
       />
