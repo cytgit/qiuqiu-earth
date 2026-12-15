@@ -27,6 +27,8 @@ pnpm test:e2e
 
 Changes without passing checks and relevant browser tests will not be merged.
 
+GitHub-hosted runners use software rendering. Three timing-sensitive WebGL checks are skipped in CI and must be run locally before visual changes are merged.
+
 ## Branches and commits
 
 - Branch from `master` and use a `codex/` prefix for agent-created branches.

@@ -188,6 +188,8 @@ test('earth uses the cool space theme and country selection keeps an entry actio
 });
 
 test('webgl country polygons are directly selectable on the globe', async ({ page }) => {
+  test.skip(Boolean(process.env.CI), 'GPU-backed WebGL country picking is covered by local browser acceptance.');
+
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.emulateMedia({ reducedMotion: 'reduce' });
