@@ -215,7 +215,7 @@ test('webgl country polygons are directly selectable on the globe', async ({ pag
   await page.waitForTimeout(100);
   expect(pageErrors).toEqual([]);
   await page.screenshot({
-    path: 'docs/delivery/screenshots/earth-country-selected.png',
+    path: 'output/playwright/screenshots/earth-country-selected.png',
     fullPage: true,
   });
 });

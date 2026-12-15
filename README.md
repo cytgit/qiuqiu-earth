@@ -66,8 +66,6 @@ pnpm test:e2e
 
 ## 文档
 
-- [场景化互动设计](docs/superpowers/specs/2026-12-13-scene-interaction-redesign.md)
-- [实施计划](docs/superpowers/plans/2026-12-13-scene-interaction-redesign.md)
 - [动物场景素材](docs/delivery/scene-assets.md)
 - [验收证据](docs/delivery/acceptance-evidence.md)
 - [发布说明](docs/delivery/release-notes.md)

@@ -26,18 +26,7 @@
 - 城市灯光：夜面显示暖白城市光点，昼面不显示。
 - 竖屏：图层控制带横向滚动，页面无横向溢出。
 - 减少动效：云层停止旋转，洋流和风场关闭持续位移动画。
-- 截图：
-  - `docs/delivery/screenshots/earth-v2-atmosphere.png`
-  - `docs/delivery/screenshots/earth-v2-clouds.png`
-  - `docs/delivery/screenshots/earth-v2-currents.png`
-  - `docs/delivery/screenshots/earth-v2-rivers.png`
-  - `docs/delivery/screenshots/earth-v2-wind.png`
-  - `docs/delivery/screenshots/earth-v2-city.png`
-  - `docs/delivery/screenshots/earth-v2-default.png`
-  - `docs/delivery/screenshots/earth-v2-all.png`
-  - `docs/delivery/screenshots/earth-v2-portrait.png`
-  - `docs/delivery/screenshots/earth-day-night-on.png`
-  - `docs/delivery/screenshots/earth-day-night-off.png`
+- 截图属于本地验证产物，不纳入 Git；Playwright 输出位于 `output/playwright/screenshots/`。
 
 ## 数据说明
 

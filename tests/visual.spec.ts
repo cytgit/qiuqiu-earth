@@ -45,7 +45,7 @@ for (const viewport of viewports) {
     );
     expect(overflow).toBe(false);
     await page.screenshot({
-      path: `docs/delivery/screenshots/cosmos-${viewport.name}.png`,
+      path: `output/playwright/screenshots/cosmos-${viewport.name}.png`,
       fullPage: true,
     });
 
@@ -63,7 +63,7 @@ for (const viewport of viewports) {
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
     expect(layout.minButtonHeight).toBeGreaterThanOrEqual(56);
     await page.screenshot({
-      path: `docs/delivery/screenshots/${viewport.name}.png`,
+      path: `output/playwright/screenshots/${viewport.name}.png`,
       fullPage: true,
     });
   });
@@ -135,7 +135,7 @@ test('portrait knowledge card becomes a bottom drawer', async ({ page }) => {
   );
   expect(overflow).toBe(false);
   await page.screenshot({
-    path: 'docs/delivery/screenshots/portrait-knowledge-drawer.png',
+    path: 'output/playwright/screenshots/portrait-knowledge-drawer.png',
     fullPage: true,
   });
 });
@@ -150,7 +150,7 @@ test('capture cosmic system and direct moon manipulation', async ({ page }) => {
   if (await skipGuide.isVisible()) await skipGuide.click();
   await page.waitForTimeout(700);
   await page.screenshot({
-    path: 'docs/delivery/screenshots/cosmos-main.png',
+    path: 'output/playwright/screenshots/cosmos-main.png',
     fullPage: true,
   });
 
@@ -159,7 +159,7 @@ test('capture cosmic system and direct moon manipulation', async ({ page }) => {
   await expect(panel).toBeVisible();
   await page.waitForTimeout(500);
   await page.screenshot({
-    path: 'docs/delivery/screenshots/moon-drag-challenge.png',
+    path: 'output/playwright/screenshots/moon-drag-challenge.png',
     fullPage: true,
   });
 
@@ -167,7 +167,7 @@ test('capture cosmic system and direct moon manipulation', async ({ page }) => {
   await page.locator('[data-scene-target="moon"]').click();
   await expect(page.getByText(/月球进入轨道/)).toBeVisible();
   await page.screenshot({
-    path: 'docs/delivery/screenshots/moon-drag-success.png',
+    path: 'output/playwright/screenshots/moon-drag-success.png',
     fullPage: true,
   });
 });
@@ -235,7 +235,7 @@ test('selected country card fits the portrait layout', async ({ page }) => {
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
 
   await page.screenshot({
-    path: 'docs/delivery/screenshots/earth-country-selected-portrait.png',
+    path: 'output/playwright/screenshots/earth-country-selected-portrait.png',
     fullPage: true,
   });
 });
@@ -295,7 +295,7 @@ test('sun flare activity cycles through six random visible low-latitude regions'
     .toBeGreaterThanOrEqual(2);
   await page.waitForTimeout(700);
   await page.screenshot({
-    path: 'docs/delivery/screenshots/cosmos-sun-random-low-latitude.png',
+    path: 'output/playwright/screenshots/cosmos-sun-random-low-latitude.png',
     fullPage: true,
   });
 });

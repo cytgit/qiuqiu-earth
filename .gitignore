@@ -5,6 +5,9 @@ coverage/
 playwright-report/
 test-results/
 output/
+docs/superpowers/
+docs/delivery/screenshots/
+docs/delivery/agent-run-ledger.md
 .superpowers/
 .DS_Store
 *.log

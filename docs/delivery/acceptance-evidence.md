@@ -1,5 +1,7 @@
 # Acceptance Evidence
 
+> UI 截图属于本地验证产物，不纳入 Git。Playwright 新生成的截图写入 `output/playwright/screenshots/`（已在 `.gitignore` 中忽略）；本文中的历史截图名称仅用于说明验证范围。
+
 ## Delivery
 
 - Scope: 《地球转转》v0.2.1，21 张场景化知识卡、18 种动物摄影抠图、3D 天体缺失恢复与 21 枚印章。

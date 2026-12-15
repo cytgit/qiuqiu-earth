@@ -8,7 +8,7 @@
 
 ## Architecture references
 
-- ADR / design: `docs/superpowers/specs/2026-12-12-earth-explorer-design.md`
+- ADR / design: 本地过程文档，不纳入 Git
 - Interfaces: `src/content/schema.ts`、`src/lib/progress.ts`、`src/lib/audio.ts`
 - Data changes: 无服务端数据；本地进度 Schema 版本化。
 - Rollback: 保留上一版本静态构建和服务 worker 缓存版本。
