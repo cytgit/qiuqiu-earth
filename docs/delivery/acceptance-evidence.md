@@ -169,7 +169,7 @@
 | 更高分辨率云图 | 素材检查                   | 云图改为 Solar System Scope 2048×1024 JPEG，CC BY 4.0                                  | `earth-clouds-2k.jpg`、`space-assets.md`                   |
 | 云层与板块同步 | Shader 契约 + 浏览器截图   | 直接采样球面 `vUv`，无 UV 漂移、双重采样或空间形变；两次自转截图保持同一地表锚定       | `earthVisuals.test.ts`、`earth-surface-cloud-river-flow-*` |
 | 云层不再像液体 | Shader 契约                | 只保留 2% 透明度呼吸和极区衰减                                                         | `earthVisuals.test.ts`                                     |
-| 河流水流效果   | 单元契约 + 浏览器截图      | 蓝色光晕、0.58 主体宽度、0.18/0.12 流动虚线与 4200ms 动画；减少动效时关闭              | `earthVisuals.test.ts`、旋转前后截图                       |
+| 河流水流效果   | 单元契约 + 浏览器截图      | 蓝色光晕、0.58 主体宽度、0.18/0.12 流动虚线与 8400ms 动画；减少动效时关闭              | `earthVisuals.test.ts`、旋转前后截图                       |
 | 湖泊回退与高度 | 代码检查                   | 湖泊恢复青蓝色，多边形高度从 `0.012` 降至 `0.006`                                      | `EarthGlobe.tsx`                                           |
 | 本地与离线     | 构建 + PWA                 | 未新增运行时网络请求；新云图进入 PWA 预缓存                                            | `dist/`                                                    |
 | 自动化回归     | Vitest + Playwright + Vite | Vitest 55 项通过；Playwright 25 项通过、3 项 GPU 专用场景跳过；生产构建与 PWA 生成通过 | 测试日志                                                   |

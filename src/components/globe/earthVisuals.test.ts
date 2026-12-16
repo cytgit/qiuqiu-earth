@@ -130,7 +130,7 @@ describe('cloud and water path rendering', () => {
     expect(warmCurrent).toEqual(['rgba(255, 210, 160, 0.28)', 'rgba(255, 131, 104, 1)', 'rgba(255, 232, 184, 0.78)']);
 
     const riverMotion = getEarthPathMotion({ id: 'river-0', layer: 'rivers', points: [] });
-    expect(riverMotion).toEqual({ stroke: 0.58, dashLength: 0.18, dashGap: 0.12, animationTime: 4200 });
+    expect(riverMotion).toEqual({ stroke: 0.58, dashLength: 0.18, dashGap: 0.12, animationTime: 8400 });
     expect(getEarthPathMotion({ id: 'river-0', layer: 'rivers', points: [] }, true).animationTime).toBe(0);
   });
 });

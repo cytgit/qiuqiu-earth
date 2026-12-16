@@ -153,7 +153,7 @@ export function getEarthPathMotion(path: EarthPathDatum, reducedMotion = false):
   if (path.layer === 'lakes') {
     return { stroke: 0.34, dashLength: 1, dashGap: 0, animationTime: 0 };
   }
-  return { stroke: 0.58, dashLength: 0.18, dashGap: 0.12, animationTime: reducedMotion ? 0 : 4200 };
+  return { stroke: 0.58, dashLength: 0.18, dashGap: 0.12, animationTime: reducedMotion ? 0 : 8400 };
 }
 
 type FlowSeed = {
