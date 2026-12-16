@@ -17,22 +17,22 @@
 
 ## 科学流线
 
-| 文件                  | 数据来源                                                                                                   | 许可证/使用边界                                  |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `science-layers.json` | [cambecc/earth](https://github.com/cambecc/earth) 中的 OSCAR 表层洋流样例与 NCEP GFS 10m 风场样例          | 仓库 MIT；页面标注教学样例日期，不代表实时数据   |
-| 同文件河流与湖泊路径  | [Natural Earth 1:110m physical vectors](https://www.naturalearthdata.com/downloads/110m-physical-vectors/) | 公有领域                                         |
-| `cloud-wind.json`     | NOAA GFS `850/700/500 hPa` 风场快照，经 [Open-Meteo](https://open-meteo.com/) 获取                         | CC BY 4.0；署名 `Weather data by Open-Meteo.com` |
+| 文件                     | 数据来源                                                                                                   | 许可证/使用边界                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `science-layers.json`    | [cambecc/earth](https://github.com/cambecc/earth) 中的 OSCAR 表层洋流样例与 NCEP GFS 10m 风场样例          | 仓库 MIT；页面标注教学样例日期，不代表实时数据   |
+| 同文件河流与湖泊路径     | [Natural Earth 1:110m physical vectors](https://www.naturalearthdata.com/downloads/110m-physical-vectors/) | 公有领域                                         |
+| `gfs-wind-snapshot.json` | 同一 NOAA GFS `10m + 850/700/500 hPa` 风场快照，经 [Open-Meteo](https://open-meteo.com/) 获取              | CC BY 4.0；署名 `Weather data by Open-Meteo.com` |
 
-当前样例日期：`2014-01-31`。该数据用于展示洋流和风场的运动方式与空间形态，不作为实时预报或精确科考数据。
+`science-layers.json` 的洋流与背景流线样例日期为 `2014-01-31`，仅用于展示洋流和背景方向线的空间形态，不作为实时预报或精确科考数据。
 
-风场数据现在同时保存完整 `360 × 181` GFS 10m `U/V` 网格：
+该文件保留完整 `360 × 181` 历史 GFS 10m `U/V` 网格和 154 条流线：
 
 - 两个分量各 `65,160` 个点。
 - `scale = 100`，即存储整数 `100` 表示 `1.00 m/s`。
 - 原始 GFS 样例文件 `713,591` bytes，SHA-256：`e3c37671f43e2550c4f420bd398d36400a927342fa0aba1a951d1bda17dc8995`。
 - `science-layers.json` 由约 164KB 增至约 735KB。
-- 风场移动粒子使用完整 U/V 网格进行双线性采样，方向和速度来自数据；154 条 `paths` 保留为低对比方向背景线。
-- 风场为 `2014-01-31` 的 10m 教学样例，显示加速为 1 秒对应 3 小时，不代表实时或云层高度风。
+- 154 条 `paths` 保留为低对比方向背景线；风场移动粒子已改读统一快照的 `10m` 网格。
+- 背景流线为 `2014-01-31` 教学样例，状态区会与同快照风场粒子明确区分。
 
 ## 生成方式
 
@@ -45,10 +45,16 @@ python3 scripts/prepare_earth_layers.py
 云层高度风场由以下脚本生成：
 
 ```bash
-python3 scripts/fetch_cloud_wind.py
+python3 scripts/fetch_gfs_wind_snapshot.py
 ```
 
-当前云层风场快照时间为 `2026-12-16T09:15`，使用 GFS 10° 教学网格，三层各 648 点。JSON 元信息保存 CC BY 4.0 许可和 Open-Meteo 署名；云层当前使用 700hPa 层驱动，界面状态区已加入署名链接。云图本身仍为静态素材，不代表同一时刻的卫星云图。
+当前统一风场快照时间为 `2026-12-16T10:00`，一次请求保存 `10m + 850/700/500 hPa` 四层，使用 GFS 10° 教学网格，每层 648 点。
+
+- 风场移动粒子使用 `surface10m.grid` 做 U/V 双线性采样。
+- 云层使用同一快照中的 `700hPa` 网格驱动有界流图运动。
+- 两处共享同一 `sampleDate`；JSON 元信息保存 CC BY 4.0 许可和 Open-Meteo 署名。
+- 云图本身仍为静态素材，只统一运动场时间，不代表云图内容与风场来自同一观测时刻。
+- 演示加速为 1 秒真实时间对应 3 小时模拟时间。
 
 城市灯光点由以下脚本生成：
 
@@ -61,6 +67,7 @@ swift scripts/extract_city_lights.swift
 ## 引用与说明
 
 - 洋流：OSCAR surface currents，样例经 `cambecc/earth` 预处理。
-- 风场：NCEP GFS 10m wind，样例经 `cambecc/earth` 预处理。
+- 风场粒子与云层运动：NOAA GFS via Open-Meteo，统一快照 `2026-12-16T10:00`。
+- 背景流线：NCEP GFS 10m wind，样例经 `cambecc/earth` 预处理。
 - 河流与湖泊：Made with Natural Earth。
 - 昼夜纹理继续使用项目现有 `earth-2k.jpg` 与 `earth-night-2k.jpg`，详细来源见 `space-assets.md`。

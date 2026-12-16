@@ -125,7 +125,7 @@ export function EarthGlobe({
   const [hoveredCountryId, setHoveredCountryId] = useState<string | null>(null);
   const [speechHint, setSpeechHint] = useState<string | null>(null);
   const { data: scienceData, error: scienceError } = useEarthScienceData(
-    showScienceLayers && Boolean(layers.currents || layers.rivers || layers.wind || layers.cityLights),
+    showScienceLayers && Boolean(layers.clouds || layers.currents || layers.rivers || layers.wind || layers.cityLights),
   );
   const entryButtonRef = useRef<HTMLButtonElement>(null);
   const focusEntryAfterSelection = useRef(false);
@@ -146,7 +146,7 @@ export function EarthGlobe({
     return { day, night, clouds, normal, specular };
   }, []);
 
-  const cloudWindTexture = useMemo(() => createCloudWindTexture(scienceData?.cloudWind ?? null), [scienceData]);
+  const cloudWindTexture = useMemo(() => createCloudWindTexture(scienceData?.windSource ?? null), [scienceData]);
 
   const globeMaterial = useMemo(
     () =>
@@ -373,7 +373,7 @@ export function EarthGlobe({
       scene.add(currents.points);
     }
     if (!flowSystemsRef.current.wind) {
-      const wind = createWindParticleSystem(scienceData.wind.grid, globe);
+      const wind = createWindParticleSystem(scienceData.windSource.surface10m.grid, globe);
       flowSystemsRef.current.wind = wind;
       scene.add(wind.points);
     }
@@ -614,17 +614,21 @@ export function EarthGlobe({
       data-clouds={layers.clouds ? 'on' : 'off'}
       data-cloud-render="single-layer"
       data-cloud-anchor="globe-surface"
-      data-cloud-wind={scienceData?.cloudWind ? '700hPa' : 'unavailable'}
-      data-cloud-wind-date={scienceData?.cloudWind.sampleDate ?? 'unavailable'}
-      data-cloud-motion={reducedMotion ? 'static' : scienceData?.cloudWind ? 'wind-advection' : 'breathing'}
+      data-cloud-wind={scienceData?.windSource ? '700hPa' : 'unavailable'}
+      data-cloud-wind-date={scienceData?.windSource.sampleDate ?? 'unavailable'}
+      data-cloud-motion={reducedMotion ? 'static' : scienceData?.windSource ? 'wind-advection' : 'breathing'}
       data-currents={layers.currents ? 'on' : 'off'}
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
       data-wind={layers.wind ? 'on' : 'off'}
       data-wind-render="vector-grid"
       data-wind-motion={layers.wind && !reducedMotion ? 'vector-advection' : 'static'}
-      data-wind-source-date={scienceData?.wind.sampleDate ?? 'unavailable'}
-      data-wind-grid={scienceData ? `${scienceData.wind.grid.nx}x${scienceData.wind.grid.ny}` : 'unavailable'}
+      data-wind-source-date={scienceData?.windSource.sampleDate ?? 'unavailable'}
+      data-wind-grid={
+        scienceData
+          ? `${scienceData.windSource.surface10m.grid.nx}x${scienceData.windSource.surface10m.grid.ny}`
+          : 'unavailable'
+      }
       data-city-lights={layers.cityLights ? 'on' : 'off'}
       data-day-night={layers.dayNight ? 'on' : 'off'}
       data-city-light-motion={reducedMotion ? 'static' : 'breathing'}
@@ -696,18 +700,19 @@ export function EarthGlobe({
         fallback
       )}
 
-      {showScienceLayers && (layers.currents || layers.rivers || layers.wind || layers.cityLights) ? (
+      {showScienceLayers && (layers.clouds || layers.currents || layers.rivers || layers.wind || layers.cityLights) ? (
         <p className={`earth-layer-status ${scienceError ? 'is-error' : ''}`.trim()} role="status">
           {scienceError ??
             (scienceData ? (
               <>
-                洋流与风场教学数据 · {scienceData.currents.sampleDate}
+                洋流与背景流线教学数据 · {scienceData.currents.sampleDate} · 同快照风场粒子 ·{' '}
+                {scienceData.windSource.sampleDate} · 10m / 850 / 700 / 500 hPa
                 {layers.clouds ? (
                   <span>
                     {' '}
-                    · 云层驱动风 700hPa · {scienceData.cloudWind.sampleDate} ·{' '}
-                    <a href={scienceData.cloudWind.attributionUrl} target="_blank" rel="noreferrer">
-                      {scienceData.cloudWind.attribution}
+                    · 云层运动 700hPa ·{' '}
+                    <a href={scienceData.windSource.attributionUrl} target="_blank" rel="noreferrer">
+                      {scienceData.windSource.attribution}
                     </a>
                   </span>
                 ) : null}

@@ -512,3 +512,33 @@
 
 - 云图本身仍无时间元数据，与风场快照不是同一观测时刻。
 - 使用 700hPa 代表中层云运动，不是逐层云模拟。
+
+## Unified GFS wind and cloud snapshot
+
+- 状态：风场粒子与云层运动已统一到同一 GFS 快照，本地验收通过
+- 日期：2026-12-16
+
+### 新增与改造
+
+- 新增脚本 `scripts/fetch_gfs_wind_snapshot.py`，一次获取 `10m + 850/700/500 hPa` 四层风场。
+- 新快照文件为 `public/earth/gfs-wind-snapshot.json`，快照时间 `2026-12-16T10:00`，每层 `36 × 18`、648 点。
+- 风场移动粒子改为读取同一快照的 `surface10m.grid`；云层继续读取同一快照的 `700hPa` 网格。
+- 风场和云层场景日期属性统一来自 `windSource.sampleDate`。
+- 状态区明确区分 2014 洋流/背景流线教学数据与同快照风场粒子，并保留 Open-Meteo 署名。
+- `science-layers.json` 的 154 条历史流线仅保留为低对比背景，不再用于粒子运动。
+
+### 验证
+
+- Prettier、TypeScript、生产构建与 PWA 生成通过。
+- Vitest：`63/63` 通过。
+- Playwright：`27 passed`、`3 skipped`。
+- 云层与风场同时开启：`61.3fps`。
+- 首屏资源：`2,679,729 bytes`。
+- Service Worker 预缓存包含 `gfs-wind-snapshot.json`。
+
+### 已知限制
+
+- 静态云图与风场快照仍不是同一观测时刻，只统一运动场时间。
+- 10m 与 700hPa 高度不同，是粒子与云层各自的合理驱动层。
+- 10° 教学网格不提供小尺度湍流。
+- 仅本地提交，尚未推送远端。

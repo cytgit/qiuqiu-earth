@@ -3,7 +3,7 @@ import type { GlobeMethods } from 'react-globe.gl';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import cityLightData from '../../../public/earth/city-lights.json';
-import cloudWindData from '../../../public/earth/cloud-wind.json';
+import gfsWindSnapshotData from '../../../public/earth/gfs-wind-snapshot.json';
 import scienceLayersData from '../../../public/earth/science-layers.json';
 import { countryPolygons } from '../../content/countries';
 import {
@@ -142,7 +142,7 @@ describe('GFS wind particle rendering', () => {
 describe('cloud and water path rendering', () => {
   it('uses bounded spatial wind advection without unbounded UV flow', () => {
     const texture = new THREE.Texture();
-    const windTexture = createCloudWindTexture(cloudWindData);
+    const windTexture = createCloudWindTexture(gfsWindSnapshotData);
     const material = createCloudMaterial(texture, windTexture);
 
     expect(material.blending).toBe(THREE.NormalBlending);
@@ -166,9 +166,9 @@ describe('cloud and water path rendering', () => {
   });
 
   it('encodes 700hPa wind into a south-to-north RG texture', () => {
-    const texture = createCloudWindTexture(cloudWindData);
+    const texture = createCloudWindTexture(gfsWindSnapshotData);
     const bytes = texture.image.data as Uint8Array;
-    const layer = cloudWindData.levels.find((item) => item.levelHpa === 700);
+    const layer = gfsWindSnapshotData.levels.find((item) => item.levelHpa === 700);
     expect(layer).toBeDefined();
     const grid = layer!.grid;
     const southRow = (grid.ny - 1) * grid.nx;

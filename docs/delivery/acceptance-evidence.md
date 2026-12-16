@@ -265,3 +265,29 @@
 - 云图与风场快照不是同一观测时刻。
 - 700hPa 是代表性中层云驱动，不是逐云层真实运动。
 - 10° 风场适合大尺度云带，不包含小尺度湍流。
+
+## Unified GFS wind and cloud snapshot addendum
+
+- Date: 2026-12-16.
+- Scope: 风场粒子与云层运动共用同一份 Open-Meteo GFS 快照，粒子使用 10m，云层使用 700hPa。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement  | Method                   | Result                                                                        | Artifact                                         |
+| ------------ | ------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------ |
+| 统一时间源   | JSON 契约测试            | 同一快照 `2026-12-16T10:00`，包含 `surface10m + 850/700/500 hPa`              | `gfs-wind-snapshot.json`、`earthScience.test.ts` |
+| 网格完整性   | 四层尺寸与首点校验       | 每层 `36 × 18`、648 点；10m 首点 U=`-282`、V=`-699`                           | `earthScience.test.ts`                           |
+| 高度层差异   | 元信息与纹理测试         | 粒子读取 `surface10m.grid`；云层读取同一快照 `700hPa` 网格                    | `EarthGlobe.tsx`、`earthVisuals.test.ts`         |
+| 场景时间一致 | Playwright               | `data-cloud-wind-date` 与 `data-wind-source-date` 均为 `2026-12-16T10:00`     | `visual.spec.ts`、`earth-layers.spec.ts`         |
+| 粒子网格     | Playwright               | `data-wind-render=vector-grid`，`data-wind-grid=36x18`                        | `visual.spec.ts`、`earth-layers.spec.ts`         |
+| 云端运动     | Shader + Playwright      | 双相有界流图；`data-cloud-wind=700hPa`，`wind-advection`                      | `earthVisuals.test.ts`、场景验收                 |
+| 状态与许可   | UI 检查                  | 明示同快照风场粒子、背景流线来源差异，并保留 Open-Meteo CC BY 4.0 署名链接    | 状态区、`THIRD_PARTY_NOTICES.md`                 |
+| 离线可用     | 生产构建 + PWA           | 新快照进入 Service Worker 预缓存；旧 `cloud-wind.json` 不再被请求             | `dist/sw.js`、离线 Playwright                    |
+| 性能         | Playwright rAF           | 云层与风场同时开启 `61.3fps`；首屏资源 `2,679,729 bytes`                      | `performance.spec.ts`                            |
+| 全量回归     | Prettier + Vitest + Vite | Vitest `63/63`、Playwright `27 passed / 3 skipped`、TypeScript 和生产构建通过 | 测试日志                                         |
+
+### Known limitations
+
+- 云图仍是静态本地素材，只统一风场运动时间，不代表云图与风场同观测时刻。
+- `10m` 与 `700hPa` 是不同高度层，分别用于地表风粒子和中层云运动。
+- 10° 教学网格适合大尺度环流与云带，不包含小尺度湍流。
+- 未线上部署，未推送远端；由用户手动触发推送。

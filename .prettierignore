@@ -9,4 +9,4 @@ public/earth/science-layers.json
 pnpm-lock.yaml
 docs/delivery/screenshots/
 docs/superpowers/
-public/earth/cloud-wind.json
+public/earth/gfs-wind-snapshot.json

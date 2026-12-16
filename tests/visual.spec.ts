@@ -138,7 +138,7 @@ test('earth renders wind-advected clouds and flowing blue rivers', async ({ page
   await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
   await expect(globe).toHaveAttribute('data-cloud-anchor', 'globe-surface');
   await expect(globe).toHaveAttribute('data-cloud-wind', '700hPa');
-  await expect(globe).toHaveAttribute('data-cloud-wind-date', '2026-12-16T09:15');
+  await expect(globe).toHaveAttribute('data-cloud-wind-date', '2026-12-16T10:00');
   await expect(globe).toHaveAttribute('data-cloud-motion', 'wind-advection');
   await expect(globe).toHaveAttribute('data-rivers', 'on');
   await expect(globe).toHaveAttribute('data-river-motion', 'flowing');
@@ -160,7 +160,7 @@ test('earth renders wind-advected clouds and flowing blue rivers', async ({ page
   await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-river-motion', 'static');
 });
 
-test('earth wind particles use the full GFS vector grid', async ({ page }) => {
+test('earth wind particles use the unified 10m GFS snapshot grid', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       'earth-spin:science-layers:v2',
@@ -182,8 +182,8 @@ test('earth wind particles use the full GFS vector grid', async ({ page }) => {
   await expect(globe).toHaveAttribute('data-wind', 'on');
   await expect(globe).toHaveAttribute('data-wind-render', 'vector-grid');
   await expect(globe).toHaveAttribute('data-wind-motion', 'vector-advection');
-  await expect(globe).toHaveAttribute('data-wind-source-date', '2014-01-31');
-  await expect(globe).toHaveAttribute('data-wind-grid', '360x181');
+  await expect(globe).toHaveAttribute('data-wind-source-date', '2026-12-16T10:00');
+  await expect(globe).toHaveAttribute('data-wind-grid', '36x18');
   await page.waitForTimeout(900);
   await page.screenshot({
     path: 'output/playwright/screenshots/earth-wind-gfs-grid-start.png',

@@ -1,5 +1,7 @@
 # GFS 风场 U/V 网格数据设计
 
+> 历史设计记录：该 `360 × 181` 网格现仅作为 `science-layers.json` 中的背景数据保留。移动粒子已切换到 Open-Meteo 统一快照，当前实现见 `cloud-wind-data-design.md`。
+
 - 状态：已实现
 - 日期：2026-12-16
 - 范围：保留完整 GFS 10m 风场矢量网格

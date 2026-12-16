@@ -1,34 +1,44 @@
 import { describe, expect, it } from 'vitest';
 import scienceLayersData from '../../../public/earth/science-layers.json';
-import cloudWindData from '../../../public/earth/cloud-wind.json';
+import gfsWindSnapshotData from '../../../public/earth/gfs-wind-snapshot.json';
 import { advanceWindParticle, sampleWindGrid, type EarthWindVectorGrid } from './earthScience';
 
-describe('cloud-height wind grid contract', () => {
-  it('stores 850, 700 and 500 hPa grids with license metadata', () => {
-    expect(cloudWindData.version).toBe(1);
-    expect(cloudWindData.model).toBe('gfs_global');
-    expect(cloudWindData.sampleDate).toBe('2026-12-16T09:15');
-    expect(cloudWindData.license).toBe('CC BY 4.0');
-    expect(cloudWindData.attributionUrl).toBe('https://open-meteo.com/');
-    expect(cloudWindData.levels.map((layer) => layer.levelHpa)).toEqual([850, 700, 500]);
+describe('unified GFS wind snapshot contract', () => {
+  it('stores 10m, 850, 700 and 500 hPa grids from one snapshot', () => {
+    expect(gfsWindSnapshotData.version).toBe(1);
+    expect(gfsWindSnapshotData.model).toBe('gfs_global');
+    expect(gfsWindSnapshotData.sampleDate).toBe('2026-12-16T10:00');
+    expect(gfsWindSnapshotData.license).toBe('CC BY 4.0');
+    expect(gfsWindSnapshotData.licenseUrl).toBe('https://open-meteo.com/en/licence');
+    expect(gfsWindSnapshotData.attributionUrl).toBe('https://open-meteo.com/');
+    expect(gfsWindSnapshotData.surface10m.heightMeters).toBe(10);
+    expect(gfsWindSnapshotData.levels.map((layer) => layer.levelHpa)).toEqual([850, 700, 500]);
 
-    for (const layer of cloudWindData.levels) {
-      expect(layer.grid.nx).toBe(36);
-      expect(layer.grid.ny).toBe(18);
-      expect(layer.grid.lon0).toBe(-180);
-      expect(layer.grid.lat0).toBe(85);
-      expect(layer.grid.dx).toBe(10);
-      expect(layer.grid.dy).toBe(-10);
-      expect(layer.grid.u).toHaveLength(648);
-      expect(layer.grid.v).toHaveLength(648);
+    const grids = [gfsWindSnapshotData.surface10m.grid, ...gfsWindSnapshotData.levels.map((layer) => layer.grid)];
+    for (const grid of grids) {
+      expect(grid.nx).toBe(36);
+      expect(grid.ny).toBe(18);
+      expect(grid.lon0).toBe(-180);
+      expect(grid.lat0).toBe(85);
+      expect(grid.dx).toBe(10);
+      expect(grid.dy).toBe(-10);
+      expect(grid.u).toHaveLength(648);
+      expect(grid.v).toHaveLength(648);
     }
-    expect(cloudWindData.levels[0].grid.u[0]).toBe(-1003);
-    expect(cloudWindData.levels[0].grid.v[0]).toBe(-603);
+
+    expect(gfsWindSnapshotData.surface10m.grid.u[0]).toBe(-282);
+    expect(gfsWindSnapshotData.surface10m.grid.v[0]).toBe(-699);
+    expect(gfsWindSnapshotData.levels[0].grid.u[0]).toBe(-1046);
+    expect(gfsWindSnapshotData.levels[0].grid.v[0]).toBe(-653);
+    expect(gfsWindSnapshotData.levels[1].grid.u[0]).toBe(-1018);
+    expect(gfsWindSnapshotData.levels[1].grid.v[0]).toBe(-311);
+    expect(gfsWindSnapshotData.levels[2].grid.u[0]).toBe(-1266);
+    expect(gfsWindSnapshotData.levels[2].grid.v[0]).toBe(-269);
   });
 });
 
-describe('GFS wind vector grid contract', () => {
-  it('retains the complete 360 x 181 GFS vector grid', () => {
+describe('wind sampling contract', () => {
+  it('retains the legacy streamline fixture independently from the particle grid', () => {
     const wind = scienceLayersData.wind;
     const grid = wind.grid;
     expect(scienceLayersData.version).toBe(2);
@@ -84,7 +94,7 @@ describe('GFS wind vector grid contract', () => {
     expect(step.lng).toBeCloseTo(0.971, 2);
   });
 
-  it('keeps existing wind streamlines during the data-layer migration', () => {
+  it('keeps the existing wind streamlines as a separate visual backdrop', () => {
     expect(scienceLayersData.wind.paths).toHaveLength(154);
     expect(scienceLayersData.wind.paths.every((path) => path.points.length >= 8)).toBe(true);
   });

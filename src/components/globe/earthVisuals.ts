@@ -3,7 +3,7 @@ import type { GlobeMethods } from 'react-globe.gl';
 import { advanceWindParticle, sampleWindGrid } from './earthScience';
 import type {
   EarthCityLight,
-  EarthCloudWindData,
+  EarthWindSnapshot,
   EarthPathDatum,
   EarthPathPoint,
   EarthWindVectorGrid,
@@ -66,7 +66,7 @@ export function createAtmosphereMaterial(outer = false) {
   });
 }
 
-export function createCloudWindTexture(data: EarthCloudWindData | null, levelHpa = 700): THREE.DataTexture {
+export function createCloudWindTexture(data: EarthWindSnapshot | null, levelHpa = 700): THREE.DataTexture {
   const layer = data?.levels.find((item) => item.levelHpa === levelHpa);
   if (!layer) {
     const fallback = new THREE.DataTexture(new Uint8Array([128, 128, 0, 255]), 1, 1, THREE.RGBAFormat);

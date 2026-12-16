@@ -8,7 +8,7 @@ The MIT license in `LICENSE` applies to the original source code and original pr
 - Solar System Scope Earth cloud and sun textures. Source: <https://www.solarsystemscope.com/textures/>. License: CC BY 4.0.
 - Natural Earth vector and boundary data. Source: <https://www.naturalearthdata.com/>. Public domain.
 - NASA Moon and Earth reference material. NASA media usage guidelines apply. Source: <https://www.nasa.gov/nasa-brand-center/images-and-media/>.
-- Cloud-height GFS wind snapshot via Open-Meteo. Data license: CC BY 4.0. Source: <https://open-meteo.com/>; license: <https://open-meteo.com/en/licence>.
+- Unified GFS wind snapshot via Open-Meteo: `10m + 850/700/500 hPa`, snapshot time `2026-12-16T10:00`. Data license: CC BY 4.0. Attribution: `Weather data by Open-Meteo.com`. Source: <https://open-meteo.com/>; license: <https://open-meteo.com/en/licence>.
 - Solar Wanderer code reference for the sun shader model. Source: <https://github.com/hyqzz/Solar-Wanderer>. License: MIT. The project uses an adapted implementation, not a direct runtime dependency.
 
 ## Wildlife photography and cutout assets
@@ -22,7 +22,7 @@ CC BY and CC BY-SA assets remain under their original licenses. The repository's
 
 ## Earth science sample data
 
-- OSCAR surface-current sample and NCEP GFS wind sample, as prepared by [`cambecc/earth`](https://github.com/cambecc/earth). License: MIT. The bundled sample is dated 2014-01-31 and is used for educational visualization only.
+- OSCAR surface-current sample and NCEP GFS background-streamline sample, as prepared by [`cambecc/earth`](https://github.com/cambecc/earth). License: MIT. The bundled sample is dated 2014-01-31 and is used for educational visualization only; moving wind particles use the separate Open-Meteo snapshot above.
 - Rivers and lakes are derived from Natural Earth physical vectors. Public domain.
 
 ## Audio

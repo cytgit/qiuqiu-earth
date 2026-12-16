@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Fetch a compact GFS cloud-height wind snapshot from Open-Meteo.
+"""Fetch one GFS wind snapshot from Open-Meteo for the globe and cloud layer.
 
 Open-Meteo API data are licensed under CC BY 4.0. The generated file keeps a
-coarse 10-degree global grid at 850, 700 and 500 hPa for offline cloud motion.
+single 10-degree global snapshot at 10m and 850/700/500 hPa so wind particles and
+cloud motion share the same model time.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "public" / "earth" / "cloud-wind.json"
+OUTPUT = ROOT / "public" / "earth" / "gfs-wind-snapshot.json"
 MODEL = "gfs_global"
 LEVELS = (850, 700, 500)
 LATITUDES = tuple(range(85, -86, -10))
@@ -37,9 +38,12 @@ def build_request_url() -> str:
             latitudes.append(str(latitude))
             longitudes.append(str(longitude))
     fields = ",".join(
-        field
-        for level in LEVELS
-        for field in (f"wind_speed_{level}hPa", f"wind_direction_{level}hPa")
+        ["wind_speed_10m", "wind_direction_10m"]
+        + [
+            field
+            for level in LEVELS
+            for field in (f"wind_speed_{level}hPa", f"wind_direction_{level}hPa")
+        ]
     )
     params = {
         "latitude": ",".join(latitudes),
@@ -78,7 +82,7 @@ def wind_components(speed: float, direction_from_degrees: float) -> tuple[float,
     return -speed * math.sin(direction), -speed * math.cos(direction)
 
 
-def build_grid(records: list[dict], level_hpa: int) -> dict:
+def build_grid(records: list[dict], field_level: str) -> dict:
     expected = len(LATITUDES) * len(LONGITUDES)
     if len(records) != expected:
         raise ValueError("cloud wind record count does not match the requested grid")
@@ -86,10 +90,10 @@ def build_grid(records: list[dict], level_hpa: int) -> dict:
     v_values: list[int] = []
     for record in records:
         current = record.get("current", {})
-        speed = current.get(f"wind_speed_{level_hpa}hPa")
-        direction = current.get(f"wind_direction_{level_hpa}hPa")
+        speed = current.get(f"wind_speed_{field_level}")
+        direction = current.get(f"wind_direction_{field_level}")
         if speed is None or direction is None:
-            raise ValueError(f"missing {level_hpa}hPa wind value")
+            raise ValueError(f"missing {field_level} wind value")
         u, v = wind_components(float(speed), float(direction))
         u_values.append(round(u * SCALE))
         v_values.append(round(v * SCALE))
@@ -119,10 +123,14 @@ def build_payload(records: list[dict]) -> dict:
         "licenseUrl": LICENSE_URL,
         "attribution": ATTRIBUTION,
         "attributionUrl": ATTRIBUTION_URL,
+        "surface10m": {
+            "heightMeters": 10,
+            "grid": build_grid(records, "10m"),
+        },
         "levels": [
             {
                 "levelHpa": level,
-                "grid": build_grid(records, level),
+                "grid": build_grid(records, f"{level}hPa"),
             }
             for level in LEVELS
         ],
