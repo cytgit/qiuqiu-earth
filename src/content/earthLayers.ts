@@ -52,7 +52,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
     id: 'wind',
     label: '风场',
     shortLabel: '风场',
-    description: '空气流动形成风，风会推动云朵，也会改变海面的波浪。',
+    description: '粒子按照 GFS 历史风场的实际方向和风速移动；颜色越亮、粒子越大，表示风速越快。',
     accent: '#b7f5e8',
   },
   {

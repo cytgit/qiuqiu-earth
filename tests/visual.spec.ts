@@ -158,6 +158,42 @@ test('earth renders surface-anchored clouds and flowing blue rivers', async ({ p
   await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-river-motion', 'static');
 });
 
+test('earth wind particles use the full GFS vector grid', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'earth-spin:science-layers:v2',
+      JSON.stringify({
+        dayNight: true,
+        atmosphere: true,
+        clouds: false,
+        currents: false,
+        rivers: false,
+        wind: true,
+        cityLights: false,
+      }),
+    );
+  });
+  await page.goto('/');
+  await enterEarth(page);
+
+  const globe = page.getByTestId('earth-globe');
+  await expect(globe).toHaveAttribute('data-wind', 'on');
+  await expect(globe).toHaveAttribute('data-wind-render', 'vector-grid');
+  await expect(globe).toHaveAttribute('data-wind-motion', 'vector-advection');
+  await expect(globe).toHaveAttribute('data-wind-source-date', '2014-01-31');
+  await expect(globe).toHaveAttribute('data-wind-grid', '360x181');
+  await page.waitForTimeout(900);
+  await page.screenshot({
+    path: 'output/playwright/screenshots/earth-wind-gfs-grid-start.png',
+    fullPage: true,
+  });
+  await page.waitForTimeout(1800);
+  await page.screenshot({
+    path: 'output/playwright/screenshots/earth-wind-gfs-grid-motion.png',
+    fullPage: true,
+  });
+});
+
 test('portrait knowledge card becomes a bottom drawer', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/');

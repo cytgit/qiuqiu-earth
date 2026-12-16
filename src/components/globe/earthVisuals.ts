@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import type { GlobeMethods } from 'react-globe.gl';
-import type { EarthCityLight, EarthPathDatum, EarthPathPoint } from './earthScience';
+import { advanceWindParticle, sampleWindGrid } from './earthScience';
+import type {
+  EarthCityLight,
+  EarthPathDatum,
+  EarthPathPoint,
+  EarthWindVectorGrid,
+  WindParticleState,
+} from './earthScience';
 
 export const earthSunDirection = new THREE.Vector3(-0.95, 0.18, 0.32).normalize();
 
@@ -269,6 +276,146 @@ export function updateFlowParticleSystem(system: FlowParticleSystem, globe: Glob
     system.positions[index * 3 + 2] = coords.z;
   }
   system.points.geometry.attributes.position.needsUpdate = true;
+}
+
+export type WindParticleSystem = {
+  points: THREE.Points;
+  material: THREE.ShaderMaterial;
+  seeds: WindParticleState[];
+  positions: Float32Array;
+  grid: EarthWindVectorGrid;
+  speeds: Float32Array;
+  lastTime: number | null;
+  random: () => number;
+};
+
+const WIND_PARTICLE_COUNT = 1_400;
+const WIND_PARTICLE_ALTITUDE = 0.018;
+
+function createWindSeed(random: () => number): WindParticleState {
+  const lat = (Math.asin(2 * random() - 1) * 180) / Math.PI;
+  return {
+    lat: Math.max(-88, Math.min(88, lat)),
+    lng: random() * 360 - 180,
+    age: 0,
+    lifetime: 18 + random() * 28,
+    phase: random() * Math.PI * 2,
+  };
+}
+
+function writeWindPosition(positions: Float32Array, index: number, seed: WindParticleState, globe: GlobeMethods) {
+  const coords = globe.getCoords(seed.lat, seed.lng, WIND_PARTICLE_ALTITUDE);
+  positions[index * 3] = coords.x;
+  positions[index * 3 + 1] = coords.y;
+  positions[index * 3 + 2] = coords.z;
+}
+
+export function createWindParticleSystem(
+  grid: EarthWindVectorGrid,
+  globe: GlobeMethods,
+  count = WIND_PARTICLE_COUNT,
+  random: () => number = Math.random,
+): WindParticleSystem {
+  const particleCount = Math.max(1, count);
+  const positions = new Float32Array(particleCount * 3);
+  const speeds = new Float32Array(particleCount);
+  const sizes = new Float32Array(particleCount);
+  const phases = new Float32Array(particleCount);
+  const alphas = new Float32Array(particleCount);
+  const seeds: WindParticleState[] = [];
+
+  for (let index = 0; index < particleCount; index += 1) {
+    const seed = createWindSeed(random);
+    const sample = sampleWindGrid(grid, seed.lat, seed.lng);
+    seeds.push(seed);
+    speeds[index] = sample.speed;
+    sizes[index] = 1.35 + random() * 0.85;
+    phases[index] = seed.phase;
+    alphas[index] = 0.55 + random() * 0.35;
+    writeWindPosition(positions, index, seed, globe);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+  geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geometry.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
+
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      time: { value: 0 },
+      opacity: { value: 0 },
+    },
+    vertexShader: `
+      attribute float aSpeed;
+      attribute float aSize;
+      attribute float aPhase;
+      attribute float aAlpha;
+      uniform float time;
+      uniform float opacity;
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        float speedRatio = clamp(aSpeed / 24.0, 0.0, 1.0);
+        vec3 slowColor = vec3(0.36, 0.82, 0.80);
+        vec3 mediumColor = vec3(0.72, 0.96, 0.91);
+        vec3 fastColor = vec3(0.95, 1.0, 1.0);
+        vColor = mix(slowColor, mediumColor, smoothstep(0.0, 8.0, aSpeed));
+        vColor = mix(vColor, fastColor, smoothstep(10.0, 24.0, aSpeed));
+        float shimmer = 0.92 + 0.08 * sin(time * 0.0011 + aPhase);
+        vAlpha = opacity * aAlpha * (0.42 + speedRatio * 0.58) * shimmer;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * (0.82 + speedRatio * 0.36) * (300.0 / max(90.0, -mvPosition.z));
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        float distanceToCenter = length(gl_PointCoord - vec2(0.5));
+        if (distanceToCenter > 0.5) discard;
+        float glow = pow(1.0 - distanceToCenter * 2.0, 2.2);
+        gl_FragColor = vec4(vColor * (0.82 + glow * 1.35), glow * vAlpha);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  points.renderOrder = 5;
+  points.raycast = () => undefined;
+  return { points, material, seeds, positions, speeds, lastTime: null, random, grid };
+}
+
+export function updateWindParticleSystem(system: WindParticleSystem, globe: GlobeMethods, time: number) {
+  if (system.lastTime === null) {
+    system.lastTime = time;
+    return;
+  }
+  const deltaSeconds = Math.max(0, Math.min(0.12, (time - system.lastTime) / 1000));
+  system.lastTime = time;
+  if (deltaSeconds === 0) return;
+
+  for (let index = 0; index < system.seeds.length; index += 1) {
+    let seed = system.seeds[index];
+    const stepped = advanceWindParticle(seed, system.grid, deltaSeconds);
+    seed = { lat: stepped.lat, lng: stepped.lng, age: stepped.age, lifetime: seed.lifetime, phase: seed.phase };
+    if (stepped.age >= seed.lifetime || stepped.speed < 0.03) {
+      seed = createWindSeed(system.random);
+    }
+    system.seeds[index] = seed;
+    const sample = sampleWindGrid(system.grid, seed.lat, seed.lng);
+    system.speeds[index] = sample.speed;
+    writeWindPosition(system.positions, index, seed, globe);
+  }
+
+  system.points.geometry.attributes.position.needsUpdate = true;
+  system.points.geometry.attributes.aSpeed.needsUpdate = true;
 }
 
 export function cityLightSeed(point: EarthCityLight): number {

@@ -40,6 +40,72 @@ export type EarthScienceData = {
   cityLights?: { source: string; sampleDate: string; points: EarthCityLight[] };
 };
 
+export type WindVectorSample = {
+  u: number;
+  v: number;
+  speed: number;
+};
+
+export type WindParticleState = {
+  lat: number;
+  lng: number;
+  age: number;
+  lifetime: number;
+  phase: number;
+};
+
+export const WIND_VISUAL_TIME_SCALE = 10_800;
+const EARTH_RADIUS_METERS = 6_371_000;
+
+export function sampleWindGrid(grid: EarthWindVectorGrid, lat: number, lng: number): WindVectorSample {
+  const clampedLat = Math.max(-90, Math.min(90, lat));
+  const normalizedLng = ((((lng - grid.lon0) % 360) + 360) % 360) + grid.lon0;
+  const x = (normalizedLng - grid.lon0) / grid.dx;
+  const y = (clampedLat - grid.lat0) / grid.dy;
+  const x0 = Math.floor(x);
+  const y0 = Math.max(0, Math.min(grid.ny - 1, Math.floor(y)));
+  const y1 = Math.min(grid.ny - 1, y0 + 1);
+  const x1 = (x0 + 1) % grid.nx;
+  const wrappedX0 = ((x0 % grid.nx) + grid.nx) % grid.nx;
+  const tx = x - Math.floor(x);
+  const ty = y - Math.floor(y);
+
+  const interpolate = (values: number[]) => {
+    const topLeft = values[y0 * grid.nx + wrappedX0];
+    const topRight = values[y0 * grid.nx + x1];
+    const bottomLeft = values[y1 * grid.nx + wrappedX0];
+    const bottomRight = values[y1 * grid.nx + x1];
+    const top = topLeft + (topRight - topLeft) * tx;
+    const bottom = bottomLeft + (bottomRight - bottomLeft) * tx;
+    return (top + (bottom - top) * ty) / grid.scale;
+  };
+
+  const u = interpolate(grid.u);
+  const v = interpolate(grid.v);
+  return { u, v, speed: Math.hypot(u, v) };
+}
+
+export function advanceWindParticle(
+  particle: WindParticleState,
+  grid: EarthWindVectorGrid,
+  deltaSeconds: number,
+  timeScale = WIND_VISUAL_TIME_SCALE,
+): WindParticleState & WindVectorSample {
+  const sample = sampleWindGrid(grid, particle.lat, particle.lng);
+  const age = particle.age + deltaSeconds;
+  if (sample.speed < 1e-6) {
+    return { ...particle, age, ...sample };
+  }
+
+  const distanceDegrees = ((sample.speed * deltaSeconds * timeScale) / EARTH_RADIUS_METERS) * (180 / Math.PI);
+  const lat = Math.max(-89.5, Math.min(89.5, particle.lat + (sample.v / sample.speed) * distanceDegrees));
+  const cosLat = Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+  const lng =
+    ((((particle.lng + (sample.u / sample.speed) * (distanceDegrees / cosLat) + 180) % 360) + 360) % 360) - 180;
+
+  return { ...particle, age, lat, lng, ...sample };
+}
+
 let scienceDataPromise: Promise<EarthScienceData> | null = null;
 
 function loadScienceData(signal: AbortSignal): Promise<EarthScienceData> {

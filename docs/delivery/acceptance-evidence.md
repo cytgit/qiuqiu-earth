@@ -202,3 +202,24 @@
 ### Follow-up
 
 - 第 2 步才切换 GPU 粒子为 U/V 双线性采样；本轮不提前改变风场动画。
+
+## GFS wind particle vector sampling addendum
+
+- Date: 2026-12-16.
+- Scope: 风场移动粒子改用完整 GFS 10m U/V 网格，洋流与云层保持不变。
+- Deployment: 项目规则限定为本地交付，未线上部署。
+
+| Requirement    | Method                     | Result                                                                | Artifact                |
+| -------------- | -------------------------- | --------------------------------------------------------------------- | ----------------------- |
+| U/V 双线性采样 | 单元测试                   | 首点、经度接缝和小数点插值正确                                        | `earthScience.test.ts`  |
+| 风向与风速驱动 | 单元测试                   | 常量 `10 m/s` U 风向右推进约 `0.971°`/模拟秒，无随机速度              | `earthScience.test.ts`  |
+| 粒子系统接入   | Playwright                 | `data-wind-render=vector-grid`，数据日期 `2014-01-31`，网格 `360x181` | `earth-layers.spec.ts`  |
+| 视觉回归       | Playwright 截图            | 风场粒子开始/运动两帧截图生成                                         | `earth-wind-gfs-grid-*` |
+| 性能           | Playwright rAF             | 风场开启场景 60.7fps                                                  | `performance.spec.ts`   |
+| 全量回归       | Vitest + Playwright + Vite | Vitest 61 项、Playwright 27 项通过、3 项 GPU 专用跳过                 | 测试日志                |
+
+### Known limitations
+
+- 使用 2014 GFS 10m 历史样例，不是实时风场。
+- 演示加速为 1 秒对应 3 小时。
+- 云层尚未接入该风场，也未使用云层高度风。

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import scienceLayersData from '../../../public/earth/science-layers.json';
+import { advanceWindParticle, sampleWindGrid, type EarthWindVectorGrid } from './earthScience';
 
 describe('GFS wind vector grid contract', () => {
   it('retains the complete 360 x 181 GFS vector grid', () => {
@@ -22,6 +23,40 @@ describe('GFS wind vector grid contract', () => {
     expect(grid.v[0]).toBe(75);
     expect(grid.u.every(Number.isInteger)).toBe(true);
     expect(grid.v.every(Number.isInteger)).toBe(true);
+  });
+
+  it('bilinearly samples the grid and wraps longitude at the seam', () => {
+    const grid = scienceLayersData.wind.grid;
+    expect(sampleWindGrid(grid, 90, 0)).toEqual({
+      u: -4.76,
+      v: 0.75,
+      speed: expect.closeTo(Math.hypot(-4.76, 0.75), 5),
+    });
+
+    const seam = sampleWindGrid(grid, 90, -0.5);
+    expect(seam.u).toBeCloseTo((grid.u[359] + grid.u[0]) / 2 / grid.scale, 6);
+    expect(seam.v).toBeCloseTo((grid.v[359] + grid.v[0]) / 2 / grid.scale, 6);
+  });
+
+  it('moves particles from U/V direction and speed rather than random velocity', () => {
+    const constantGrid: EarthWindVectorGrid = {
+      nx: 2,
+      ny: 2,
+      lon0: 0,
+      lat0: 90,
+      dx: 180,
+      dy: -180,
+      scale: 100,
+      u: [1000, 1000, 1000, 1000],
+      v: [0, 0, 0, 0],
+    };
+    const step = advanceWindParticle({ lat: 0, lng: 0, age: 0, lifetime: 100, phase: 0 }, constantGrid, 1);
+
+    expect(step.u).toBe(10);
+    expect(step.v).toBe(0);
+    expect(step.speed).toBe(10);
+    expect(step.lat).toBe(0);
+    expect(step.lng).toBeCloseTo(0.971, 2);
   });
 
   it('keeps existing wind streamlines during the data-layer migration', () => {

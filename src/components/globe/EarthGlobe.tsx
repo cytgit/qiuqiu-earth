@@ -21,11 +21,14 @@ import {
   createCityLightsPoints,
   createCloudMaterial,
   createFlowParticleSystem,
+  createWindParticleSystem,
   getEarthPathColor,
   getEarthPathMotion,
   earthSunDirection,
   updateFlowParticleSystem,
+  updateWindParticleSystem,
   type FlowParticleSystem,
+  type WindParticleSystem,
 } from './earthVisuals';
 
 type EarthGlobeProps = {
@@ -234,7 +237,7 @@ export function EarthGlobe({
     cityLights: layers.cityLights ? 1 : 0,
     dayNight: layers.dayNight ? 1 : 0,
   });
-  const flowSystemsRef = useRef<{ currents?: FlowParticleSystem; wind?: FlowParticleSystem }>({});
+  const flowSystemsRef = useRef<{ currents?: FlowParticleSystem; wind?: WindParticleSystem }>({});
   const cityLightSystemRef = useRef<ReturnType<typeof createCityLightsPoints> | null>(null);
   layerStateRef.current = layers;
 
@@ -329,7 +332,7 @@ export function EarthGlobe({
           currents.points.visible = amounts.currents > 0.004;
         }
         if (wind) {
-          updateFlowParticleSystem(wind, globe, reducedMotion ? 0 : now);
+          if (!reducedMotion) updateWindParticleSystem(wind, globe, now);
           wind.material.uniforms.time.value = reducedMotion ? 0 : now;
           wind.material.uniforms.opacity.value = amounts.wind * 0.8;
           wind.points.visible = amounts.wind > 0.004;
@@ -363,11 +366,7 @@ export function EarthGlobe({
       scene.add(currents.points);
     }
     if (!flowSystemsRef.current.wind) {
-      const wind = createFlowParticleSystem(
-        scienceData.wind.paths.map((path) => ({ ...path, layer: 'wind' as const })),
-        'wind',
-        globe,
-      );
+      const wind = createWindParticleSystem(scienceData.wind.grid, globe);
       flowSystemsRef.current.wind = wind;
       scene.add(wind.points);
     }
@@ -613,6 +612,10 @@ export function EarthGlobe({
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
       data-wind={layers.wind ? 'on' : 'off'}
+      data-wind-render="vector-grid"
+      data-wind-motion={layers.wind && !reducedMotion ? 'vector-advection' : 'static'}
+      data-wind-source-date={scienceData?.wind.sampleDate ?? 'unavailable'}
+      data-wind-grid={scienceData ? `${scienceData.wind.grid.nx}x${scienceData.wind.grid.ny}` : 'unavailable'}
       data-city-lights={layers.cityLights ? 'on' : 'off'}
       data-day-night={layers.dayNight ? 'on' : 'off'}
       data-city-light-motion={reducedMotion ? 'static' : 'breathing'}

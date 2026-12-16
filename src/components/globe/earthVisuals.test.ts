@@ -9,8 +9,10 @@ import {
   cityLightSeed,
   createCityLightsPoints,
   createCloudMaterial,
+  createWindParticleSystem,
   getEarthPathColor,
   getEarthPathMotion,
+  updateWindParticleSystem,
 } from './earthVisuals';
 
 const earthLand = { type: 'FeatureCollection', features: countryPolygons };
@@ -95,6 +97,43 @@ describe('city light rendering', () => {
     geometry.dispose();
     cloudTexture.dispose();
     material.dispose();
+  });
+});
+
+describe('GFS wind particle rendering', () => {
+  it('derives particle speed from the grid and advances its position', () => {
+    const grid = {
+      nx: 2,
+      ny: 2,
+      lon0: 0,
+      lat0: 90,
+      dx: 180,
+      dy: -180,
+      scale: 100,
+      u: [1000, 1000, 1000, 1000],
+      v: [0, 0, 0, 0],
+    };
+    const globe = {
+      getCoords: (lat: number, lng: number, altitude: number) => new THREE.Vector3(lng, lat, altitude),
+    } as unknown as GlobeMethods;
+    const values = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
+    let cursor = 0;
+    const random = () => values[cursor++ % values.length];
+    const system = createWindParticleSystem(grid, globe, 1, random);
+    const position = system.points.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const speed = system.points.geometry.getAttribute('aSpeed') as THREE.BufferAttribute;
+
+    expect(position.count).toBe(1);
+    expect(speed.getX(0)).toBe(10);
+    expect(system.material.vertexShader).toContain('attribute float aSpeed');
+
+    const initialLng = position.getX(0);
+    updateWindParticleSystem(system, globe, 0);
+    updateWindParticleSystem(system, globe, 1000);
+    expect(position.getX(0)).toBeGreaterThan(initialLng);
+
+    system.points.geometry.dispose();
+    system.material.dispose();
   });
 });
 
