@@ -223,3 +223,23 @@
 - 使用 2014 GFS 10m 历史样例，不是实时风场。
 - 演示加速为 1 秒对应 3 小时。
 - 云层尚未接入该风场，也未使用云层高度风。
+
+## Cloud-height GFS wind data addendum
+
+- Date: 2026-12-16.
+- Scope: 增加 `850/700/500 hPa` 云层高度风场快照，不改变云图和风场粒子渲染。
+- Deployment: 项目规则限定为本地交付，未线上部署。
+
+| Requirement  | Method                     | Result                                                   | Artifact                                    |
+| ------------ | -------------------------- | -------------------------------------------------------- | ------------------------------------------- |
+| 三层云层风场 | JSON 契约测试              | `850/700/500 hPa`，每层 `36 × 18`、648 点                | `cloud-wind.json`、`earthScience.test.ts`   |
+| 气象方向转换 | 首点数值校验               | 850hPa 首点 U=`-1003`、V=`-603`，对应 `-10.03/-6.03 m/s` | `earthScience.test.ts`                      |
+| 时间与许可   | 元信息校验                 | 快照 `2026-12-16T09:15`，CC BY 4.0，Open-Meteo 署名      | `cloud-wind.json`、`THIRD_PARTY_NOTICES.md` |
+| 资源与体积   | 构建 + 文件统计            | 新增 18,102 bytes；PWA 预缓存 81 项，约 16,602.53KiB     | 构建日志                                    |
+| 回归         | Vitest + TypeScript + Vite | Vitest 62 项、TypeScript、生产构建和 PWA 通过            | 测试日志                                    |
+
+### Known limitations
+
+- 10° 教学分辨率，不适合小尺度云运动。
+- 静态云图与本快照不是同一来源、同一时刻。
+- 本轮没有把该风场应用到云图。

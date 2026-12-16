@@ -17,10 +17,11 @@
 
 ## 科学流线
 
-| 文件                  | 数据来源                                                                                                   | 许可证/使用边界                                |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `science-layers.json` | [cambecc/earth](https://github.com/cambecc/earth) 中的 OSCAR 表层洋流样例与 NCEP GFS 10m 风场样例          | 仓库 MIT；页面标注教学样例日期，不代表实时数据 |
-| 同文件河流与湖泊路径  | [Natural Earth 1:110m physical vectors](https://www.naturalearthdata.com/downloads/110m-physical-vectors/) | 公有领域                                       |
+| 文件                  | 数据来源                                                                                                   | 许可证/使用边界                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `science-layers.json` | [cambecc/earth](https://github.com/cambecc/earth) 中的 OSCAR 表层洋流样例与 NCEP GFS 10m 风场样例          | 仓库 MIT；页面标注教学样例日期，不代表实时数据   |
+| 同文件河流与湖泊路径  | [Natural Earth 1:110m physical vectors](https://www.naturalearthdata.com/downloads/110m-physical-vectors/) | 公有领域                                         |
+| `cloud-wind.json`     | NOAA GFS `850/700/500 hPa` 风场快照，经 [Open-Meteo](https://open-meteo.com/) 获取                         | CC BY 4.0；署名 `Weather data by Open-Meteo.com` |
 
 当前样例日期：`2014-01-31`。该数据用于展示洋流和风场的运动方式与空间形态，不作为实时预报或精确科考数据。
 
@@ -40,6 +41,14 @@ python3 scripts/prepare_earth_layers.py
 ```
 
 脚本会下载公开样例数据，提取主要冷暖洋流、全球风场流线和完整 GFS 10m `U/V` 网格，将自然地球河流与湖泊转为球面路径和湖泊多边形，并写入紧凑 JSON。
+
+云层高度风场由以下脚本生成：
+
+```bash
+python3 scripts/fetch_cloud_wind.py
+```
+
+当前云层风场快照时间为 `2026-12-16T09:15`，使用 GFS 10° 教学网格，三层各 648 点。JSON 元信息保存 CC BY 4.0 许可和 Open-Meteo 署名；真正用于界面展示时必须同时显示署名链接。该数据尚未驱动云图。
 
 城市灯光点由以下脚本生成：
 

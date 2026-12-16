@@ -463,3 +463,26 @@
 
 - 使用 2014 GFS 10m 历史样例，不是实时数据。
 - 云层尚未接入风场或云层高度风。
+
+## Cloud-height wind data foundation
+
+- 状态：GFS 850/700/500 hPa 云层高度风场快照已本地保存
+- 日期：2026-12-16
+
+### 新增与改造
+
+- 新增 `scripts/fetch_cloud_wind.py` 和 `public/earth/cloud-wind.json`。
+- 使用 Open-Meteo `gfs_global` 数据，保存 850、700、500 hPa 三层风场。
+- 10° 教学网格，每层 648 点，方向转换为 U/V，精度 0.01m/s。
+- 数据元信息包含 CC BY 4.0、许可链接和 Open-Meteo 署名。
+- 本轮不驱动云图，现有风场与云层视觉不变。
+
+### 验证
+
+- Vitest：62 项通过
+- TypeScript、生产构建和 PWA 生成通过
+- PWA 预缓存：81 项，约 16,602.53KiB
+
+### 下一步
+
+- 使用云层高度风场驱动云图，并在界面展示 Open-Meteo 署名链接。

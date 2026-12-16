@@ -29,6 +29,23 @@ export type EarthWindVectorGrid = {
   v: number[];
 };
 
+export type EarthCloudWindLayer = {
+  levelHpa: number;
+  grid: EarthWindVectorGrid;
+};
+
+export type EarthCloudWindData = {
+  version: number;
+  model: string;
+  sampleDate: string;
+  source: string;
+  license: string;
+  licenseUrl: string;
+  attribution: string;
+  attributionUrl: string;
+  levels: EarthCloudWindLayer[];
+};
+
 export type EarthCityLight = { lat: number; lng: number; brightness: number };
 
 export type EarthScienceData = {

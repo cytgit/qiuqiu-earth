@@ -1,6 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import scienceLayersData from '../../../public/earth/science-layers.json';
+import cloudWindData from '../../../public/earth/cloud-wind.json';
 import { advanceWindParticle, sampleWindGrid, type EarthWindVectorGrid } from './earthScience';
+
+describe('cloud-height wind grid contract', () => {
+  it('stores 850, 700 and 500 hPa grids with license metadata', () => {
+    expect(cloudWindData.version).toBe(1);
+    expect(cloudWindData.model).toBe('gfs_global');
+    expect(cloudWindData.sampleDate).toBe('2026-12-16T09:15');
+    expect(cloudWindData.license).toBe('CC BY 4.0');
+    expect(cloudWindData.attributionUrl).toBe('https://open-meteo.com/');
+    expect(cloudWindData.levels.map((layer) => layer.levelHpa)).toEqual([850, 700, 500]);
+
+    for (const layer of cloudWindData.levels) {
+      expect(layer.grid.nx).toBe(36);
+      expect(layer.grid.ny).toBe(18);
+      expect(layer.grid.lon0).toBe(-180);
+      expect(layer.grid.lat0).toBe(85);
+      expect(layer.grid.dx).toBe(10);
+      expect(layer.grid.dy).toBe(-10);
+      expect(layer.grid.u).toHaveLength(648);
+      expect(layer.grid.v).toHaveLength(648);
+    }
+    expect(cloudWindData.levels[0].grid.u[0]).toBe(-1003);
+    expect(cloudWindData.levels[0].grid.v[0]).toBe(-603);
+  });
+});
 
 describe('GFS wind vector grid contract', () => {
   it('retains the complete 360 x 181 GFS vector grid', () => {
