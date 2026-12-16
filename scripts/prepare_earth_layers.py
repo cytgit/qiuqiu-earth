@@ -115,6 +115,40 @@ def vector_sampler(records: list[dict]) -> tuple:
     return sample
 
 
+def make_wind_grid(records: list[dict]) -> dict:
+    u_record, v_record = records
+    u_header, v_header = u_record["header"], v_record["header"]
+    if u_header["parameterNumberName"] != "U-component_of_wind":
+        raise ValueError("first wind record must be the U component")
+    if v_header["parameterNumberName"] != "V-component_of_wind":
+        raise ValueError("second wind record must be the V component")
+
+    grid_fields = ("nx", "ny", "lo1", "la1", "dx", "dy")
+    if any(u_header[field] != v_header[field] for field in grid_fields):
+        raise ValueError("wind component grids do not share the same dimensions")
+
+    u_data = u_record["data"]
+    v_data = v_record["data"]
+    expected_points = int(u_header["nx"]) * int(u_header["ny"])
+    if len(u_data) != expected_points or len(v_data) != expected_points:
+        raise ValueError("wind component data length does not match the grid dimensions")
+    if any(value is None for value in u_data) or any(value is None for value in v_data):
+        raise ValueError("wind grid contains missing values")
+
+    scale = 100
+    return {
+        "nx": int(u_header["nx"]),
+        "ny": int(u_header["ny"]),
+        "lon0": float(u_header["lo1"]),
+        "lat0": float(u_header["la1"]),
+        "dx": float(u_header["dx"]),
+        "dy": -abs(float(u_header["dy"])),
+        "scale": scale,
+        "u": [round(float(value) * scale) for value in u_data],
+        "v": [round(float(value) * scale) for value in v_data],
+    }
+
+
 def trace_path(sample, lat: float, lon: float, step_deg: float, steps: int, sign: float, min_speed: float) -> list[list[float]]:
     points = [[round(lat, 3), round(((lon + 180.0) % 360.0) - 180.0, 3), 0.012]]
     for _ in range(steps):
@@ -258,13 +292,15 @@ def main() -> None:
     lakes_source = fetch_json(LAKES_URL)
 
     currents = make_current_layers(vector_sampler(currents_source))
-    winds = make_wind_layers(vector_sampler(wind_source))
+    wind_sample = vector_sampler(wind_source)
+    wind_grid = make_wind_grid(wind_source)
+    winds = make_wind_layers(wind_sample)
     rivers = extract_line_paths(rivers_source)
     lakes = extract_lake_outlines(lakes_source)
     lake_polygons = extract_lake_polygons(lakes_source)
 
     payload = {
-        "version": 1,
+        "version": 2,
         "currents": {
             "sampleDate": currents_source[0]["header"]["refTime"][:10],
             "source": "OSCAR surface currents, via cambecc/earth (MIT)",
@@ -273,6 +309,7 @@ def main() -> None:
         "wind": {
             "sampleDate": wind_source[0]["header"]["refTime"][:10],
             "source": "NCEP GFS 10m wind, via cambecc/earth (MIT)",
+            "grid": wind_grid,
             "paths": winds,
         },
         "rivers": {"source": "Natural Earth 1:110m public domain", "paths": rivers},

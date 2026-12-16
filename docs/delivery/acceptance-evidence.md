@@ -184,3 +184,21 @@
 ### Rollback
 
 恢复 Three.js `earth_clouds_1024.png`、旧云层 Shader、湖泊高度 `0.012` 和河流静态样式即可。无接口、存储或服务端数据迁移。
+
+## Full GFS wind U/V grid addendum
+
+- Date: 2026-12-16.
+- Scope: 保存完整 GFS 10m 风场 U/V 网格，不改变当前流线视觉。
+- Deployment: 项目规则限定为本地交付，未线上部署。
+
+| Requirement  | Method                     | Result                                                    | Artifact                                      |
+| ------------ | -------------------------- | --------------------------------------------------------- | --------------------------------------------- |
+| 完整风场网格 | JSON 契约测试              | `360 × 181`，U/V 各 `65,160` 点，无缺失值                 | `science-layers.json`、`earthScience.test.ts` |
+| 精度与方向   | 首点和尺寸校验             | `scale=100`，首点 U=`-476`、V=`75`，对应 `-4.76/0.75 m/s` | `earthScience.test.ts`                        |
+| 兼容现有渲染 | 回归测试                   | 154 条风场流线继续保留，当前视觉不变                      | `earthScience.test.ts`、现有 Playwright       |
+| 数据体积     | 文件统计                   | `science-layers.json` 约 `735KB`，PWA 预缓存约 `16.6MiB`  | 构建日志                                      |
+| 自动化验证   | Vitest + TypeScript + Vite | 风场契约测试、TypeScript、生产构建和 PWA 生成通过         | 测试日志                                      |
+
+### Follow-up
+
+- 第 2 步才切换 GPU 粒子为 U/V 双线性采样；本轮不提前改变风场动画。

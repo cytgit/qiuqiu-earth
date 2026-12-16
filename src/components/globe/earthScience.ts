@@ -17,12 +17,24 @@ type RawEarthPath = {
   kind?: 'warm' | 'cold';
 };
 
+export type EarthWindVectorGrid = {
+  nx: number;
+  ny: number;
+  lon0: number;
+  lat0: number;
+  dx: number;
+  dy: number;
+  scale: number;
+  u: number[];
+  v: number[];
+};
+
 export type EarthCityLight = { lat: number; lng: number; brightness: number };
 
 export type EarthScienceData = {
   version: number;
   currents: { sampleDate: string; source: string; paths: RawEarthPath[] };
-  wind: { sampleDate: string; source: string; paths: RawEarthPath[] };
+  wind: { sampleDate: string; source: string; grid: EarthWindVectorGrid; paths: RawEarthPath[] };
   rivers: { source: string; paths: RawEarthPath[] };
   lakes: { source: string; paths: RawEarthPath[]; polygons?: object[] };
   cityLights?: { source: string; sampleDate: string; points: EarthCityLight[] };

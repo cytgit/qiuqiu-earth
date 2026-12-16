@@ -6,14 +6,14 @@
 
 ## 云图
 
-| 文件                    | 来源                                                                                                   | 许可证   | 处理                                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------- |
-| `earth-day-2k.jpg`      | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg)  | MIT      | 地球页与日地月场景共用的真实日间地表                                                                     |
-| `earth-lights-2k.png`   | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_lights_2048.png) | MIT      | 地球页与日地月场景共用的城市夜光                                                                         |
-| `earth-clouds-2k.png`   | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) | MIT      | 厚云和薄云两层使用同一真实云图的不同尺度与旋转                                                           |
-| `city-lights.json`      | 项目夜间灯光纹理                                                                                       | 项目生成 | 按 `0.15°` 空间分区提取 28,000 个真实亮像素，并施加确定性亚像素抖动；`scripts/extract_city_lights.swift` |
-| `earth-normal-2k.jpg`   | [Three.js Earth normal map](https://threejs.org/examples/textures/planets/earth_normal_2048.jpg)       | MIT      | 地表法线                                                                                                 |
-| `earth-specular-2k.jpg` | [Three.js Earth specular map](https://threejs.org/examples/textures/planets/earth_specular_2048.jpg)   | MIT      | 海洋高光与陆地粗糙度                                                                                     |
+| 文件                    | 来源                                                                                                      | 许可证    | 处理                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
+| `earth-day-2k.jpg`      | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg)     | MIT       | 地球页与日地月场景共用的真实日间地表                                                                     |
+| `earth-lights-2k.png`   | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_lights_2048.png)    | MIT       | 地球页与日地月场景共用的城市夜光                                                                         |
+| `earth-clouds-2k.jpg`   | [Solar System Scope Earth clouds](https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg) | CC BY 4.0 | 2048×1024 单层云图，固定球面坐标，仅保留透明呼吸与极区衰减                                               |
+| `city-lights.json`      | 项目夜间灯光纹理                                                                                          | 项目生成  | 按 `0.15°` 空间分区提取 28,000 个真实亮像素，并施加确定性亚像素抖动；`scripts/extract_city_lights.swift` |
+| `earth-normal-2k.jpg`   | [Three.js Earth normal map](https://threejs.org/examples/textures/planets/earth_normal_2048.jpg)          | MIT       | 地表法线                                                                                                 |
+| `earth-specular-2k.jpg` | [Three.js Earth specular map](https://threejs.org/examples/textures/planets/earth_specular_2048.jpg)      | MIT       | 海洋高光与陆地粗糙度                                                                                     |
 
 ## 科学流线
 
@@ -24,13 +24,21 @@
 
 当前样例日期：`2014-01-31`。该数据用于展示洋流和风场的运动方式与空间形态，不作为实时预报或精确科考数据。
 
+风场数据现在同时保存完整 `360 × 181` GFS 10m `U/V` 网格：
+
+- 两个分量各 `65,160` 个点。
+- `scale = 100`，即存储整数 `100` 表示 `1.00 m/s`。
+- 原始 GFS 样例文件 `713,591` bytes，SHA-256：`e3c37671f43e2550c4f420bd398d36400a927342fa0aba1a951d1bda17dc8995`。
+- `science-layers.json` 由约 164KB 增至约 735KB。
+- 当前风场渲染仍使用 `paths` 教学流线；完整网格用于下一步 GPU 粒子按真实 U/V 方向与风速运动。
+
 ## 生成方式
 
 ```bash
 python3 scripts/prepare_earth_layers.py
 ```
 
-脚本会下载公开样例数据，提取主要冷暖洋流和全球风场流线，将自然地球河流与湖泊转为球面路径和湖泊多边形，并写入紧凑 JSON。
+脚本会下载公开样例数据，提取主要冷暖洋流、全球风场流线和完整 GFS 10m `U/V` 网格，将自然地球河流与湖泊转为球面路径和湖泊多边形，并写入紧凑 JSON。
 
 城市灯光点由以下脚本生成：
 
