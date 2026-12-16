@@ -116,7 +116,7 @@ test('hotspots meet touch and focus requirements', async ({ page }) => {
   expect(Number.parseFloat(outlineWidth)).toBeGreaterThanOrEqual(2);
 });
 
-test('earth renders surface-anchored clouds and flowing blue rivers', async ({ page }) => {
+test('earth renders wind-advected clouds and flowing blue rivers', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       'earth-spin:science-layers:v2',
@@ -137,7 +137,9 @@ test('earth renders surface-anchored clouds and flowing blue rivers', async ({ p
   const globe = page.getByTestId('earth-globe');
   await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
   await expect(globe).toHaveAttribute('data-cloud-anchor', 'globe-surface');
-  await expect(globe).toHaveAttribute('data-cloud-motion', 'breathing');
+  await expect(globe).toHaveAttribute('data-cloud-wind', '700hPa');
+  await expect(globe).toHaveAttribute('data-cloud-wind-date', '2026-12-16T09:15');
+  await expect(globe).toHaveAttribute('data-cloud-motion', 'wind-advection');
   await expect(globe).toHaveAttribute('data-rivers', 'on');
   await expect(globe).toHaveAttribute('data-river-motion', 'flowing');
   await page.waitForTimeout(900);

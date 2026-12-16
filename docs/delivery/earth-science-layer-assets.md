@@ -10,7 +10,7 @@
 | ----------------------- | --------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
 | `earth-day-2k.jpg`      | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg)     | MIT       | 地球页与日地月场景共用的真实日间地表                                                                     |
 | `earth-lights-2k.png`   | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_lights_2048.png)    | MIT       | 地球页与日地月场景共用的城市夜光                                                                         |
-| `earth-clouds-2k.jpg`   | [Solar System Scope Earth clouds](https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg) | CC BY 4.0 | 2048×1024 单层云图，固定球面坐标，仅保留透明呼吸与极区衰减                                               |
+| `earth-clouds-2k.jpg`   | [Solar System Scope Earth clouds](https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg) | CC BY 4.0 | 2048×1024 单层云图；700hPa GFS 风场驱动有界流图运动，并保留透明呼吸与极区衰减                            |
 | `city-lights.json`      | 项目夜间灯光纹理                                                                                          | 项目生成  | 按 `0.15°` 空间分区提取 28,000 个真实亮像素，并施加确定性亚像素抖动；`scripts/extract_city_lights.swift` |
 | `earth-normal-2k.jpg`   | [Three.js Earth normal map](https://threejs.org/examples/textures/planets/earth_normal_2048.jpg)          | MIT       | 地表法线                                                                                                 |
 | `earth-specular-2k.jpg` | [Three.js Earth specular map](https://threejs.org/examples/textures/planets/earth_specular_2048.jpg)      | MIT       | 海洋高光与陆地粗糙度                                                                                     |
@@ -48,7 +48,7 @@ python3 scripts/prepare_earth_layers.py
 python3 scripts/fetch_cloud_wind.py
 ```
 
-当前云层风场快照时间为 `2026-12-16T09:15`，使用 GFS 10° 教学网格，三层各 648 点。JSON 元信息保存 CC BY 4.0 许可和 Open-Meteo 署名；真正用于界面展示时必须同时显示署名链接。该数据尚未驱动云图。
+当前云层风场快照时间为 `2026-12-16T09:15`，使用 GFS 10° 教学网格，三层各 648 点。JSON 元信息保存 CC BY 4.0 许可和 Open-Meteo 署名；云层当前使用 700hPa 层驱动，界面状态区已加入署名链接。云图本身仍为静态素材，不代表同一时刻的卫星云图。
 
 城市灯光点由以下脚本生成：
 

@@ -3,12 +3,14 @@ import type { GlobeMethods } from 'react-globe.gl';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import cityLightData from '../../../public/earth/city-lights.json';
+import cloudWindData from '../../../public/earth/cloud-wind.json';
 import scienceLayersData from '../../../public/earth/science-layers.json';
 import { countryPolygons } from '../../content/countries';
 import {
   cityLightSeed,
   createCityLightsPoints,
   createCloudMaterial,
+  createCloudWindTexture,
   createWindParticleSystem,
   getEarthPathColor,
   getEarthPathMotion,
@@ -138,24 +140,47 @@ describe('GFS wind particle rendering', () => {
 });
 
 describe('cloud and water path rendering', () => {
-  it('uses a surface-anchored cloud texture without liquid UV animation', () => {
+  it('uses bounded spatial wind advection without unbounded UV flow', () => {
     const texture = new THREE.Texture();
-    const material = createCloudMaterial(texture);
+    const windTexture = createCloudWindTexture(cloudWindData);
+    const material = createCloudMaterial(texture, windTexture);
 
     expect(material.blending).toBe(THREE.NormalBlending);
     expect(material.transparent).toBe(true);
     expect(material.depthWrite).toBe(false);
     expect(material.uniforms.layerOpacity.value).toBeCloseTo(0.42);
+    expect(material.uniforms.cloudWindMap.value).toBe(windTexture);
+    expect(material.fragmentShader).toContain('sampler2D cloudWindMap');
+    expect(material.fragmentShader).toContain('vec2 decodeCloudWind');
+    expect(material.fragmentShader).toContain('float phase0');
+    expect(material.fragmentShader).toContain('float phase1');
     expect(material.fragmentShader).toContain('float polarFade');
-    expect(material.fragmentShader).toContain('texture2D(cloudMap, vUv).r');
     expect(material.fragmentShader).toContain('float breathing');
     expect(material.fragmentShader).not.toContain('weatherWarp');
-    expect(material.fragmentShader).not.toContain('warpUv');
     expect(material.fragmentShader).not.toContain('warpedUv');
-    expect(material.fragmentShader).not.toContain('vec2 flow');
+    expect(material.fragmentShader).not.toContain('time * 0.0000048');
 
     texture.dispose();
+    windTexture.dispose();
     material.dispose();
+  });
+
+  it('encodes 700hPa wind into a south-to-north RG texture', () => {
+    const texture = createCloudWindTexture(cloudWindData);
+    const bytes = texture.image.data as Uint8Array;
+    const layer = cloudWindData.levels.find((item) => item.levelHpa === 700);
+    expect(layer).toBeDefined();
+    const grid = layer!.grid;
+    const southRow = (grid.ny - 1) * grid.nx;
+
+    expect(texture.image.width).toBe(36);
+    expect(texture.image.height).toBe(18);
+    expect(bytes).toHaveLength(36 * 18 * 4);
+    expect(bytes[0]).toBe(Math.round(((grid.u[southRow] / grid.scale / 64) * 0.5 + 0.5) * 255));
+    expect(bytes[1]).toBe(Math.round(((grid.v[southRow] / grid.scale / 64) * 0.5 + 0.5) * 255));
+    expect(bytes[3]).toBe(255);
+
+    texture.dispose();
   });
 
   it('keeps lake outlines at the same altitude as the lake fill', () => {

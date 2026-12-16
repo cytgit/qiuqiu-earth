@@ -22,6 +22,9 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await expect(globe).toHaveAttribute('data-atmosphere', 'on');
   await expect(globe).toHaveAttribute('data-clouds', 'on');
   await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
+  await expect(globe).toHaveAttribute('data-cloud-wind', '700hPa');
+  await expect.poll(async () => globe.getAttribute('data-cloud-wind-date')).not.toBe('unavailable');
+  await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toBeVisible();
   await expect(globe).toHaveAttribute('data-currents', 'on');
   await expect(globe).toHaveAttribute('data-rivers', 'off');
   await expect(globe).toHaveAttribute('data-wind', 'off');

@@ -31,7 +31,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
     id: 'clouds',
     label: '云层',
     shortLabel: '云层',
-    description: '云在天空中慢慢移动，有时遮住陆地，有时露出海洋。',
+    description: '云层由 700hPa 云层高度风场驱动缓慢移动，同时保留昼夜受光和轻微透明呼吸。',
     accent: '#f2fbff',
   },
   {

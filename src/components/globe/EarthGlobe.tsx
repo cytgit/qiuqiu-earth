@@ -20,6 +20,7 @@ import {
   createAtmosphereMaterial,
   createCityLightsPoints,
   createCloudMaterial,
+  createCloudWindTexture,
   createFlowParticleSystem,
   createWindParticleSystem,
   getEarthPathColor,
@@ -145,6 +146,8 @@ export function EarthGlobe({
     return { day, night, clouds, normal, specular };
   }, []);
 
+  const cloudWindTexture = useMemo(() => createCloudWindTexture(scienceData?.cloudWind ?? null), [scienceData]);
+
   const globeMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -225,7 +228,10 @@ export function EarthGlobe({
 
   const atmosphereLowMaterial = useMemo(() => createAtmosphereMaterial(false), []);
   const atmosphereHighMaterial = useMemo(() => createAtmosphereMaterial(true), []);
-  const cloudMaterial = useMemo(() => createCloudMaterial(globeTextures.clouds), [globeTextures.clouds]);
+  const cloudMaterial = useMemo(
+    () => createCloudMaterial(globeTextures.clouds, cloudWindTexture),
+    [cloudWindTexture, globeTextures.clouds],
+  );
 
   const layerObjectsRef = useRef(new Map<SurfaceLayerKind, THREE.Object3D>());
   const layerStateRef = useRef(layers);
@@ -271,6 +277,7 @@ export function EarthGlobe({
       globeTextures.normal.dispose();
       globeTextures.specular.dispose();
       globeMaterial.dispose();
+      cloudWindTexture.dispose();
       atmosphereLowMaterial.dispose();
       atmosphereHighMaterial.dispose();
       cloudMaterial.dispose();
@@ -284,7 +291,7 @@ export function EarthGlobe({
         cityLightSystemRef.current.material.dispose();
       }
     };
-  }, [atmosphereHighMaterial, atmosphereLowMaterial, cloudMaterial, globeMaterial, globeTextures]);
+  }, [atmosphereHighMaterial, atmosphereLowMaterial, cloudMaterial, cloudWindTexture, globeMaterial, globeTextures]);
 
   useEffect(() => {
     let frame = 0;
@@ -607,7 +614,9 @@ export function EarthGlobe({
       data-clouds={layers.clouds ? 'on' : 'off'}
       data-cloud-render="single-layer"
       data-cloud-anchor="globe-surface"
-      data-cloud-motion={reducedMotion ? 'static' : 'breathing'}
+      data-cloud-wind={scienceData?.cloudWind ? '700hPa' : 'unavailable'}
+      data-cloud-wind-date={scienceData?.cloudWind.sampleDate ?? 'unavailable'}
+      data-cloud-motion={reducedMotion ? 'static' : scienceData?.cloudWind ? 'wind-advection' : 'breathing'}
       data-currents={layers.currents ? 'on' : 'off'}
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
@@ -690,7 +699,22 @@ export function EarthGlobe({
       {showScienceLayers && (layers.currents || layers.rivers || layers.wind || layers.cityLights) ? (
         <p className={`earth-layer-status ${scienceError ? 'is-error' : ''}`.trim()} role="status">
           {scienceError ??
-            (scienceData ? `洋流与风场教学数据 · ${scienceData.currents.sampleDate}` : '正在准备科学图层…')}
+            (scienceData ? (
+              <>
+                洋流与风场教学数据 · {scienceData.currents.sampleDate}
+                {layers.clouds ? (
+                  <span>
+                    {' '}
+                    · 云层驱动风 700hPa · {scienceData.cloudWind.sampleDate} ·{' '}
+                    <a href={scienceData.cloudWind.attributionUrl} target="_blank" rel="noreferrer">
+                      {scienceData.cloudWind.attribution}
+                    </a>
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              '正在准备科学图层…'
+            ))}
         </p>
       ) : null}
 

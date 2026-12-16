@@ -3827,8 +3827,9 @@ button {
   margin: 0;
   color: var(--earth-muted, #9bbcb6);
   font-size: 11px;
+  max-width: min(760px, calc(100% - 32px));
   line-height: 1.4;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .earth-layer-status.is-error {
@@ -4121,4 +4122,20 @@ button {
   .earth-day-night {
     flex: 0 0 auto;
   }
+}
+
+.earth-layer-status a {
+  color: #b7f5e8;
+  pointer-events: auto;
+  text-decoration-color: color-mix(in srgb, #b7f5e8 55%, transparent);
+  text-underline-offset: 2px;
+}
+
+.earth-layer-status a:hover {
+  color: #e3fff8;
+}
+
+.earth-layer-status a:focus-visible {
+  outline: 2px solid #b7f5e8;
+  outline-offset: 2px;
 }

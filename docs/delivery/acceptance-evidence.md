@@ -243,3 +243,25 @@
 - 10° 教学分辨率，不适合小尺度云运动。
 - 静态云图与本快照不是同一来源、同一时刻。
 - 本轮没有把该风场应用到云图。
+
+## 700hPa cloud-wind advection addendum
+
+- Date: 2026-12-16.
+- Scope: 云图使用 700hPa GFS 风场进行有界流图运动，并完成 Open-Meteo 署名。
+- Deployment: 项目规则限定为本地交付，未线上部署。
+
+| Requirement    | Method                     | Result                                              | Artifact                           |
+| -------------- | -------------------------- | --------------------------------------------------- | ---------------------------------- |
+| 云层高度风纹理 | 单元测试                   | 36×18 RG DataTexture，南北行、首点和通道编码正确    | `earthVisuals.test.ts`             |
+| 有界运动       | Shader 契约                | 双相流图，无 `time *` 无界 UV flow                  | `earthVisuals.test.ts`             |
+| 场景接入       | Playwright                 | `data-cloud-wind=700hPa`，运动模式 `wind-advection` | `earth-layers.spec.ts`             |
+| 合规署名       | Playwright                 | Open-Meteo 署名链接可见且可聚焦                     | `earth-layers.spec.ts`             |
+| 视觉回归       | Playwright 截图            | 云层运动前后两帧截图生成                            | `earth-surface-cloud-river-flow-*` |
+| 性能           | rAF 测试                   | 云层与风场同时开启 61.3fps                          | `performance.spec.ts`              |
+| 全量回归       | Vitest + Playwright + Vite | Vitest 63 项、Playwright 27 项、3 项 GPU 专用跳过   | 测试日志                           |
+
+### Known limitations
+
+- 云图与风场快照不是同一观测时刻。
+- 700hPa 是代表性中层云驱动，不是逐云层真实运动。
+- 10° 风场适合大尺度云带，不包含小尺度湍流。

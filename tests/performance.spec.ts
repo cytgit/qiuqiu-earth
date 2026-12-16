@@ -45,7 +45,7 @@ test('wind vector particles keep the earth scene smooth', async ({ page }) => {
       JSON.stringify({
         dayNight: false,
         atmosphere: false,
-        clouds: false,
+        clouds: true,
         currents: false,
         rivers: false,
         wind: true,
