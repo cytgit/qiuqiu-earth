@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Download local Earth rendering textures used by the cosmic scene.
 
-Source assets are the public Three.js example planet textures. They are stored
-locally so the PWA never performs external image requests at runtime.
+Source assets are public planet textures from Three.js and Solar System Scope.
+They are stored locally so the PWA never performs external image requests at runtime.
 """
 
 from pathlib import Path
@@ -15,7 +15,7 @@ OUTPUT = ROOT / 'public' / 'textures'
 ASSETS = {
     'earth-day-2k.jpg': 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg',
     'earth-lights-2k.png': 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_lights_2048.png',
-    'earth-clouds-2k.png': 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_clouds_1024.png',
+    'earth-clouds-2k.jpg': 'https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg',
     'earth-normal-2k.jpg': 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_normal_2048.jpg',
     'earth-specular-2k.jpg': 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_specular_2048.jpg',
 }

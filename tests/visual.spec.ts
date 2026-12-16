@@ -116,7 +116,7 @@ test('hotspots meet touch and focus requirements', async ({ page }) => {
   expect(Number.parseFloat(outlineWidth)).toBeGreaterThanOrEqual(2);
 });
 
-test('earth renders one breathing cloud shell and blue river water', async ({ page }) => {
+test('earth renders surface-anchored clouds and flowing blue rivers', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       'earth-spin:science-layers:v2',
@@ -136,11 +136,18 @@ test('earth renders one breathing cloud shell and blue river water', async ({ pa
 
   const globe = page.getByTestId('earth-globe');
   await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
+  await expect(globe).toHaveAttribute('data-cloud-anchor', 'globe-surface');
   await expect(globe).toHaveAttribute('data-cloud-motion', 'breathing');
   await expect(globe).toHaveAttribute('data-rivers', 'on');
+  await expect(globe).toHaveAttribute('data-river-motion', 'flowing');
   await page.waitForTimeout(900);
   await page.screenshot({
-    path: 'output/playwright/screenshots/earth-single-cloud-river-blue.png',
+    path: 'output/playwright/screenshots/earth-surface-cloud-river-flow-start.png',
+    fullPage: true,
+  });
+  await page.waitForTimeout(1600);
+  await page.screenshot({
+    path: 'output/playwright/screenshots/earth-surface-cloud-river-flow-rotated.png',
     fullPage: true,
   });
 
@@ -148,6 +155,7 @@ test('earth renders one breathing cloud shell and blue river water', async ({ pa
   await page.reload();
   await enterEarth(page);
   await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-cloud-motion', 'static');
+  await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-river-motion', 'static');
 });
 
 test('portrait knowledge card becomes a bottom drawer', async ({ page }) => {

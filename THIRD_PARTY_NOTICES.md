@@ -4,8 +4,8 @@ The MIT license in `LICENSE` applies to the original source code and original pr
 
 ## Earth and astronomy textures
 
-- Three.js example Earth textures: day, night lights, clouds, normal, and specular maps. Source: <https://threejs.org/examples/textures/planets/>. License: MIT.
-- Solar System Scope sun texture. Source: <https://www.solarsystemscope.com/textures/>. License: CC BY 4.0.
+- Three.js example Earth textures: day, night lights, normal, and specular maps. Source: <https://threejs.org/examples/textures/planets/>. License: MIT.
+- Solar System Scope Earth cloud and sun textures. Source: <https://www.solarsystemscope.com/textures/>. License: CC BY 4.0.
 - Natural Earth vector and boundary data. Source: <https://www.naturalearthdata.com/>. Public domain.
 - NASA Moon and Earth reference material. NASA media usage guidelines apply. Source: <https://www.nasa.gov/nasa-brand-center/images-and-media/>.
 - Solar Wanderer code reference for the sun shader model. Source: <https://github.com/hyqzz/Solar-Wanderer>. License: MIT. The project uses an adapted implementation, not a direct runtime dependency.

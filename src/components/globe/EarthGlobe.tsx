@@ -22,6 +22,7 @@ import {
   createCloudMaterial,
   createFlowParticleSystem,
   getEarthPathColor,
+  getEarthPathMotion,
   earthSunDirection,
   updateFlowParticleSystem,
   type FlowParticleSystem,
@@ -128,7 +129,7 @@ export function EarthGlobe({
     const loader = new THREE.TextureLoader();
     const day = loader.load('/textures/earth-day-2k.jpg');
     const night = loader.load('/textures/earth-lights-2k.png');
-    const clouds = loader.load('/textures/earth-clouds-2k.png');
+    const clouds = loader.load('/textures/earth-clouds-2k.jpg');
     const normal = loader.load('/textures/earth-normal-2k.jpg');
     const specular = loader.load('/textures/earth-specular-2k.jpg');
     for (const texture of [day, night, clouds, normal, specular]) texture.anisotropy = 8;
@@ -573,48 +574,19 @@ export function EarthGlobe({
 
   const countryAltitude = (polygon: object) => {
     const layer = (polygon as { __layer?: string }).__layer;
-    if (layer === 'lake') return 0.012;
+    if (layer === 'lake') return 0.006;
     const country = getCountryForPolygon(polygon);
     if (country?.id === selectedCountryId) return 0.018;
     if (country?.id === hoveredCountryId) return 0.01;
     return 0.003;
   };
 
+  const pathMotion = (item: object) => getEarthPathMotion(item as EarthPathDatum, reducedMotion);
   const pathColor = (item: object) => getEarthPathColor(item as EarthPathDatum);
-
-  const pathStroke = (item: object) => {
-    const path = item as EarthPathDatum;
-    if (path.id.endsWith('-glow')) return path.layer === 'currents' ? 1.45 : 1.0;
-    if (path.layer === 'currents') return 0.62;
-    if (path.layer === 'wind') return 0.36;
-    if (path.layer === 'lakes') return 0.34;
-    return 0.42;
-  };
-
-  const pathDashLength = (item: object) => {
-    const path = item as EarthPathDatum;
-    if (path.id.endsWith('-glow')) return 1;
-    if (path.layer === 'currents') return 1;
-    if (path.layer === 'wind') return 0.08;
-    return 1;
-  };
-
-  const pathDashGap = (item: object) => {
-    const path = item as EarthPathDatum;
-    if (path.id.endsWith('-glow')) return 0;
-    if (path.layer === 'currents') return 0;
-    if (path.layer === 'wind') return 0.2;
-    return 0;
-  };
-
-  const pathAnimationTime = (item: object) => {
-    if (reducedMotion) return 0;
-    const path = item as EarthPathDatum;
-    if (path.id.endsWith('-glow')) return 0;
-    if (path.layer === 'currents') return 0;
-    if (path.layer === 'wind') return 7200;
-    return 0;
-  };
+  const pathStroke = (item: object) => pathMotion(item).stroke;
+  const pathDashLength = (item: object) => pathMotion(item).dashLength;
+  const pathDashGap = (item: object) => pathMotion(item).dashGap;
+  const pathAnimationTime = (item: object) => pathMotion(item).animationTime;
 
   const fallback = (
     <WorldMapFallback
@@ -635,9 +607,11 @@ export function EarthGlobe({
       data-atmosphere={layers.atmosphere ? 'on' : 'off'}
       data-clouds={layers.clouds ? 'on' : 'off'}
       data-cloud-render="single-layer"
+      data-cloud-anchor="globe-surface"
       data-cloud-motion={reducedMotion ? 'static' : 'breathing'}
       data-currents={layers.currents ? 'on' : 'off'}
       data-rivers={layers.rivers ? 'on' : 'off'}
+      data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
       data-wind={layers.wind ? 'on' : 'off'}
       data-city-lights={layers.cityLights ? 'on' : 'off'}
       data-day-night={layers.dayNight ? 'on' : 'off'}

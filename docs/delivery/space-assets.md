@@ -2,18 +2,18 @@
 
 ## 运行时素材
 
-| 文件                                  | 用途                     | 生成方式                                                                          | 授权/来源                                                                                              |
-| ------------------------------------- | ------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `public/textures/earth-2k.jpg`        | 三维地球球面纹理         | `scripts/generate_earth_texture.mjs`，基于 Natural Earth 国界数据绘制             | Natural Earth 为公有领域；通过 `world-atlas` npm 包使用                                                |
-| `public/textures/moon-2k.jpg`         | 旧版程序化月球纹理       | `scripts/generate_moon_texture.py`，程序化生成月海、环形山和高光                  | 本项目原创程序化纹理；保留用于回滚                                                                     |
-| `public/textures/moon-albedo-1k.jpg`  | 真实月球反照率纹理       | `scripts/fetch_moon_texture.py` 下载 Three.js 官方示例月面纹理                    | Three.js examples；来源：https://threejs.org/examples/textures/planets/moon_1024.jpg                   |
-| `public/textures/earth-night-2k.jpg`  | 地球夜面与城市灯光       | `scripts/generate_earth_texture.mjs`，基于 Natural Earth 陆地数据和城市灯光簇生成 | Natural Earth 公有领域；城市灯光为本项目程序化生成                                                     |
-| `public/textures/earth-day-2k.jpg`    | 宇宙场景真实地球白天地表 | `scripts/fetch_earth_textures.py` 下载 Three.js 官方示例地球纹理                  | Three.js examples；来源：https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg            |
-| `public/textures/earth-lights-2k.png` | 宇宙场景真实城市夜光     | `scripts/fetch_earth_textures.py` 下载 Three.js 官方示例地球纹理                  | Three.js examples；来源：https://threejs.org/examples/textures/planets/earth_lights_2048.png           |
-| `public/textures/earth-clouds-2k.png` | 独立透明云层             | `scripts/fetch_earth_textures.py` 下载 Three.js 官方示例地球纹理                  | Three.js examples；来源：https://threejs.org/examples/textures/planets/earth_clouds_1024.png           |
-| `public/textures/earth-normal-2k.jpg` | 山脉与地形法线           | `scripts/fetch_earth_textures.py` 下载 Three.js 官方示例地球纹理                  | Three.js examples；来源：https://threejs.org/examples/textures/planets/earth_normal_2048.jpg           |
-| `public/textures/sun-2k.jpg`          | 太阳光球层结构与活动区   | `scripts/generate_sun_texture.py` 下载 2K 源纹理，缩至 1536×768 并移除元数据      | Solar System Scope，CC BY 4.0；原始纹理：https://www.solarsystemscope.com/textures/download/2k_sun.jpg |
-| 星空、银河带、太阳光晕                | Three.js 运行时生成      | 粒子、CSS 色彩与程序化 Canvas 光晕                                                | 本项目原创                                                                                             |
+| 文件                                  | 用途                     | 生成方式                                                                          | 授权/来源                                                                                                   |
+| ------------------------------------- | ------------------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `public/textures/earth-2k.jpg`        | 三维地球球面纹理         | `scripts/generate_earth_texture.mjs`，基于 Natural Earth 国界数据绘制             | Natural Earth 为公有领域；通过 `world-atlas` npm 包使用                                                     |
+| `public/textures/moon-2k.jpg`         | 旧版程序化月球纹理       | `scripts/generate_moon_texture.py`，程序化生成月海、环形山和高光                  | 本项目原创程序化纹理；保留用于回滚                                                                          |
+| `public/textures/moon-albedo-1k.jpg`  | 真实月球反照率纹理       | `scripts/fetch_moon_texture.py` 下载 Three.js 官方示例月面纹理                    | Three.js examples；来源：https://threejs.org/examples/textures/planets/moon_1024.jpg                        |
+| `public/textures/earth-night-2k.jpg`  | 地球夜面与城市灯光       | `scripts/generate_earth_texture.mjs`，基于 Natural Earth 陆地数据和城市灯光簇生成 | Natural Earth 公有领域；城市灯光为本项目程序化生成                                                          |
+| `public/textures/earth-day-2k.jpg`    | 宇宙场景真实地球白天地表 | `scripts/fetch_earth_textures.py` 下载 Three.js 官方示例地球纹理                  | Three.js examples；来源：https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg                 |
+| `public/textures/earth-lights-2k.png` | 宇宙场景真实城市夜光     | `scripts/fetch_earth_textures.py` 下载 Three.js 官方示例地球纹理                  | Three.js examples；来源：https://threejs.org/examples/textures/planets/earth_lights_2048.png                |
+| `public/textures/earth-clouds-2k.jpg` | 独立地球云层             | `scripts/fetch_earth_textures.py` 下载 2048×1024 地球云图                         | Solar System Scope，CC BY 4.0；来源：https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg |
+| `public/textures/earth-normal-2k.jpg` | 山脉与地形法线           | `scripts/fetch_earth_textures.py` 下载 Three.js 官方示例地球纹理                  | Three.js examples；来源：https://threejs.org/examples/textures/planets/earth_normal_2048.jpg                |
+| `public/textures/sun-2k.jpg`          | 太阳光球层结构与活动区   | `scripts/generate_sun_texture.py` 下载 2K 源纹理，缩至 1536×768 并移除元数据      | Solar System Scope，CC BY 4.0；原始纹理：https://www.solarsystemscope.com/textures/download/2k_sun.jpg      |
+| 星空、银河带、太阳光晕                | Three.js 运行时生成      | 粒子、CSS 色彩与程序化 Canvas 光晕                                                | 本项目原创                                                                                                  |
 
 ## 参考来源
 

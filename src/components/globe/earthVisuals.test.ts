@@ -4,7 +4,13 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import cityLightData from '../../../public/earth/city-lights.json';
 import { countryPolygons } from '../../content/countries';
-import { cityLightSeed, createCityLightsPoints, createCloudMaterial, getEarthPathColor } from './earthVisuals';
+import {
+  cityLightSeed,
+  createCityLightsPoints,
+  createCloudMaterial,
+  getEarthPathColor,
+  getEarthPathMotion,
+} from './earthVisuals';
 
 const earthLand = { type: 'FeatureCollection', features: countryPolygons };
 
@@ -92,7 +98,7 @@ describe('city light rendering', () => {
 });
 
 describe('cloud and water path rendering', () => {
-  it('uses one soft normal-blended cloud shader driven by slow in-material motion', () => {
+  it('uses a surface-anchored cloud texture without liquid UV animation', () => {
     const texture = new THREE.Texture();
     const material = createCloudMaterial(texture);
 
@@ -100,10 +106,13 @@ describe('cloud and water path rendering', () => {
     expect(material.transparent).toBe(true);
     expect(material.depthWrite).toBe(false);
     expect(material.uniforms.layerOpacity.value).toBeCloseTo(0.42);
-    expect(material.fragmentShader).toContain('float weatherWarp');
+    expect(material.fragmentShader).toContain('float polarFade');
+    expect(material.fragmentShader).toContain('texture2D(cloudMap, vUv).r');
     expect(material.fragmentShader).toContain('float breathing');
-    expect(material.fragmentShader).not.toContain('uvScale');
-    expect(material.fragmentShader).not.toContain('layerOpacity * 0.13');
+    expect(material.fragmentShader).not.toContain('weatherWarp');
+    expect(material.fragmentShader).not.toContain('warpUv');
+    expect(material.fragmentShader).not.toContain('warpedUv');
+    expect(material.fragmentShader).not.toContain('vec2 flow');
 
     texture.dispose();
     material.dispose();
@@ -115,9 +124,13 @@ describe('cloud and water path rendering', () => {
     const lake = getEarthPathColor({ id: 'lake-0', layer: 'lakes', points: [] });
     const warmCurrent = getEarthPathColor({ id: 'gulf-stream', layer: 'currents', kind: 'warm', points: [] });
 
-    expect(river).toEqual(['rgba(32, 111, 199, 0.24)', 'rgba(86, 181, 255, 0.96)', 'rgba(213, 242, 255, 0.72)']);
-    expect(riverGlow).toBe('rgba(54, 142, 230, 0.18)');
-    expect(lake).toBe('rgba(48, 143, 209, 0.72)');
+    expect(river).toEqual(['rgba(38, 116, 220, 0.3)', 'rgba(92, 190, 255, 1)', 'rgba(230, 249, 255, 0.82)']);
+    expect(riverGlow).toBe('rgba(56, 146, 255, 0.22)');
+    expect(lake).toBe('rgba(100, 216, 201, 0.72)');
     expect(warmCurrent).toEqual(['rgba(255, 210, 160, 0.28)', 'rgba(255, 131, 104, 1)', 'rgba(255, 232, 184, 0.78)']);
+
+    const riverMotion = getEarthPathMotion({ id: 'river-0', layer: 'rivers', points: [] });
+    expect(riverMotion).toEqual({ stroke: 0.58, dashLength: 0.18, dashGap: 0.12, animationTime: 4200 });
+    expect(getEarthPathMotion({ id: 'river-0', layer: 'rivers', points: [] }, true).animationTime).toBe(0);
   });
 });

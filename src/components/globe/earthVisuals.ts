@@ -91,21 +91,19 @@ export function createCloudMaterial(texture: THREE.Texture) {
       varying vec3 vWorldNormal;
       varying vec3 vWorldPosition;
       void main() {
-        vec2 flow = vec2(time * 0.0000048, time * 0.00000038);
-        vec2 warpUv = fract(vUv * vec2(0.81, 0.89) - flow * 0.32);
-        float weatherWarp = texture2D(cloudMap, warpUv).a;
-        vec2 warpedUv = vUv + (weatherWarp - 0.5) * vec2(0.010, 0.004);
-        float cloud = texture2D(cloudMap, fract(warpedUv + flow)).a;
-        cloud = smoothstep(0.025, 0.86, cloud);
+        float cloud = texture2D(cloudMap, vUv).r;
+        cloud = smoothstep(0.035, 0.82, cloud);
 
-        float breathing = 0.94 + 0.06 * sin(time * 0.00042 + 1.7);
+        float polarFade = smoothstep(0.015, 0.075, min(vUv.y, 1.0 - vUv.y));
+        float breathing = 0.985 + 0.015 * sin(time * 0.00032 + 1.7);
         float sunSide = smoothstep(-0.34, 0.6, dot(normalize(vWorldNormal), normalize(sunDirection)));
         float silverLining =
           pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0) * dayNight;
         float neutralLight = mix(0.68, sunSide, dayNight);
         vec3 color = mix(vec3(0.16, 0.23, 0.30), vec3(0.90, 0.96, 1.0), 0.28 + neutralLight * 0.72);
         color += vec3(1.0, 0.84, 0.64) * silverLining * 0.18;
-        float alpha = cloud * opacity * layerOpacity * breathing * (0.30 + sunSide * 0.76) * (0.55 + neutralLight * 0.45);
+        float alpha =
+          cloud * opacity * layerOpacity * polarFade * breathing * (0.30 + sunSide * 0.76) * (0.55 + neutralLight * 0.45);
         gl_FragColor = vec4(color, alpha);
       }
     `,
@@ -124,9 +122,38 @@ export function getEarthPathColor(path: EarthPathDatum): string | string[] {
       : ['rgba(102, 190, 222, 0.24)', 'rgba(90, 211, 236, 0.98)', 'rgba(202, 250, 255, 0.68)'];
   }
   if (path.layer === 'wind') return 'rgba(183, 245, 232, 0.4)';
-  if (path.layer === 'lakes') return 'rgba(48, 143, 209, 0.72)';
-  if (glow) return 'rgba(54, 142, 230, 0.18)';
-  return ['rgba(32, 111, 199, 0.24)', 'rgba(86, 181, 255, 0.96)', 'rgba(213, 242, 255, 0.72)'];
+  if (path.layer === 'lakes') return 'rgba(100, 216, 201, 0.72)';
+  if (glow) return 'rgba(56, 146, 255, 0.22)';
+  return ['rgba(38, 116, 220, 0.3)', 'rgba(92, 190, 255, 1)', 'rgba(230, 249, 255, 0.82)'];
+}
+
+export type EarthPathMotion = {
+  stroke: number;
+  dashLength: number;
+  dashGap: number;
+  animationTime: number;
+};
+
+export function getEarthPathMotion(path: EarthPathDatum, reducedMotion = false): EarthPathMotion {
+  const glow = path.id.endsWith('-glow');
+  if (glow) {
+    return {
+      stroke: path.layer === 'currents' ? 1.45 : path.layer === 'rivers' ? 1.35 : 1,
+      dashLength: 1,
+      dashGap: 0,
+      animationTime: 0,
+    };
+  }
+  if (path.layer === 'currents') {
+    return { stroke: 0.62, dashLength: 1, dashGap: 0, animationTime: 0 };
+  }
+  if (path.layer === 'wind') {
+    return { stroke: 0.36, dashLength: 0.08, dashGap: 0.2, animationTime: reducedMotion ? 0 : 7200 };
+  }
+  if (path.layer === 'lakes') {
+    return { stroke: 0.34, dashLength: 1, dashGap: 0, animationTime: 0 };
+  }
+  return { stroke: 0.58, dashLength: 0.18, dashGap: 0.12, animationTime: reducedMotion ? 0 : 4200 };
 }
 
 type FlowSeed = {
