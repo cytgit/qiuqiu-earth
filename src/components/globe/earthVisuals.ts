@@ -58,15 +58,14 @@ export function createAtmosphereMaterial(outer = false) {
   });
 }
 
-export function createCloudMaterial(texture: THREE.Texture, variant: 'low' | 'high') {
+export function createCloudMaterial(texture: THREE.Texture) {
   return new THREE.ShaderMaterial({
     uniforms: {
       cloudMap: { value: texture },
       sunDirection: { value: earthSunDirection.clone() },
       time: { value: 0 },
       opacity: { value: 0 },
-      uvScale: { value: variant === 'low' ? new THREE.Vector2(1.0, 1.0) : new THREE.Vector2(1.73, 1.17) },
-      layerOpacity: { value: variant === 'low' ? 0.25 : 0.13 },
+      layerOpacity: { value: 0.42 },
       dayNight: { value: 1 },
     },
     vertexShader: `
@@ -86,29 +85,48 @@ export function createCloudMaterial(texture: THREE.Texture, variant: 'low' | 'hi
       uniform vec3 sunDirection;
       uniform float time;
       uniform float opacity;
-      uniform vec2 uvScale;
       uniform float layerOpacity;
       uniform float dayNight;
       varying vec2 vUv;
       varying vec3 vWorldNormal;
       varying vec3 vWorldPosition;
       void main() {
-        vec2 uv = fract(vUv * uvScale + vec2(time * ${variant === 'low' ? '0.000008' : '-0.000014'}, 0.0));
-        float n = sin(vWorldPosition.x * 0.045 + time * 0.00016) * 0.0015;
-        float cloud = texture2D(cloudMap, uv + vec2(n, n * 0.6)).a;
+        vec2 flow = vec2(time * 0.0000048, time * 0.00000038);
+        vec2 warpUv = fract(vUv * vec2(0.81, 0.89) - flow * 0.32);
+        float weatherWarp = texture2D(cloudMap, warpUv).a;
+        vec2 warpedUv = vUv + (weatherWarp - 0.5) * vec2(0.010, 0.004);
+        float cloud = texture2D(cloudMap, fract(warpedUv + flow)).a;
+        cloud = smoothstep(0.025, 0.86, cloud);
+
+        float breathing = 0.94 + 0.06 * sin(time * 0.00042 + 1.7);
         float sunSide = smoothstep(-0.34, 0.6, dot(normalize(vWorldNormal), normalize(sunDirection)));
-        float silverLining = pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0) * dayNight;
-        float neutralLight = mix(0.78, sunSide, dayNight);
-        vec3 color = mix(vec3(0.14, 0.22, 0.27), vec3(0.92, 0.98, 1.0), 0.34 + neutralLight * 0.66);
-        color += vec3(1.0, 0.82, 0.6) * silverLining * 0.22;
-        float alpha = cloud * opacity * layerOpacity * (0.32 + sunSide * 0.72);
+        float silverLining =
+          pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0) * dayNight;
+        float neutralLight = mix(0.68, sunSide, dayNight);
+        vec3 color = mix(vec3(0.16, 0.23, 0.30), vec3(0.90, 0.96, 1.0), 0.28 + neutralLight * 0.72);
+        color += vec3(1.0, 0.84, 0.64) * silverLining * 0.18;
+        float alpha = cloud * opacity * layerOpacity * breathing * (0.30 + sunSide * 0.76) * (0.55 + neutralLight * 0.45);
         gl_FragColor = vec4(color, alpha);
       }
     `,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
   });
+}
+
+export function getEarthPathColor(path: EarthPathDatum): string | string[] {
+  const glow = path.id.endsWith('-glow');
+  if (path.layer === 'currents') {
+    if (glow) return path.kind === 'warm' ? 'rgba(255, 118, 91, 0.2)' : 'rgba(79, 204, 239, 0.18)';
+    return path.kind === 'warm'
+      ? ['rgba(255, 210, 160, 0.28)', 'rgba(255, 131, 104, 1)', 'rgba(255, 232, 184, 0.78)']
+      : ['rgba(102, 190, 222, 0.24)', 'rgba(90, 211, 236, 0.98)', 'rgba(202, 250, 255, 0.68)'];
+  }
+  if (path.layer === 'wind') return 'rgba(183, 245, 232, 0.4)';
+  if (path.layer === 'lakes') return 'rgba(48, 143, 209, 0.72)';
+  if (glow) return 'rgba(54, 142, 230, 0.18)';
+  return ['rgba(32, 111, 199, 0.24)', 'rgba(86, 181, 255, 0.96)', 'rgba(213, 242, 255, 0.72)'];
 }
 
 type FlowSeed = {

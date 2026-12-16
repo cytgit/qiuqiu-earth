@@ -384,3 +384,35 @@
 ### 回滚
 
 保留 `v0.1.3` 提交 `627b226` 的静态构建和 Service Worker 缓存。
+
+## Earth cloud and river visual polish
+
+- 状态：单云层与蓝色河流视觉完成，本地自动验收通过
+- 日期：2026-12-16
+- 部署：未线上部署
+
+### 新增与改造
+
+- 将 `cloudLow/cloudHigh` 两个独立云球壳合并为单一云层，消除同一云纹在不同方向旋转时产生的静态层、动态层错位。
+- 云层漂移、形态扰动和轻微呼吸统一放入 Shader，改用普通透明混合，减少叠加发白。
+- 河流改为天空蓝，湖泊改为深蓝，与青灰国界形成明确区分。
+- 河流图层强调色同步改为 `#56b5ff`。
+- 增加单云层和减少动效浏览器断言，并输出 `earth-single-cloud-river-blue.png` 验收截图。
+- 实时云图开发项写入 `docs/future-optimizations.md` 的 F07，优先 NASA GIBS，OpenWeatherMap 作为视觉质量备选。
+
+### 验证
+
+- Vitest：55 项通过
+- Playwright：25 项通过，3 项 GPU 专用场景跳过
+- 首屏传输：2,902,936 bytes
+- 动画采样：60.7fps
+- PWA 预缓存：80 项，约 15,301.38KiB
+
+### 已知限制
+
+- 本轮不包含实时卫星云图，仍使用本地静态云纹理。
+- 尚未在真实 iPadOS Safari / Android Chrome 上完成真机视觉验收。
+
+### 回滚
+
+恢复双云层对象、原云层 Shader、原河流薄荷青配色和图层强调色；无数据迁移。

@@ -46,7 +46,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
     label: '河流与湖泊',
     shortLabel: '河流',
     description: '陆地上的水汇成江河，最后流向湖泊和海洋。',
-    accent: '#64d8c9',
+    accent: '#56b5ff',
   },
   {
     id: 'wind',

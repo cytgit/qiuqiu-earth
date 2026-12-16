@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import cityLightData from '../../../public/earth/city-lights.json';
 import { countryPolygons } from '../../content/countries';
-import { cityLightSeed, createCityLightsPoints } from './earthVisuals';
+import { cityLightSeed, createCityLightsPoints, createCloudMaterial, getEarthPathColor } from './earthVisuals';
 
 const earthLand = { type: 'FeatureCollection', features: countryPolygons };
 
@@ -88,5 +88,36 @@ describe('city light rendering', () => {
     geometry.dispose();
     cloudTexture.dispose();
     material.dispose();
+  });
+});
+
+describe('cloud and water path rendering', () => {
+  it('uses one soft normal-blended cloud shader driven by slow in-material motion', () => {
+    const texture = new THREE.Texture();
+    const material = createCloudMaterial(texture);
+
+    expect(material.blending).toBe(THREE.NormalBlending);
+    expect(material.transparent).toBe(true);
+    expect(material.depthWrite).toBe(false);
+    expect(material.uniforms.layerOpacity.value).toBeCloseTo(0.42);
+    expect(material.fragmentShader).toContain('float weatherWarp');
+    expect(material.fragmentShader).toContain('float breathing');
+    expect(material.fragmentShader).not.toContain('uvScale');
+    expect(material.fragmentShader).not.toContain('layerOpacity * 0.13');
+
+    texture.dispose();
+    material.dispose();
+  });
+
+  it('keeps rivers and lakes in distinct blue water colors', () => {
+    const river = getEarthPathColor({ id: 'river-0', layer: 'rivers', points: [] });
+    const riverGlow = getEarthPathColor({ id: 'river-0-glow', layer: 'rivers', points: [] });
+    const lake = getEarthPathColor({ id: 'lake-0', layer: 'lakes', points: [] });
+    const warmCurrent = getEarthPathColor({ id: 'gulf-stream', layer: 'currents', kind: 'warm', points: [] });
+
+    expect(river).toEqual(['rgba(32, 111, 199, 0.24)', 'rgba(86, 181, 255, 0.96)', 'rgba(213, 242, 255, 0.72)']);
+    expect(riverGlow).toBe('rgba(54, 142, 230, 0.18)');
+    expect(lake).toBe('rgba(48, 143, 209, 0.72)');
+    expect(warmCurrent).toEqual(['rgba(255, 210, 160, 0.28)', 'rgba(255, 131, 104, 1)', 'rgba(255, 232, 184, 0.78)']);
   });
 });

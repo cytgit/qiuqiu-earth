@@ -116,6 +116,40 @@ test('hotspots meet touch and focus requirements', async ({ page }) => {
   expect(Number.parseFloat(outlineWidth)).toBeGreaterThanOrEqual(2);
 });
 
+test('earth renders one breathing cloud shell and blue river water', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'earth-spin:science-layers:v2',
+      JSON.stringify({
+        dayNight: true,
+        atmosphere: true,
+        clouds: true,
+        currents: false,
+        rivers: true,
+        wind: false,
+        cityLights: true,
+      }),
+    );
+  });
+  await page.goto('/');
+  await enterEarth(page);
+
+  const globe = page.getByTestId('earth-globe');
+  await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
+  await expect(globe).toHaveAttribute('data-cloud-motion', 'breathing');
+  await expect(globe).toHaveAttribute('data-rivers', 'on');
+  await page.waitForTimeout(900);
+  await page.screenshot({
+    path: 'output/playwright/screenshots/earth-single-cloud-river-blue.png',
+    fullPage: true,
+  });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await enterEarth(page);
+  await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-cloud-motion', 'static');
+});
+
 test('portrait knowledge card becomes a bottom drawer', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/');

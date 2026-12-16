@@ -21,6 +21,7 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await expect(globe).toHaveAttribute('data-day-night', 'on');
   await expect(globe).toHaveAttribute('data-atmosphere', 'on');
   await expect(globe).toHaveAttribute('data-clouds', 'on');
+  await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
   await expect(globe).toHaveAttribute('data-currents', 'on');
   await expect(globe).toHaveAttribute('data-rivers', 'off');
   await expect(globe).toHaveAttribute('data-wind', 'off');

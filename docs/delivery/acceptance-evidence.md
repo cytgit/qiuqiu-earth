@@ -157,3 +157,28 @@
 ### Rollback
 
 恢复 `scripts/extract_city_lights.swift` 的 `0.9°/1,800` 配置并重新生成 `city-lights.json`，同时恢复 `EarthGlobe.tsx` 的原灯光叠加与 Bloom 参数、`earthVisuals.ts` 的原点光 Shader。无接口、存储或服务端数据迁移。
+
+## Earth single cloud and blue rivers addendum
+
+- Date: 2026-12-16.
+- Scope: 地球场景改为单云层 Shader，移除双层云纹错位；河流与湖泊改为蓝色水体配色。
+- Deployment: 项目规则限定为本地交付，本轮未线上部署。
+
+| Requirement        | Method                     | Result                                                                                 | Artifact                                       |
+| ------------------ | -------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 单云层替代双层错位 | Vitest + Playwright        | `cloudLow/cloudHigh` 已合并为单个 `cloud` 球壳，`data-cloud-render=single-layer`       | `earthVisuals.test.ts`、`earth-layers.spec.ts` |
+| 缓慢流动与微弱呼吸 | Shader 契约测试 + 浏览器   | 漂移、形态扰动和呼吸均在同一 Shader 内完成；减少动效时 `data-cloud-motion=static`      | `earth-single-cloud-river-blue.png`            |
+| 河流与国界颜色分离 | 调色测试 + 浏览器截图      | 河流使用天空蓝、湖泊使用深蓝，国界保持青灰色                                           | `earthVisuals.test.ts`、截图                   |
+| 离线与本地资源     | 构建 + PWA                 | 未新增网络请求或 API Key，本地云纹理继续作为唯一运行时来源                             | `dist/`                                        |
+| 自动化回归         | Vitest + Playwright + Vite | Vitest 55 项通过；Playwright 25 项通过、3 项 GPU 专用场景跳过；生产构建与 PWA 生成通过 | 测试日志                                       |
+| 性能               | Performance test           | 首屏 2,902,936 bytes；动画 60.7fps；PWA 预缓存 80 项，约 15,301.38KiB                  | 测试日志                                       |
+
+### Known limitations
+
+- 云层仍使用本地静态纹理，不是实时卫星云图。
+- 后续实时云图方案已登记在 `docs/future-optimizations.md` 的 F07，优先 NASA GIBS，OpenWeatherMap 作为视觉质量备选。
+- 尚未在真实 iPadOS Safari / Android Chrome 上完成真机视觉验收。
+
+### Rollback
+
+恢复 `EarthGlobe.tsx` 的 `cloudLow/cloudHigh` 双云层、`earthVisuals.ts` 的原云层 Shader、河流薄荷青配色和 `earthLayers.ts` 的原强调色即可。无接口、存储或服务端数据迁移。
