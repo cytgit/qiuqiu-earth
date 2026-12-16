@@ -176,6 +176,13 @@ type SolarFlareBurst = {
   age: number;
 };
 
+export function getTidalLockedMoonRotation(simulationTime: number) {
+  return {
+    x: Math.sin(simulationTime * 0.53) * THREE.MathUtils.degToRad(0.8),
+    y: Math.PI + Math.sin(simulationTime * 0.7) * THREE.MathUtils.degToRad(1.5),
+  };
+}
+
 function createPlasmaArc(
   startDirection: THREE.Vector3,
   endDirection: THREE.Vector3,
@@ -979,18 +986,84 @@ export function SkyOrrery({
     moonOrbit.rotation.y = -0.65;
     earthGroup.add(moonOrbit);
     moonOrbit.add(createOrbit(2.15, '#c2ddd5', 0.28));
-    const moonTexture = textureLoader.load('/textures/moon-2k.jpg');
+    const moonTexture = textureLoader.load('/textures/moon-albedo-1k.jpg');
     moonTexture.colorSpace = THREE.SRGBColorSpace;
-    const moon = new THREE.Mesh(
-      new THREE.SphereGeometry(0.33, 40, 40),
-      new THREE.MeshPhongMaterial({
-        map: moonTexture,
-        color: '#d8d5ca',
-        emissive: '#262622',
-        emissiveIntensity: 0.42,
-        shininess: 1,
-      }),
-    );
+    moonTexture.wrapS = THREE.RepeatWrapping;
+    moonTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const moonSunDirection = new THREE.Vector3(1, 0, 0);
+    const moonEarthDirection = new THREE.Vector3(-1, 0, 0);
+    const moonMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        moonMap: { value: moonTexture },
+        sunDirection: { value: moonSunDirection },
+        earthDirection: { value: moonEarthDirection },
+        sunEnergy: { value: 1 },
+        reliefStrength: { value: 0.32 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPosition;
+        void main() {
+          vUv = uv;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPosition.xyz;
+          gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D moonMap;
+        uniform vec3 sunDirection;
+        uniform vec3 earthDirection;
+        uniform float sunEnergy;
+        uniform float reliefStrength;
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPosition;
+        void main() {
+          vec3 geometryNormal = normalize(vWorldNormal);
+          vec3 viewDirection = normalize(cameraPosition - vWorldPosition);
+          vec3 lightDirection = normalize(sunDirection);
+          vec3 earthLightDirection = normalize(earthDirection);
+
+          vec3 positionDx = dFdx(vWorldPosition);
+          vec3 positionDy = dFdy(vWorldPosition);
+          vec2 uvDx = dFdx(vUv);
+          vec2 uvDy = dFdy(vUv);
+          vec3 tangent = normalize(cross(positionDy, geometryNormal) * uvDx.x + cross(geometryNormal, positionDx) * uvDy.x);
+          vec3 bitangent = normalize(cross(positionDy, geometryNormal) * uvDx.y + cross(geometryNormal, positionDx) * uvDy.y);
+
+          vec3 albedo = texture2D(moonMap, vUv).rgb;
+          float albedoLuma = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
+          float mareMask = 1.0 - smoothstep(0.28, 0.58, albedoLuma);
+          albedo = pow(albedo, vec3(1.25)) * mix(1.0, 0.66, mareMask * 0.45);
+          float albedoHeight = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
+          vec3 reliefOffset =
+            tangent * clamp(-dFdx(albedoHeight) * reliefStrength, -0.45, 0.45)
+            + bitangent * clamp(-dFdy(albedoHeight) * reliefStrength, -0.45, 0.45);
+          vec3 reliefNormal = normalize(
+            geometryNormal + reliefOffset
+          );
+
+          float mu0 = max(dot(reliefNormal, lightDirection), 0.0);
+          float mu = max(dot(reliefNormal, viewDirection), 0.0);
+          float lommelSeeliger = mu0 / max(mu0 + mu, 0.001);
+          float lambert = mu0;
+          float reflectance = mix(lommelSeeliger, lambert, 0.2);
+          float phaseAngle = acos(clamp(dot(-lightDirection, viewDirection), -1.0, 1.0));
+          float oppositionSurge = 1.0 + 0.16 * exp(-(phaseAngle * phaseAngle) / 0.025);
+          vec3 sunlit = albedo * reflectance * 1.65 * oppositionSurge * sunEnergy;
+
+          float nightSide = 1.0 - smoothstep(-0.06, 0.14, mu0);
+          float earthFacing = max(dot(geometryNormal, earthLightDirection), 0.0);
+          vec3 earthshine = vec3(0.035, 0.052, 0.075) * earthFacing * nightSide;
+          gl_FragColor = vec4(sunlit + earthshine + albedo * 0.004, 1.0);
+        }
+      `,
+      side: THREE.FrontSide,
+    });
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(0.33, 64, 64), moonMaterial);
     moon.position.x = 2.15;
     moon.userData.body = 'moon';
     moonOrbit.add(moon);
@@ -1089,6 +1162,7 @@ export function SkyOrrery({
       earthMaterial.uniforms.sunEnergy.value = sunMissing ? 0.14 : 1;
       atmosphereMaterial.uniforms.sunEnergy.value = sunMissing ? 0.12 : 1;
       cloudMaterial.uniforms.sunEnergy.value = sunMissing ? 0.12 : 1;
+      moonMaterial.uniforms.sunEnergy.value = sunMissing ? 0.08 : 1;
       sunlight.intensity = sunMissing ? 0 : 3.68;
       if (!pausedRef.current && !challenge) {
         simulationTime += delta;
@@ -1098,7 +1172,9 @@ export function SkyOrrery({
         earth.rotation.y += delta * 0.7;
         clouds.rotation.y -= delta * 0.008;
         moonOrbit.rotation.y += delta * 0.92;
-        moon.rotation.y = -moonOrbit.rotation.y;
+        const moonRotation = getTidalLockedMoonRotation(simulationTime);
+        moon.rotation.y = moonRotation.y;
+        moon.rotation.x = moonRotation.x;
         sun.rotation.y += delta * 0.08;
         starField.rotation.y += delta * 0.003;
         farStars.rotation.y -= delta * 0.0015;
@@ -1172,8 +1248,12 @@ export function SkyOrrery({
         }
       }
       const earthWorldPosition = new THREE.Vector3();
+      const moonWorldPosition = new THREE.Vector3();
       earth.getWorldPosition(earthWorldPosition);
+      moon.getWorldPosition(moonWorldPosition);
       earthSunDirection.copy(sun.position).sub(earthWorldPosition).normalize();
+      moonSunDirection.copy(sun.position).sub(moonWorldPosition).normalize();
+      moonEarthDirection.copy(earthWorldPosition).sub(moonWorldPosition).normalize();
       controls.update();
       updateLabels();
       composer.render();
@@ -1216,7 +1296,7 @@ export function SkyOrrery({
     <section
       className="cosmos-scene"
       aria-label="太阳—地球—月球三维场景"
-      data-effects="sun-prominences-flares sun-multi-region-rotation earth-day-night earth-clouds-normal fresnel-atmosphere"
+      data-effects="sun-prominences-flares sun-multi-region-rotation earth-day-night earth-clouds-normal fresnel-atmosphere moon-real-albedo lommel-seeliger relief earthshine libration"
       data-solar-active-region="0"
       data-flare-region-count={SOLAR_FLARE_SLOT_COUNT}
       data-flare-region-mode="random-low-latitude"
@@ -1224,6 +1304,8 @@ export function SkyOrrery({
       data-flare-burst-interval={SOLAR_FLARE_BURST_INTERVAL}
       data-flare-burst-duration={SOLAR_FLARE_BURST_DURATION}
       data-flare-particles-per-burst={SOLAR_FLARE_PARTICLES_PER_BURST}
+      data-moon-lock="tidal"
+      data-moon-libration-deg="1.5,0.8"
     >
       <div ref={containerRef} className="cosmos-canvas-host" />
       <div className="cosmos-title">
@@ -1267,7 +1349,7 @@ export function SkyOrrery({
               className="celestial-target__shape"
               style={
                 challengeBody === 'moon'
-                  ? { backgroundImage: "url('/textures/moon-2k.jpg')" }
+                  ? { backgroundImage: "url('/textures/moon-albedo-1k.jpg')" }
                   : { backgroundImage: "url('/textures/sun-2k.jpg')" }
               }
               aria-hidden="true"

@@ -1,7 +1,7 @@
 {
   "name": "qiuqiu-earth",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Interactive Earth exploration PWA for children and families.",
   "license": "MIT",
   "author": "cytgit",

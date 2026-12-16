@@ -628,7 +628,7 @@ const rawKnowledgeSpots = [
       prompt: '把月球拖进地月轨道缺口。',
       successText: '月球进入轨道，地月系统继续运行。',
       retryText: '再试一次，把月球放进轨道缺口。',
-      object: { label: '月球', icon: 'moon', shape: 'moon', imageSrc: '/textures/moon-2k.jpg' },
+      object: { label: '月球', icon: 'moon', shape: 'moon', imageSrc: '/textures/moon-albedo-1k.jpg' },
       target: { label: '地月轨道缺口', shape: 'moon' },
     },
     stamp: { icon: 'moon', label: '月亮印章' },

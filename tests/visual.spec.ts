@@ -144,6 +144,8 @@ test('capture cosmic system and direct moon manipulation', async ({ page }) => {
     'data-effects',
     'sun-prominences-flares sun-multi-region-rotation earth-day-night earth-clouds-normal fresnel-atmosphere moon-real-albedo lommel-seeliger relief earthshine libration',
   );
+  await expect(page.locator('.cosmos-scene')).toHaveAttribute('data-moon-lock', 'tidal');
+  await expect(page.locator('.cosmos-scene')).toHaveAttribute('data-moon-libration-deg', '1.5,0.8');
   const skipGuide = page.getByRole('button', { name: '跳过引导' });
   if (await skipGuide.isVisible()) await skipGuide.click();
   await page.waitForTimeout(700);

@@ -92,6 +92,26 @@
 - Web Speech API 的实际音色取决于设备已安装的中文语音；不支持时不影响文字选择。
 - 仓库没有线上部署目标、域名或凭据，本轮未部署，仅完成本地生产构建与浏览器验收。
 
+## Realistic Moon addendum
+
+- Scope: 日地月系统中的月球升级为真实月面纹理、月壤光学、微地形、地球反照与轻微天平动。
+
+| Requirement      | Method                | Result                                                                             | Artifact                                      |
+| ---------------- | --------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------- |
+| 真实月面纹理     | 资源测试 + 浏览器截图 | 本地真实反照率纹理存在，宇宙月球与拖拽物共用                                       | `assets.test.ts`、`cosmos-moon-realistic.png` |
+| 月壤光学与微地形 | 静态契约 + 真实浏览器 | `data-effects` 包含 `moon-real-albedo lommel-seeliger relief earthshine libration` | `visual.spec.ts`、`cosmos-main.png`           |
+| 月相与暗面细节   | 多时间截图            | 月海、环形山和明暗终止线可辨，无普通镜面高光                                       | `cosmos-moon-realistic.png`                   |
+| 月球任务回归     | Playwright            | 月球缺失、拖入轨道、点击入口和知识卡正常                                           | 全量 E2E                                      |
+| 自动化回归       | Vitest + Playwright   | Vitest 53 项、Playwright 27 项全部通过                                             | 测试日志                                      |
+| 月潮汐锁定       | 单元测试 + 浏览器契约 | `data-moon-lock=tidal`，月球相对公转无反向补偿，仅保留 1.5°/0.8° 天平动            | `SkyOrrery.test.tsx`、`visual.spec.ts`        |
+| 性能与生产构建   | Performance + Vite    | 首屏 2,902,944 bytes，动画 60.7fps；PWA 80 项，约 15,301.48KiB                     | `dist/`                                       |
+
+### Known limitations
+
+- Three.js 示例月面纹理在正式公开商用发布前仍需完成许可复核。
+- 系统总览尺度下月球较小，更多环形山细节需要用户放大观察。
+- 地球反照与微地形为实时 Shader 近似，不是物理级光传输模拟。
+
 ## Cosmic realistic Earth addendum
 
 - Scope: 宇宙主场景地球从固定蓝色大气球壳升级为真实地表、城市夜光、云层、法线与 Fresnel 大气散射，并关闭海洋镜面高光。

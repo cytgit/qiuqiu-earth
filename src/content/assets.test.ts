@@ -43,6 +43,7 @@ describe('local assets', () => {
   it('ships the 3d cosmos textures', () => {
     expect(existsSync(resolve('public/textures/earth-2k.jpg'))).toBe(true);
     expect(existsSync(resolve('public/textures/moon-2k.jpg'))).toBe(true);
+    expect(existsSync(resolve('public/textures/moon-albedo-1k.jpg'))).toBe(true);
     expect(existsSync(resolve('public/textures/earth-night-2k.jpg'))).toBe(true);
     expect(existsSync(resolve('public/textures/sun-2k.jpg'))).toBe(true);
     expect(existsSync(resolve('public/textures/earth-day-2k.jpg'))).toBe(true);

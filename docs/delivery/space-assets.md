@@ -5,7 +5,8 @@
 | 文件                                  | 用途                     | 生成方式                                                                          | 授权/来源                                                                                              |
 | ------------------------------------- | ------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `public/textures/earth-2k.jpg`        | 三维地球球面纹理         | `scripts/generate_earth_texture.mjs`，基于 Natural Earth 国界数据绘制             | Natural Earth 为公有领域；通过 `world-atlas` npm 包使用                                                |
-| `public/textures/moon-2k.jpg`         | 三维月球球面纹理         | `scripts/generate_moon_texture.py`，程序化生成月海、环形山和高光                  | 本项目原创程序化纹理；月面视觉参考 NASA LRO/SVS 公有领域资料                                           |
+| `public/textures/moon-2k.jpg`         | 旧版程序化月球纹理       | `scripts/generate_moon_texture.py`，程序化生成月海、环形山和高光                  | 本项目原创程序化纹理；保留用于回滚                                                                     |
+| `public/textures/moon-albedo-1k.jpg`  | 真实月球反照率纹理       | `scripts/fetch_moon_texture.py` 下载 Three.js 官方示例月面纹理                    | Three.js examples；来源：https://threejs.org/examples/textures/planets/moon_1024.jpg                   |
 | `public/textures/earth-night-2k.jpg`  | 地球夜面与城市灯光       | `scripts/generate_earth_texture.mjs`，基于 Natural Earth 陆地数据和城市灯光簇生成 | Natural Earth 公有领域；城市灯光为本项目程序化生成                                                     |
 | `public/textures/earth-day-2k.jpg`    | 宇宙场景真实地球白天地表 | `scripts/fetch_earth_textures.py` 下载 Three.js 官方示例地球纹理                  | Three.js examples；来源：https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg            |
 | `public/textures/earth-lights-2k.png` | 宇宙场景真实城市夜光     | `scripts/fetch_earth_textures.py` 下载 Three.js 官方示例地球纹理                  | Three.js examples；来源：https://threejs.org/examples/textures/planets/earth_lights_2048.png           |
@@ -30,6 +31,7 @@
 - 星空使用程序化粒子，避免下载大尺寸银河照片造成离线包膨胀。
 - 太阳纹理只提供光球层结构与明暗参考；色温、亮度归一、临边昏暗、黑子变化、日冕和耀斑由 Shader 实时计算，不是整张贴图直接贴到球体上。
 - 地球蓝色厚壳已替换为 Fresnel 大气散射 Shader；地表、夜光、云层与法线分别采样，运行时仍全部来自本地文件。海洋镜面高光已按产品要求关闭并从宇宙场景素材中移除。
+- 月球使用真实反照率纹理，Lommel-Seeliger 月壤反射、纹理梯度微地形和低强度地球反照由 Shader 实时计算。
 - 所有资源本地打包，运行时不依赖外部图片服务。
 
 ## 代码级参考
