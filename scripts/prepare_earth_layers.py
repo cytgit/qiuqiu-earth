@@ -240,7 +240,7 @@ def extract_lake_outlines(geojson: dict) -> list[dict]:
         for ring in rings:
             if len(ring) < 4:
                 continue
-            points = [[round(float(lat), 3), round(float(lon), 3), 0.009] for lon, lat in ring]
+            points = [[round(float(lat), 3), round(float(lon), 3), 0.006] for lon, lat in ring]
             result.append({"id": f"lake-{len(result)}", "name": name, "points": points})
     return result
 

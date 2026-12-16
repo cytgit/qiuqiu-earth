@@ -3,6 +3,7 @@ import type { GlobeMethods } from 'react-globe.gl';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import cityLightData from '../../../public/earth/city-lights.json';
+import scienceLayersData from '../../../public/earth/science-layers.json';
 import { countryPolygons } from '../../content/countries';
 import {
   cityLightSeed,
@@ -116,6 +117,11 @@ describe('cloud and water path rendering', () => {
 
     texture.dispose();
     material.dispose();
+  });
+
+  it('keeps lake outlines at the same altitude as the lake fill', () => {
+    const altitudes = scienceLayersData.lakes.paths.flatMap((path) => path.points.map((point) => point[2]));
+    expect(new Set(altitudes)).toEqual(new Set([0.006]));
   });
 
   it('keeps rivers and lakes in distinct blue water colors', () => {
