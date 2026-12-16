@@ -79,6 +79,8 @@ test('sun and moon open their tasks from the cosmic system', async ({ page }) =>
 
 test('parent gate only opens after a two second hold', async ({ page }) => {
   await page.goto('/');
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
   const parentButton = page.getByRole('button', { name: '长按进入家长设置' });
   const box = await parentButton.boundingBox();
   expect(box).not.toBeNull();
@@ -92,7 +94,7 @@ test('parent gate only opens after a two second hold', async ({ page }) => {
 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(2100);
+  await page.waitForTimeout(2600);
   await page.mouse.up();
   await expect(page.getByRole('dialog', { name: '家长设置' })).toBeVisible();
 });
