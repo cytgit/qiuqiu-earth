@@ -32,8 +32,8 @@
 - `scale = 100`，即存储整数 `100` 表示 `1.00 m/s`。
 - 原始 GFS 样例文件 `713,591` bytes，SHA-256：`e3c37671f43e2550c4f420bd398d36400a927342fa0aba1a951d1bda17dc8995`。
 - `science-layers.json` 由约 164KB 增至约 735KB。
-- 154 条 `paths` 保留为低对比方向背景线；风场移动粒子已改读统一快照的 `10m` 网格。
-- 背景流线为 `2014-01-31` 教学样例，状态区会与同快照风场粒子明确区分。
+- 154 条 `paths` 仅作为历史数据保留，当前地球场景不再渲染。
+- 风场移动粒子与云层统一读取统一快照的 `700hPa` 网格。
 
 ## 生成方式
 
@@ -51,7 +51,7 @@ python3 scripts/fetch_gfs_wind_snapshot.py
 
 当前统一风场快照时间为 `2026-12-16T10:00`，一次请求保存 `10m + 850/700/500 hPa` 四层，使用 GFS 10° 教学网格，每层 648 点。
 
-- 风场移动粒子使用 `surface10m.grid` 做 U/V 双线性采样。
+- 风场移动粒子使用 `700hPa` 网格做 U/V 双线性采样，与云层方向一致。
 - 云层使用同一快照中的 `700hPa` 网格驱动有界流图运动。
 - 两处共享同一 `sampleDate`；JSON 元信息保存 CC BY 4.0 许可和 Open-Meteo 署名。
 - 云图本身仍为静态素材，只统一运动场时间，不代表云图内容与风场来自同一观测时刻。
@@ -84,6 +84,6 @@ swift scripts/extract_city_lights.swift
 - 洋流：OSCAR surface currents，样例经 `cambecc/earth` 预处理。
 - 风场粒子与云层运动：NOAA GFS via Open-Meteo，统一快照 `2026-12-16T10:00`。
 - 云量观测内容：NASA EOSDIS GIBS / MODIS Aqua，三日合成 `2026-12-14` 至 `2026-12-16`。
-- 背景流线：NCEP GFS 10m wind，样例经 `cambecc/earth` 预处理。
+- 历史背景流线数据：NCEP GFS 10m wind，样例经 `cambecc/earth` 预处理；当前不渲染。
 - 河流与湖泊：Made with Natural Earth。
 - 昼夜纹理继续使用项目现有 `earth-2k.jpg` 与 `earth-night-2k.jpg`，详细来源见 `space-assets.md`。

@@ -45,9 +45,12 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await expect(globe).toHaveAttribute('data-rivers', 'on');
   await expect(globe).toHaveAttribute('data-wind', 'on');
   await expect(globe).toHaveAttribute('data-wind-render', 'vector-grid');
+  await expect(globe).toHaveAttribute('data-wind-background-lines', 'hidden');
+  await expect(globe).toHaveAttribute('data-wind-level', '700hPa');
   await expect(globe).toHaveAttribute('data-wind-source-date', '2026-12-16T10:00');
   await expect(globe).toHaveAttribute('data-wind-grid', '36x18');
   await expect(globe).toHaveAttribute('data-wind-motion', 'vector-advection');
+  await expect(page.getByText(/云雾同层 700hPa/)).toBeVisible();
   await expect(globe).toHaveAttribute('data-city-lights', 'off');
   await expect(globe).toHaveAttribute('data-day-night', 'off');
   await expect(page.getByTestId('earth-layer-toggle-cityLights')).toBeDisabled();

@@ -149,7 +149,7 @@ describe('cloud and water path rendering', () => {
     expect(material.blending).toBe(THREE.NormalBlending);
     expect(material.transparent).toBe(true);
     expect(material.depthWrite).toBe(false);
-    expect(material.uniforms.layerOpacity.value).toBeCloseTo(0.14);
+    expect(material.uniforms.layerOpacity.value).toBeCloseTo(0.08);
     expect(material.uniforms.cloudWindMap.value).toBe(windTexture);
     expect(material.fragmentShader).toContain('sampler2D cloudWindMap');
     expect(material.fragmentShader).toContain('vec2 decodeCloudWind');
@@ -157,7 +157,7 @@ describe('cloud and water path rendering', () => {
     expect(material.fragmentShader).toContain('float phase1');
     expect(material.fragmentShader).toContain('float polarFade');
     expect(material.fragmentShader).toContain('float breathing');
-    expect(material.fragmentShader).toContain('smoothstep(0.32, 0.98, cloud)');
+    expect(material.fragmentShader).toContain('smoothstep(0.6, 0.99, cloud)');
     expect(material.fragmentShader).toContain('texture2D(cloudMap, fract(vUv - displacement * phase0)).r');
     expect(material.fragmentShader).not.toContain('weatherWarp');
     expect(material.fragmentShader).not.toContain('warpedUv');

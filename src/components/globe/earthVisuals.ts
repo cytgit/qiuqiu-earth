@@ -108,7 +108,7 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
       sunDirection: { value: earthSunDirection.clone() },
       time: { value: 0 },
       opacity: { value: 0 },
-      layerOpacity: { value: 0.14 },
+      layerOpacity: { value: 0.08 },
       dayNight: { value: 1 },
     },
     vertexShader: `
@@ -156,7 +156,7 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
         float cloud0 = texture2D(cloudMap, fract(vUv - displacement * phase0)).r;
         float cloud1 = texture2D(cloudMap, fract(vUv - displacement * phase1)).r;
         float cloud = mix(cloud0, cloud1, blend);
-        cloud = smoothstep(0.32, 0.98, cloud);
+        cloud = smoothstep(0.6, 0.99, cloud);
 
         float polarFade = smoothstep(0.015, 0.075, min(vUv.y, 1.0 - vUv.y));
         float breathing = 0.985 + 0.015 * sin(time * 0.00032 + 1.7);

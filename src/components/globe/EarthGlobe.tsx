@@ -288,7 +288,7 @@ export function EarthGlobe({
 
   const sciencePaths = useMemo(() => {
     const paths: EarthPathDatum[] = [];
-    if (!showScienceLayers || (!layers.currents && !layers.rivers && !layers.wind)) return paths;
+    if (!showScienceLayers || (!layers.currents && !layers.rivers)) return paths;
     if (layers.currents && scienceData) {
       for (const path of scienceData.currents.paths) {
         paths.push({ ...path, id: `${path.id}-glow`, layer: 'currents' as const });
@@ -302,11 +302,8 @@ export function EarthGlobe({
       }
       paths.push(...scienceData.lakes.paths.map((path) => ({ ...path, layer: 'lakes' as const })));
     }
-    if (layers.wind && scienceData) {
-      paths.push(...scienceData.wind.paths.map((path) => ({ ...path, layer: 'wind' as const })));
-    }
     return paths;
-  }, [layers.currents, layers.rivers, layers.wind, scienceData, showScienceLayers]);
+  }, [layers.currents, layers.rivers, scienceData, showScienceLayers]);
 
   useEffect(
     () => () => {
@@ -426,16 +423,25 @@ export function EarthGlobe({
       scene.add(currents.points);
     }
     if (!flowSystemsRef.current.wind) {
-      const wind = createWindParticleSystem(scienceData.windSource.surface10m.grid, globe);
-      flowSystemsRef.current.wind = wind;
-      scene.add(wind.points);
+      const cloudLevelWind = scienceData.windSource.levels.find((layer) => layer.levelHpa === 700)?.grid;
+      if (cloudLevelWind) {
+        const wind = createWindParticleSystem(cloudLevelWind, globe);
+        flowSystemsRef.current.wind = wind;
+        scene.add(wind.points);
+      }
     }
     if (!cityLightSystemRef.current && scienceData.cityLights?.points.length) {
-      const cityLights = createCityLightsPoints(scienceData.cityLights.points, globe, globeTextures.clouds);
+      const cityLights = createCityLightsPoints(scienceData.cityLights.points, globe, activeCloudTexture);
       cityLightSystemRef.current = cityLights;
       scene.add(cityLights.points);
     }
-  }, [globeReady, globeTextures.clouds, scienceData, showScienceLayers]);
+  }, [activeCloudTexture, globeReady, scienceData, showScienceLayers]);
+
+  useEffect(() => {
+    if (cityLightSystemRef.current) {
+      cityLightSystemRef.current.material.uniforms.cloudMap.value = activeCloudTexture;
+    }
+  }, [activeCloudTexture]);
 
   const createCustomLayerObject = useCallback(
     (rawItem: object) => {
@@ -680,6 +686,10 @@ export function EarthGlobe({
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
       data-wind={layers.wind ? 'on' : 'off'}
       data-wind-render="vector-grid"
+      data-wind-background-lines="hidden"
+      data-wind-level={
+        scienceData?.windSource.levels.some((layer) => layer.levelHpa === 700) ? '700hPa' : 'unavailable'
+      }
       data-wind-motion={layers.wind && !reducedMotion ? 'vector-advection' : 'static'}
       data-wind-source-date={scienceData?.windSource.sampleDate ?? 'unavailable'}
       data-wind-grid={
@@ -764,8 +774,11 @@ export function EarthGlobe({
             (scienceData ? (
               <>
                 <span className="earth-layer-status__line">
-                  洋流与背景流线教学数据 · {scienceData.currents.sampleDate} · 同快照风场粒子 ·{' '}
-                  {scienceData.windSource.sampleDate} · 10m / 850 / 700 / 500 hPa
+                  洋流教学数据 · {scienceData.currents.sampleDate} · 云雾同层 700hPa · GFS 快照{' '}
+                  {scienceData.windSource.sampleDate} ·{' '}
+                  <a href={scienceData.windSource.attributionUrl} target="_blank" rel="noreferrer">
+                    {scienceData.windSource.attribution}
+                  </a>
                 </span>
                 {layers.clouds ? (
                   <span className="earth-layer-status__line">
@@ -776,11 +789,7 @@ export function EarthGlobe({
                       </a>
                     ) : (
                       '本地备用云图'
-                    )}{' '}
-                    · 700hPa 运动场 ·{' '}
-                    <a href={scienceData.windSource.attributionUrl} target="_blank" rel="noreferrer">
-                      {scienceData.windSource.attribution}
-                    </a>
+                    )}
                   </span>
                 ) : null}
               </>

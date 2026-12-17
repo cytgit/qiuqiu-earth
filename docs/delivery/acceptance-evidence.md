@@ -308,7 +308,7 @@
 | 运行时切换     | Playwright                     | `data-cloud-content=nasa-gibs-modis-aqua`，日期范围与 NASA 署名可见           | `earth-layers.spec.ts`、`visual.spec.ts` |
 | 失败回退       | 浏览器 Fetch 故障注入          | 元数据请求失败后 `data-cloud-content=bundled-fallback`，显示“本地备用云图”    | `earth-layers.spec.ts`                   |
 | 云量通道       | Shader 契约                    | 云层、云影和城市灯光遮挡统一读取云量 `.r` 通道                                | `earthVisuals.test.ts`                   |
-| 视觉校准       | Playwright 截图                | 云量观测纹理保留结构，基础透明度 `0.14`，避免整颗地球被白雾覆盖               | `earth-surface-cloud-river-flow-*`       |
+| 视觉校准       | Playwright 截图                | 云量观测纹理保留结构；后续风云统一修正将基础透明度降至 `0.08`                 | `earth-surface-cloud-river-flow-*`       |
 | 离线与体积     | 生产构建 + PWA                 | 预缓存 `83` 项，约 `17,223.27KiB`；包含 NASA 云量 PNG 和元数据                | `dist/sw.js`、离线 Playwright            |
 | 性能           | Playwright rAF                 | 云层与风场同时开启 `61.3fps`                                                  | `performance.spec.ts`                    |
 | 全量回归       | Prettier + Vitest + Playwright | Vitest `65/65`、Playwright `28 passed / 3 skipped`、TypeScript 和生产构建通过 | 测试日志                                 |
@@ -320,3 +320,24 @@
 - 当前采用手动构建期更新，浏览器运行时不自动刷新 NASA 数据。
 - 云量观测与 GFS `700hPa` 风场时间相近，但不声称逐像素同一观测时刻。
 - 未线上部署，未推送远端；由用户手动触发推送。
+
+## Cloud-wind alignment and cloud veil correction addendum
+
+- Date: 2026-12-17.
+- Scope: 风场粒子与云层统一到同一 700hPa 风场，停止渲染 2014 风场背景流线，并降低云量白色薄幕。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement  | Method                         | Result                                                                                    | Artifact                                              |
+| ------------ | ------------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 风向对齐根因 | GFS 网格逐点对比               | 原 10m 粒子与 700hPa 云层平均风向差 `54.1°`，仅 `40.9%` 点不超过 `30°`                    | `gfs-wind-snapshot.json` 分析                         |
+| 风云同层     | 场景接入                       | 粒子和云层都读取同一快照 `700hPa` 网格                                                    | `EarthGlobe.tsx`、`data-wind-level`                   |
+| 流线冲突清理 | 场景检查                       | 2014 风场 `paths` 不再加入地球渲染；洋流和河流不受影响                                    | `EarthGlobe.tsx`                                      |
+| 白雾修正     | Shader + 浏览器截图            | 云量映射 `smoothstep(0.60, 0.99)`，基础透明度 `0.08`；地表、云带和粒子均可辨识            | `earthVisuals.ts`、`earth-surface-cloud-river-flow-*` |
+| 状态说明     | Playwright                     | 显示“云雾同层 700hPa”和 GFS 快照时间                                                      | `earth-layers.spec.ts`                                |
+| 全量回归     | Prettier + Vitest + Playwright | Vitest `65/65`、Playwright `28 passed / 3 skipped`；PWA `83` 项、`17,223.34KiB`，离线通过 | 测试日志                                              |
+
+### Known limitations
+
+- 700hPa 是云层高度风，不代表近地面风。
+- 10m、850、500hPa 数据仍保留，但当前地球场景不渲染。
+- 云量纹理仍是三日观测合成，不是逐小时卫星云图。
