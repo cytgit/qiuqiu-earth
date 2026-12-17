@@ -14,16 +14,24 @@ test('science layers load locally, toggle, and persist between visits', async ({
   const scienceData = page.waitForResponse(
     (response) => response.url().endsWith('/earth/science-layers.json') && response.status() === 200,
   );
+  const cloudObservation = page.waitForResponse(
+    (response) => response.url().endsWith('/earth/cloud-observation.json') && response.status() === 200,
+  );
   await enterEarth(page);
   await scienceData;
+  await cloudObservation;
 
   const globe = page.getByTestId('earth-globe');
   await expect(globe).toHaveAttribute('data-day-night', 'on');
   await expect(globe).toHaveAttribute('data-atmosphere', 'on');
   await expect(globe).toHaveAttribute('data-clouds', 'on');
   await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
+  await expect(globe).toHaveAttribute('data-cloud-content', 'nasa-gibs-modis-aqua');
+  await expect(globe).toHaveAttribute('data-cloud-observation-range', '2026-12-14/2026-12-16');
+  await expect(globe).toHaveAttribute('data-cloud-observation-coverage', '0.9983');
   await expect(globe).toHaveAttribute('data-cloud-wind', '700hPa');
   await expect.poll(async () => globe.getAttribute('data-cloud-wind-date')).not.toBe('unavailable');
+  await expect(page.getByRole('link', { name: 'NASA EOSDIS GIBS / MODIS Aqua' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toBeVisible();
   await expect(globe).toHaveAttribute('data-currents', 'on');
   await expect(globe).toHaveAttribute('data-rivers', 'off');
@@ -55,6 +63,26 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await page.getByTestId('earth-layer-toggle-dayNight').click();
   await expect(restoredGlobe).toHaveAttribute('data-day-night', 'on');
   await expect(page.getByTestId('earth-layer-toggle-cityLights')).toBeEnabled();
+});
+
+test('falls back to the bundled cloud texture when observation metadata is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (url.endsWith('/earth/cloud-observation.json')) {
+        return Promise.resolve(new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } }));
+      }
+      return nativeFetch(input, init);
+    };
+  });
+  await page.goto('/');
+  await enterEarth(page);
+
+  const globe = page.getByTestId('earth-globe');
+  await expect(globe).toHaveAttribute('data-cloud-content', 'bundled-fallback');
+  await expect(globe).toHaveAttribute('data-cloud-observation-range', 'unavailable');
+  await expect(page.getByText('本地备用云图')).toBeVisible();
 });
 
 test('layer controls stay usable without horizontal page overflow on portrait', async ({ page }) => {

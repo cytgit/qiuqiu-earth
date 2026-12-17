@@ -8,6 +8,7 @@ The MIT license in `LICENSE` applies to the original source code and original pr
 - Solar System Scope Earth cloud and sun textures. Source: <https://www.solarsystemscope.com/textures/>. License: CC BY 4.0.
 - Natural Earth vector and boundary data. Source: <https://www.naturalearthdata.com/>. Public domain.
 - NASA Moon and Earth reference material. NASA media usage guidelines apply. Source: <https://www.nasa.gov/nasa-brand-center/images-and-media/>.
+- NASA EOSDIS GIBS `MODIS_Aqua_Cloud_Fraction_Day`, processed into an offline three-day cloud-fraction composite for `2026-12-14` through `2026-12-16`. Attribution: `NASA EOSDIS GIBS / MODIS Aqua`. Source: <https://gibs.earthdata.nasa.gov/>. Usage guidelines: <https://www.nasa.gov/nasa-brand-center/images-and-media/>.
 - Unified GFS wind snapshot via Open-Meteo: `10m + 850/700/500 hPa`, snapshot time `2026-12-16T10:00`. Data license: CC BY 4.0. Attribution: `Weather data by Open-Meteo.com`. Source: <https://open-meteo.com/>; license: <https://open-meteo.com/en/licence>.
 - Solar Wanderer code reference for the sun shader model. Source: <https://github.com/hyqzz/Solar-Wanderer>. License: MIT. The project uses an adapted implementation, not a direct runtime dependency.
 

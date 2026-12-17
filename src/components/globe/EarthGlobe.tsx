@@ -14,6 +14,7 @@ import { defaultEarthLayerState, type EarthLayerState } from '../../content/eart
 import type { KnowledgeSpot } from '../../content/schema';
 import { speakCountryName, stopCountrySpeech } from '../../lib/speech';
 import { supportsWebGL } from '../../lib/webgl';
+import { fetchEarthCloudObservation, type EarthCloudObservation } from './earthCloudObservation';
 import { WorldMapFallback } from './WorldMapFallback';
 import { useEarthScienceData, type EarthCityLight, type EarthPathDatum, type EarthPathPoint } from './earthScience';
 import {
@@ -124,6 +125,9 @@ export function EarthGlobe({
   const [selectedCountryId, setSelectedCountryId] = useState<string | null>(null);
   const [hoveredCountryId, setHoveredCountryId] = useState<string | null>(null);
   const [speechHint, setSpeechHint] = useState<string | null>(null);
+  const [cloudObservation, setCloudObservation] = useState<EarthCloudObservation | null>(null);
+  const [observedCloudTexture, setObservedCloudTexture] = useState<THREE.Texture | null>(null);
+  const [cloudContentStatus, setCloudContentStatus] = useState<'loading' | 'observed' | 'fallback'>('loading');
   const { data: scienceData, error: scienceError } = useEarthScienceData(
     showScienceLayers && Boolean(layers.clouds || layers.currents || layers.rivers || layers.wind || layers.cityLights),
   );
@@ -146,6 +150,41 @@ export function EarthGlobe({
     return { day, night, clouds, normal, specular };
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    let disposed = false;
+    let loadedTexture: THREE.Texture | null = null;
+
+    fetchEarthCloudObservation(controller.signal)
+      .then(async (observation) => {
+        loadedTexture = await new THREE.TextureLoader().loadAsync(observation.textureUrl);
+        if (disposed) {
+          loadedTexture.dispose();
+          return;
+        }
+        loadedTexture.colorSpace = THREE.NoColorSpace;
+        loadedTexture.wrapS = THREE.RepeatWrapping;
+        loadedTexture.wrapT = THREE.ClampToEdgeWrapping;
+        loadedTexture.anisotropy = 8;
+        setCloudObservation(observation);
+        setObservedCloudTexture(loadedTexture);
+        setCloudContentStatus('observed');
+      })
+      .catch((reason: unknown) => {
+        if (reason instanceof DOMException && reason.name === 'AbortError') return;
+        console.warn('Unable to load observed cloud content; using the bundled cloud texture.', reason);
+        if (!disposed) setCloudContentStatus('fallback');
+      });
+
+    return () => {
+      disposed = true;
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => () => observedCloudTexture?.dispose(), [observedCloudTexture]);
+
+  const activeCloudTexture = observedCloudTexture ?? globeTextures.clouds;
   const cloudWindTexture = useMemo(() => createCloudWindTexture(scienceData?.windSource ?? null), [scienceData]);
 
   const globeMaterial = useMemo(
@@ -156,7 +195,7 @@ export function EarthGlobe({
           nightMap: { value: globeTextures.night },
           normalMap: { value: globeTextures.normal },
           specularMap: { value: globeTextures.specular },
-          cloudMap: { value: globeTextures.clouds },
+          cloudMap: { value: activeCloudTexture },
           sunDirection: { value: earthSunDirection.clone() },
           cloudOpacity: { value: layers.clouds ? 1 : 0 },
           dayNight: { value: layers.dayNight ? 1 : 0 },
@@ -210,8 +249,8 @@ export function EarthGlobe({
             vec3 halfDir = normalize(sunDir + viewDir);
             float specular = pow(max(dot(normal, halfDir), 0.0), 145.0) * ocean * daylight;
             dayColor += vec3(0.42, 0.62, 0.82) * specular * 0.055;
-            float cloudShadow = texture2D(cloudMap, vUv + vec2(-0.013, -0.006)).a * cloudOpacity;
-            dayColor *= 1.0 - cloudShadow * 0.2 * daylight;
+            float cloudShadow = texture2D(cloudMap, vUv + vec2(-0.013, -0.006)).r * cloudOpacity;
+            dayColor *= 1.0 - cloudShadow * 0.1 * daylight;
             float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.0);
             dayColor += vec3(0.16, 0.44, 0.62) * fresnel * 0.11 * daylight;
             float polar = smoothstep(0.80, 0.985, abs(vUv.y * 2.0 - 1.0));
@@ -223,14 +262,14 @@ export function EarthGlobe({
         `,
         depthWrite: true,
       }),
-    [globeTextures],
+    [activeCloudTexture, globeTextures],
   );
 
   const atmosphereLowMaterial = useMemo(() => createAtmosphereMaterial(false), []);
   const atmosphereHighMaterial = useMemo(() => createAtmosphereMaterial(true), []);
   const cloudMaterial = useMemo(
-    () => createCloudMaterial(globeTextures.clouds, cloudWindTexture),
-    [cloudWindTexture, globeTextures.clouds],
+    () => createCloudMaterial(activeCloudTexture, cloudWindTexture),
+    [activeCloudTexture, cloudWindTexture],
   );
 
   const layerObjectsRef = useRef(new Map<SurfaceLayerKind, THREE.Object3D>());
@@ -269,18 +308,31 @@ export function EarthGlobe({
     return paths;
   }, [layers.currents, layers.rivers, layers.wind, scienceData, showScienceLayers]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       globeTextures.day.dispose();
       globeTextures.night.dispose();
       globeTextures.clouds.dispose();
       globeTextures.normal.dispose();
       globeTextures.specular.dispose();
+    },
+    [globeTextures],
+  );
+
+  useEffect(() => () => cloudWindTexture.dispose(), [cloudWindTexture]);
+
+  useEffect(
+    () => () => {
       globeMaterial.dispose();
-      cloudWindTexture.dispose();
       atmosphereLowMaterial.dispose();
       atmosphereHighMaterial.dispose();
       cloudMaterial.dispose();
+    },
+    [atmosphereHighMaterial, atmosphereLowMaterial, cloudMaterial, globeMaterial],
+  );
+
+  useEffect(
+    () => () => {
       for (const system of Object.values(flowSystemsRef.current)) {
         if (!system) continue;
         system.points.geometry.dispose();
@@ -290,8 +342,9 @@ export function EarthGlobe({
         cityLightSystemRef.current.points.geometry.dispose();
         cityLightSystemRef.current.material.dispose();
       }
-    };
-  }, [atmosphereHighMaterial, atmosphereLowMaterial, cloudMaterial, cloudWindTexture, globeMaterial, globeTextures]);
+    },
+    [],
+  );
 
   useEffect(() => {
     let frame = 0;
@@ -614,6 +667,11 @@ export function EarthGlobe({
       data-clouds={layers.clouds ? 'on' : 'off'}
       data-cloud-render="single-layer"
       data-cloud-anchor="globe-surface"
+      data-cloud-content={
+        cloudObservation ? 'nasa-gibs-modis-aqua' : cloudContentStatus === 'loading' ? 'loading' : 'bundled-fallback'
+      }
+      data-cloud-observation-range={cloudObservation?.dateRange ?? 'unavailable'}
+      data-cloud-observation-coverage={cloudObservation?.coverage.toFixed(4) ?? 'unavailable'}
       data-cloud-wind={scienceData?.windSource ? '700hPa' : 'unavailable'}
       data-cloud-wind-date={scienceData?.windSource.sampleDate ?? 'unavailable'}
       data-cloud-motion={reducedMotion ? 'static' : scienceData?.windSource ? 'wind-advection' : 'breathing'}
@@ -705,12 +763,21 @@ export function EarthGlobe({
           {scienceError ??
             (scienceData ? (
               <>
-                洋流与背景流线教学数据 · {scienceData.currents.sampleDate} · 同快照风场粒子 ·{' '}
-                {scienceData.windSource.sampleDate} · 10m / 850 / 700 / 500 hPa
+                <span className="earth-layer-status__line">
+                  洋流与背景流线教学数据 · {scienceData.currents.sampleDate} · 同快照风场粒子 ·{' '}
+                  {scienceData.windSource.sampleDate} · 10m / 850 / 700 / 500 hPa
+                </span>
                 {layers.clouds ? (
-                  <span>
-                    {' '}
-                    · 云层运动 700hPa ·{' '}
+                  <span className="earth-layer-status__line">
+                    云量观测 {cloudObservation?.dateRange ?? '不可用'} ·{' '}
+                    {cloudObservation ? (
+                      <a href={cloudObservation.attributionUrl} target="_blank" rel="noreferrer">
+                        {cloudObservation.attribution}
+                      </a>
+                    ) : (
+                      '本地备用云图'
+                    )}{' '}
+                    · 700hPa 运动场 ·{' '}
                     <a href={scienceData.windSource.attributionUrl} target="_blank" rel="noreferrer">
                       {scienceData.windSource.attribution}
                     </a>

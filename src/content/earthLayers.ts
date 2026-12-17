@@ -31,7 +31,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
     id: 'clouds',
     label: '云层',
     shortLabel: '云层',
-    description: '云层由 700hPa 云层高度风场驱动缓慢移动，同时保留昼夜受光和轻微透明呼吸。',
+    description: '云层来自 NASA MODIS Aqua 近三日云量合成，由同一 GFS 快照的 700hPa 风场驱动；它不是实时卫星照片。',
     accent: '#f2fbff',
   },
   {

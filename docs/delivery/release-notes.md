@@ -542,3 +542,33 @@
 - 10m 与 700hPa 高度不同，是粒子与云层各自的合理驱动层。
 - 10° 教学网格不提供小尺度湍流。
 - 仅本地提交，尚未推送远端。
+
+## NASA cloud observation content
+
+- 状态：地球云层已接入 NASA GIBS MODIS Aqua 三日云量合成，本地验收通过
+- 日期：2026-12-17
+
+### 新增与改造
+
+- 新增 `scripts/fetch_nasa_cloud_fraction.py`，从 NASA GIBS 获取 `MODIS_Aqua_Cloud_Fraction_Day`。
+- 自动拒绝低覆盖日期，当前使用 `2026-12-16` 主日期及 `12-15`、`12-14` 补洞，三日合成覆盖率 `99.83%`。
+- 新增 `earth-clouds-observed-2k.png` 和 `cloud-observation.json`。
+- 运行时仍只读取本地资源；纹理或元数据异常时自动回退 `earth-clouds-2k.jpg`。
+- 云层、云影和城市灯光遮挡统一读取云量亮度通道，修复 JPG Alpha 通道无效导致的错误遮挡。
+- 状态区显示云量观测日期范围和 `NASA EOSDIS GIBS / MODIS Aqua` 署名。
+- 继续使用同一 GFS 快照的 `700hPa` 风场驱动云层运动。
+
+### 验证
+
+- Prettier、TypeScript、生产构建与 PWA 生成通过。
+- Vitest：`65/65` 通过。
+- Playwright：`28 passed`、`3 skipped`。
+- 云层与风场同时开启：`61.3fps`。
+- PWA 预缓存：`83` 项，约 `17,223.27KiB`。
+
+### 已知限制
+
+- 云量产品不是卫星真彩色照片。
+- 三日合成不是同一时刻快照。
+- 当前为手动构建期更新，尚未实现每日或每小时自动刷新。
+- 仅本地提交，尚未推送远端。

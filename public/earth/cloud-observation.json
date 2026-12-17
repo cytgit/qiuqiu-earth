@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "source": "NASA EOSDIS GIBS",
+  "product": "MODIS_Aqua_Cloud_Fraction_Day",
+  "attribution": "NASA EOSDIS GIBS / MODIS Aqua",
+  "attributionUrl": "https://gibs.earthdata.nasa.gov/",
+  "license": "NASA Media Usage Guidelines",
+  "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+  "primaryDate": "2026-12-16",
+  "observationDates": [
+    "2026-12-16",
+    "2026-12-15",
+    "2026-12-14"
+  ],
+  "dateRange": "2026-12-14/2026-12-16",
+  "compositeDays": 3,
+  "compositeMode": "latest-valid-pixel",
+  "units": "cloud-fraction",
+  "coverage": 0.998292,
+  "dailyCoverage": {
+    "2026-12-16": 0.957668,
+    "2026-12-15": 0.958889,
+    "2026-12-14": 0.929957
+  },
+  "textureUrl": "/textures/earth-clouds-observed-2k.png",
+  "width": 2048,
+  "height": 1024,
+  "sourceResolution": "2km",
+  "retrievedAt": "2026-12-17T09:41:10Z"
+}

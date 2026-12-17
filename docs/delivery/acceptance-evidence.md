@@ -291,3 +291,32 @@
 - `10m` 与 `700hPa` 是不同高度层，分别用于地表风粒子和中层云运动。
 - 10° 教学网格适合大尺度环流与云带，不包含小尺度湍流。
 - 未线上部署，未推送远端；由用户手动触发推送。
+
+## NASA cloud observation content addendum
+
+- Date: 2026-12-17.
+- Scope: 使用 NASA GIBS MODIS Aqua 三日云量合成补齐地球云图内容来源，并保留静态回退。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement    | Method                         | Result                                                                        | Artifact                                 |
+| -------------- | ------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------- |
+| 观测数据来源   | GIBS Capabilities + WMS        | `MODIS_Aqua_Cloud_Fraction_Day`，`2km`，`2048×1024` PNG                       | `fetch_nasa_cloud_fraction.py`           |
+| 当日完整性判断 | Alpha 覆盖率校验               | `2026-12-17` 仅 `16.62%`，被拒绝；最近完整主日期为 `2026-12-16`               | 元数据 `dailyCoverage`                   |
+| 三日缺口合成   | 最新有效像素优先               | `12-16`、`12-15`、`12-14` 合成覆盖率 `99.83%`                                 | `cloud-observation.json`                 |
+| 科学色板转换   | 官方 Colormap XML              | 101 个 RGB 色值全部映射到 `0–100%` 云量，未知颜色 `0`                         | `MODIS_Cloud_Fraction.xml`、生成脚本     |
+| 本地素材       | PNG + 元数据契约               | 云量 PNG `2048×1024`、`621,783 bytes`；日期范围 `2026-12-14/2026-12-16`       | `earth-clouds-observed-2k.png`           |
+| 运行时切换     | Playwright                     | `data-cloud-content=nasa-gibs-modis-aqua`，日期范围与 NASA 署名可见           | `earth-layers.spec.ts`、`visual.spec.ts` |
+| 失败回退       | 浏览器 Fetch 故障注入          | 元数据请求失败后 `data-cloud-content=bundled-fallback`，显示“本地备用云图”    | `earth-layers.spec.ts`                   |
+| 云量通道       | Shader 契约                    | 云层、云影和城市灯光遮挡统一读取云量 `.r` 通道                                | `earthVisuals.test.ts`                   |
+| 视觉校准       | Playwright 截图                | 云量观测纹理保留结构，基础透明度 `0.14`，避免整颗地球被白雾覆盖               | `earth-surface-cloud-river-flow-*`       |
+| 离线与体积     | 生产构建 + PWA                 | 预缓存 `83` 项，约 `17,223.27KiB`；包含 NASA 云量 PNG 和元数据                | `dist/sw.js`、离线 Playwright            |
+| 性能           | Playwright rAF                 | 云层与风场同时开启 `61.3fps`                                                  | `performance.spec.ts`                    |
+| 全量回归       | Prettier + Vitest + Playwright | Vitest `65/65`、Playwright `28 passed / 3 skipped`、TypeScript 和生产构建通过 | 测试日志                                 |
+
+### Known limitations
+
+- `MODIS_Aqua_Cloud_Fraction_Day` 表示云覆盖率，不是卫星真彩色照片。
+- 三日合成用于补齐单日轨道空隙，不代表同一时刻的全球快照。
+- 当前采用手动构建期更新，浏览器运行时不自动刷新 NASA 数据。
+- 云量观测与 GFS `700hPa` 风场时间相近，但不声称逐像素同一观测时刻。
+- 未线上部署，未推送远端；由用户手动触发推送。

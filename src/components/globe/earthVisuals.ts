@@ -108,7 +108,7 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
       sunDirection: { value: earthSunDirection.clone() },
       time: { value: 0 },
       opacity: { value: 0 },
-      layerOpacity: { value: 0.42 },
+      layerOpacity: { value: 0.14 },
       dayNight: { value: 1 },
     },
     vertexShader: `
@@ -156,7 +156,7 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
         float cloud0 = texture2D(cloudMap, fract(vUv - displacement * phase0)).r;
         float cloud1 = texture2D(cloudMap, fract(vUv - displacement * phase1)).r;
         float cloud = mix(cloud0, cloud1, blend);
-        cloud = smoothstep(0.035, 0.82, cloud);
+        cloud = smoothstep(0.32, 0.98, cloud);
 
         float polarFade = smoothstep(0.015, 0.075, min(vUv.y, 1.0 - vUv.y));
         float breathing = 0.985 + 0.015 * sin(time * 0.00032 + 1.7);
@@ -164,7 +164,7 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
         float silverLining =
           pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0) * dayNight;
         float neutralLight = mix(0.68, sunSide, dayNight);
-        vec3 color = mix(vec3(0.16, 0.23, 0.30), vec3(0.90, 0.96, 1.0), 0.28 + neutralLight * 0.72);
+        vec3 color = mix(vec3(0.18, 0.25, 0.32), vec3(0.86, 0.92, 0.98), 0.28 + neutralLight * 0.72);
         color += vec3(1.0, 0.84, 0.64) * silverLining * 0.18;
         float alpha =
           cloud * opacity * layerOpacity * polarFade * breathing * (0.30 + sunSide * 0.76) * (0.55 + neutralLight * 0.45);
@@ -563,8 +563,8 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
         if (radial > 0.5) discard;
 
         float core = 1.0 - smoothstep(0.30, 0.50, radial);
-        float cloud = texture2D(cloudMap, vUv).a;
-        float cloudOcclusion = 1.0 - cloud * 0.52 * cloudOpacity;
+        float cloud = texture2D(cloudMap, vUv).r;
+        float cloudOcclusion = 1.0 - cloud * 0.42 * cloudOpacity;
         gl_FragColor = vec4(vColor, core * vAlpha * cloudOcclusion * 0.72);
       }
     `,

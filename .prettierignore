@@ -6,6 +6,7 @@ test-results/
 output/
 public/earth/city-lights.json
 public/earth/science-layers.json
+public/earth/cloud-observation.json
 pnpm-lock.yaml
 docs/delivery/screenshots/
 docs/superpowers/

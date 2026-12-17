@@ -3836,6 +3836,10 @@ button {
   color: #ffd6ca;
 }
 
+.earth-layer-status__line {
+  display: block;
+}
+
 .earth-layer-dock {
   position: absolute;
   bottom: 18px;
