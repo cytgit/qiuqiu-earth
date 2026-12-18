@@ -15,7 +15,7 @@ const earthSunAxis = new THREE.Vector3(0, 1, 0);
 
 export function getEarthSunDirectionAt(elapsedMs: number, target = new THREE.Vector3()): THREE.Vector3 {
   const normalizedTime = ((elapsedMs % EARTH_DAY_CYCLE_MS) + EARTH_DAY_CYCLE_MS) % EARTH_DAY_CYCLE_MS;
-  const angle = (normalizedTime / EARTH_DAY_CYCLE_MS) * Math.PI * 2;
+  const angle = -((normalizedTime / EARTH_DAY_CYCLE_MS) * Math.PI * 2);
   return target.copy(earthSunDirection).applyAxisAngle(earthSunAxis, angle).normalize();
 }
 

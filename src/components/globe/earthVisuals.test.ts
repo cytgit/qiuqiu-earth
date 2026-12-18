@@ -149,7 +149,9 @@ describe('cloud and water path rendering', () => {
 
     const quarterCycle = getEarthSunDirectionAt(EARTH_DAY_CYCLE_MS / 4);
     expect(quarterCycle.y).toBeCloseTo(earthSunDirection.y, 6);
-    expect(quarterCycle.x).not.toBeCloseTo(earthSunDirection.x, 2);
+    // A negative quarter turn around +Y maps (x, y, z) to (-z, y, x), moving the sun westward.
+    expect(quarterCycle.x).toBeCloseTo(-earthSunDirection.z, 6);
+    expect(quarterCycle.z).toBeCloseTo(earthSunDirection.x, 6);
 
     const fullCycle = getEarthSunDirectionAt(EARTH_DAY_CYCLE_MS);
     expect(fullCycle.x).toBeCloseTo(earthSunDirection.x, 6);
