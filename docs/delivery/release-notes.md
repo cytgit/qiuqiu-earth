@@ -630,3 +630,31 @@
 - 云顶高度不是真彩色云照片。
 - 云纹理仍是三日合成，不是逐小时快照。
 - 仅本地提交，尚未推送远端。
+
+## Cloud layer single-sampling and polar stretch fix
+
+- 状态：云层已改为单次采样，低通云顶起伏并加入极区保护，本地验收通过
+- 日期：2026-12-18
+
+### 新增与改造
+
+- 确认地球场景只有一个可见云层球壳，视觉重影来自同一云图的双相采样。
+- 移除 `phase0/phase1` 双图混合，改为单个 `cloudUv` 采样。
+- 风场驱动改为有界正弦位移，避免无限 UV 漂移和第二张错位云影。
+- B 通道云顶起伏改为半径 4 局部对比，降低高频条纹。
+- 增加 `polarDetail`、`polarOpacity`、`polarMotion` 三层极区保护。
+- 场景增加 `data-cloud-sampling=single` 和 `data-polar-cloud-fade=on`。
+
+### 验证
+
+- Prettier、TypeScript、生产构建和 PWA 通过。
+- Vitest：`65/65` 通过。
+- Playwright：`28 passed`、`3 skipped`。
+- 云层截图和极区视觉检查通过，离线和性能测试通过。
+- PWA：`83` 项预缓存，约 `18,915.60KiB`。
+
+### 已知限制
+
+- 极点采用淡出而非球面重投影。
+- 云顶高度纹理仍是三日合成，不是逐小时数据。
+- 仅本地提交，尚未推送远端。

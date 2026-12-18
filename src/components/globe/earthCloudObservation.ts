@@ -1,5 +1,5 @@
 export type EarthCloudObservation = {
-  version: 2;
+  version: 3;
   source: string;
   product: string;
   cloudFractionProduct: string;
@@ -25,6 +25,7 @@ export type EarthCloudObservation = {
     g: 'cloud-top-height';
     b: 'cloud-top-height-relief';
   };
+  reliefFilter: string;
   sourceResolution: string;
   retrievedAt: string;
 };
@@ -71,7 +72,7 @@ function readHttpsUrl(record: Record<string, unknown>, key: string): string {
 
 export function parseEarthCloudObservation(value: unknown): EarthCloudObservation {
   if (!isRecord(value)) throw new Error('Cloud observation payload is invalid');
-  if (value.version !== 2) throw new Error('Cloud observation version is unsupported');
+  if (value.version !== 3) throw new Error('Cloud observation version is unsupported');
 
   const observationDates = value.observationDates;
   if (
@@ -166,7 +167,7 @@ export function parseEarthCloudObservation(value: unknown): EarthCloudObservatio
   }
 
   return {
-    version: 2,
+    version: 3,
     source: readString(value, 'source'),
     product: readString(value, 'product'),
     cloudFractionProduct: readString(value, 'cloudFractionProduct'),
@@ -192,6 +193,7 @@ export function parseEarthCloudObservation(value: unknown): EarthCloudObservatio
       g: 'cloud-top-height',
       b: 'cloud-top-height-relief',
     },
+    reliefFilter: readString(value, 'reliefFilter'),
     sourceResolution: readString(value, 'sourceResolution'),
     retrievedAt,
   };

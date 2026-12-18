@@ -149,33 +149,33 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
         float cosLatitude = max(0.25, cos(radians(latitude)));
         vec2 displacement = (windDirection * visualSpeed * vec2(0.12 / cosLatitude, 0.12));
 
-        float cycle = fract(time * 0.0000166667);
-        float phase0 = cycle;
-        float phase1 = fract(cycle + 0.5);
-        float blend = smoothstep(0.0, 1.0, abs(phase0 * 2.0 - 1.0));
-        vec4 cloud0 = texture2D(cloudMap, fract(vUv - displacement * phase0));
-        vec4 cloud1 = texture2D(cloudMap, fract(vUv - displacement * phase1));
-        vec4 cloudSample = mix(cloud0, cloud1, blend);
+        float motionPhase = 0.5 - 0.5 * cos(time * 0.0000349066);
+        float polarDistance = min(vUv.y, 1.0 - vUv.y);
+        float polarDetail = smoothstep(0.04, 0.20, polarDistance);
+        float polarOpacity = smoothstep(0.01, 0.16, polarDistance);
+        float polarMotion = smoothstep(0.04, 0.22, polarDistance);
+        vec2 cloudUv = fract(vUv - displacement * (motionPhase - 0.5) * polarMotion);
+        vec4 cloudSample = texture2D(cloudMap, cloudUv);
         float coverage = cloudSample.r;
-        float cloudTopHeight = cloudSample.g;
-        float relief = cloudSample.b;
+        float cloudTopHeight = mix(0.42, cloudSample.g, polarDetail);
+        float relief = mix(0.5, cloudSample.b, polarDetail);
         float heightMask = smoothstep(0.04, 0.72, cloudTopHeight);
         float cloud = smoothstep(0.30, 0.85, coverage);
         cloud *= mix(0.28, 1.12, heightMask);
-        cloud *= 0.62 + relief * 0.76;
+        cloud *= 0.72 + relief * 0.4;
+        cloud *= mix(0.18, 1.0, polarOpacity);
         cloud = clamp(cloud, 0.0, 1.0);
 
-        float polarFade = smoothstep(0.015, 0.075, min(vUv.y, 1.0 - vUv.y));
         float breathing = 0.985 + 0.015 * sin(time * 0.00032 + 1.7);
         float sunSide = smoothstep(-0.34, 0.6, dot(normalize(vWorldNormal), normalize(sunDirection)));
         float silverLining =
           pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0) * dayNight;
         float neutralLight = mix(0.68, sunSide, dayNight);
         vec3 color = mix(vec3(0.18, 0.25, 0.32), mix(vec3(0.66, 0.74, 0.84), vec3(0.96, 0.99, 1.0), heightMask), 0.28 + neutralLight * 0.72);
-        color *= 0.9 + relief * 0.2;
+        color *= 0.94 + relief * 0.12;
         color += vec3(1.0, 0.84, 0.64) * silverLining * 0.18;
         float alpha =
-          cloud * opacity * layerOpacity * polarFade * breathing * (0.30 + sunSide * 0.76) * (0.55 + neutralLight * 0.45);
+          cloud * opacity * layerOpacity * breathing * (0.30 + sunSide * 0.76) * (0.55 + neutralLight * 0.45);
         gl_FragColor = vec4(color, alpha);
       }
     `,

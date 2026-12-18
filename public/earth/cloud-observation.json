@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "source": "NASA EOSDIS GIBS",
   "product": "MODIS_Aqua_Cloud_Fraction_Day + MODIS_Aqua_Cloud_Top_Height_Day",
   "cloudFractionProduct": "MODIS_Aqua_Cloud_Fraction_Day",
@@ -45,6 +45,7 @@
     "g": "cloud-top-height",
     "b": "cloud-top-height-relief"
   },
+  "reliefFilter": "radius-4-local-contrast",
   "sourceResolution": "2km",
-  "retrievedAt": "2026-12-18T02:14:54Z"
+  "retrievedAt": "2026-12-18T03:04:27Z"
 }

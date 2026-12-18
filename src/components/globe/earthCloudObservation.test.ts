@@ -6,6 +6,7 @@ describe('NASA cloud observation metadata', () => {
   it('describes the three-day MODIS Aqua composite', () => {
     const observation = parseEarthCloudObservation(cloudObservationData);
 
+    expect(observation.version).toBe(3);
     expect(observation.source).toBe('NASA EOSDIS GIBS');
     expect(observation.product).toBe('MODIS_Aqua_Cloud_Fraction_Day + MODIS_Aqua_Cloud_Top_Height_Day');
     expect(observation.cloudFractionProduct).toBe('MODIS_Aqua_Cloud_Fraction_Day');
@@ -25,6 +26,7 @@ describe('NASA cloud observation metadata', () => {
       g: 'cloud-top-height',
       b: 'cloud-top-height-relief',
     });
+    expect(observation.reliefFilter).toBe('radius-4-local-contrast');
     expect(observation.licenseUrl).toBe('https://www.nasa.gov/nasa-brand-center/images-and-media/');
   });
 

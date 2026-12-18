@@ -363,3 +363,25 @@
 - 云顶高度不是卫星真彩色照片，纹理只表达云顶高度与局部起伏。
 - 云量与云顶高度均为三日合成，不是同一时刻的全球快照。
 - 当前仍为构建期离线快照，不自动刷新 NASA 数据。
+
+## Cloud layer single-sampling and polar stretch addendum
+
+- Date: 2026-12-18.
+- Scope: 移除同一云图双相采样重影，低通云顶起伏，并增加极区细节/透明度/位移保护。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement  | Method                         | Result                                                                                    | Artifact                                                |
+| ------------ | ------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 云层数量审计 | 代码检查                       | 地球场景只有一个可见云层球壳；云影和城市灯光只是复用同一纹理                              | `EarthGlobe.tsx`                                        |
+| 单次采样     | Shader 契约                    | 移除 `phase0/phase1`，只保留 `cloudUv` 单次采样                                           | `earthVisuals.test.ts`                                  |
+| 有界风场运动 | Shader 契约                    | 使用 `motionPhase` 正弦位移，位移限制在 `±0.5 × displacement`                             | `earthVisuals.ts`                                       |
+| 低通云顶起伏 | 生成脚本 + 元数据              | B 通道使用半径 4 局部对比，元数据版本 3、`reliefFilter=radius-4-local-contrast`           | `fetch_nasa_cloud_texture.py`、`cloud-observation.json` |
+| 极区保护     | Shader 契约 + 浏览器截图       | `polarDetail`、`polarOpacity`、`polarMotion` 三层保护；极点不再暴露高频放射条纹           | `earthVisuals.ts`、`earth-surface-cloud-river-flow-*`   |
+| 场景属性     | Playwright                     | `data-cloud-sampling=single`、`data-polar-cloud-fade=on`                                  | `earth-layers.spec.ts`、`visual.spec.ts`                |
+| 全量回归     | Prettier + Vitest + Playwright | Vitest `65/65`、Playwright `28 passed / 3 skipped`；PWA `83` 项、`18,915.60KiB`，离线通过 | 测试日志                                                |
+
+### Known limitations
+
+- 等距圆柱投影在极点仍有天然收敛，极区云层采用淡出而不是几何重投影。
+- 云顶高度纹理仍是三日合成，不是逐小时卫星云图。
+- 当前只有一个云层球壳，没有双层或体积云效果。

@@ -46,6 +46,7 @@ MIN_COMPOSITE_FRACTION_COVERAGE = 0.98
 MIN_COMPOSITE_HEIGHT_COVERAGE = 0.95
 MAX_UNKNOWN_COLOR_RATIO = 0.001
 MAX_HEIGHT_METERS = 12_000
+RELIEF_RADIUS_PIXELS = 4
 MISSING_HEIGHT = 65_535
 USER_AGENT = "qiuqiu-earth/0.3.3 (NASA GIBS cloud texture, educational use)"
 
@@ -343,12 +344,12 @@ def build_relief(height_values: array, width: int, height: int) -> bytearray:
     relief = bytearray(width * height)
     for y in range(height):
         row_offset = y * width
-        up_offset = max(0, y - 1) * width
-        down_offset = min(height - 1, y + 1) * width
+        up_offset = max(0, y - RELIEF_RADIUS_PIXELS) * width
+        down_offset = min(height - 1, y + RELIEF_RADIUS_PIXELS) * width
         for x in range(width):
             center = height_values[row_offset + x]
-            left = height_values[row_offset + ((x - 1) % width)]
-            right = height_values[row_offset + ((x + 1) % width)]
+            left = height_values[row_offset + ((x - RELIEF_RADIUS_PIXELS) % width)]
+            right = height_values[row_offset + ((x + RELIEF_RADIUS_PIXELS) % width)]
             up = height_values[up_offset + x]
             down = height_values[down_offset + x]
             if center == MISSING_HEIGHT:
@@ -362,8 +363,9 @@ def build_relief(height_values: array, width: int, height: int) -> bytearray:
                 up = center
             if down == MISSING_HEIGHT:
                 down = center
-            gradient = ((right - left) + (down - up)) / (2 * MAX_HEIGHT_METERS)
-            relief[row_offset + x] = round(max(0, min(255, 128 + gradient * 255 * 3.0)))
+            neighborhood_average = (left + right + up + down) / 4
+            local_contrast = (center - neighborhood_average) / MAX_HEIGHT_METERS
+            relief[row_offset + x] = round(max(0, min(255, 128 + local_contrast * 255 * 4.0)))
     return relief
 
 
@@ -484,7 +486,7 @@ def build_metadata(
     oldest = min(dates)
     newest = max(dates)
     return {
-        "version": 2,
+        "version": 3,
         "source": "NASA EOSDIS GIBS",
         "product": f"{FRACTION_LAYER} + {HEIGHT_LAYER}",
         "cloudFractionProduct": FRACTION_LAYER,
@@ -516,6 +518,7 @@ def build_metadata(
             "g": "cloud-top-height",
             "b": "cloud-top-height-relief",
         },
+        "reliefFilter": f"radius-{RELIEF_RADIUS_PIXELS}-local-contrast",
         "sourceResolution": "2km",
         "retrievedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
     }

@@ -1,3 +1,5 @@
+> 2026-12-18 后续修订：云纹理已改为单次采样，B 通道提升为半径 4 低通，详见 `cloud-polar-stretch-plan.md`。
+
 # 云顶高度纹理实施计划
 
 **Goal:** 用 Cloud Top Height 生成云顶明暗和局部起伏，替代单一白色 Cloud Fraction 贴图。
