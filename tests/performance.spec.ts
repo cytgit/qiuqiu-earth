@@ -58,7 +58,7 @@ test('wind vector particles keep the earth scene smooth', async ({ page }) => {
   if (await skip.isVisible()) await skip.click();
   await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
   await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-wind', 'on');
-  await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-wind-render', 'vector-grid');
+  await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-wind-render', 'visual-cloud-vector-grid');
 
   const frames = await page.evaluate(
     () =>

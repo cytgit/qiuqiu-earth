@@ -22,6 +22,7 @@
 | `science-layers.json`    | [cambecc/earth](https://github.com/cambecc/earth) 中的 OSCAR 表层洋流样例与 NCEP GFS 10m 风场样例          | 仓库 MIT；页面标注教学样例日期，不代表实时数据   |
 | 同文件河流与湖泊路径     | [Natural Earth 1:110m physical vectors](https://www.naturalearthdata.com/downloads/110m-physical-vectors/) | 公有领域                                         |
 | `gfs-wind-snapshot.json` | 同一 NOAA GFS `10m + 850/700/500 hPa` 风场快照，经 [Open-Meteo](https://open-meteo.com/) 获取              | CC BY 4.0；署名 `Weather data by Open-Meteo.com` |
+| `visual-wind-field.json` | 项目从本地静态云图结构张量生成的视觉风向场，GFS `700hPa` 仅用于方向符号和弱纹理回退                        | 项目生成；仅作视觉示意，不是真实风观测           |
 
 `science-layers.json` 的洋流与背景流线样例日期为 `2014-01-31`，仅用于展示洋流和背景方向线的空间形态，不作为实时预报或精确科考数据。
 
@@ -32,7 +33,8 @@
 - 原始 GFS 样例文件 `713,591` bytes，SHA-256：`e3c37671f43e2550c4f420bd398d36400a927342fa0aba1a951d1bda17dc8995`。
 - `science-layers.json` 由约 164KB 增至约 735KB。
 - 154 条 `paths` 仅作为历史数据保留，当前地球场景不再渲染。
-- 风场移动粒子与云层统一读取统一快照的 `700hPa` 网格。
+- 风场移动粒子读取项目生成的视觉风向场；`gfs-wind-snapshot.json` 提供速度和方向回退参考。
+- 云层使用静态自然云图，随地球自转。
 
 ## 生成方式
 
@@ -65,6 +67,17 @@ python3 scripts/experiments/fetch_nasa_cloud_texture.py
 - 脚本输出到 `experiments/nasa-cloud/`，不进入 `public/`，不会被 PWA 预缓存。
 - 默认云层不读取 NASA 元数据或派生纹理。
 - 该实验保留用于未来独立评估，不作为当前视觉交付。
+
+静态云图视觉风向由以下脚本生成：
+
+```bash
+python3 scripts/generate_visual_wind_field.py
+```
+
+- 对 `earth-clouds-2k.jpg` 做结构张量分析，估计云带切线。
+- 使用 GFS `700hPa` 解决切线正反方向和弱纹理回退。
+- 输出 `public/earth/visual-wind-field.json`，网格 `144×72`，约 90KB。
+- 该字段只用于粒子视觉方向，不代表真实气象风向。
 
 城市灯光点由以下脚本生成：
 

@@ -50,6 +50,23 @@ export type EarthWindSnapshot = {
   levels: EarthCloudWindLayer[];
 };
 
+export type EarthVisualWindField = {
+  version: number;
+  source: 'qiuqiu-cloud-structure-tensor';
+  description: string;
+  cloudTexture: string;
+  gfsSnapshot: string;
+  sampleDate: string;
+  levelHpa: 700;
+  analysisResolution: [number, number];
+  grid: EarthWindVectorGrid;
+  stats: {
+    meanCoherence: number;
+    meanTangentWeight: number;
+    tangentDominantRatio: number;
+  };
+};
+
 export type EarthCityLight = { lat: number; lng: number; brightness: number };
 
 export type EarthScienceData = {
@@ -57,6 +74,7 @@ export type EarthScienceData = {
   currents: { sampleDate: string; source: string; paths: RawEarthPath[] };
   wind: { sampleDate: string; source: string; grid: EarthWindVectorGrid; paths: RawEarthPath[] };
   windSource: EarthWindSnapshot;
+  visualWind: EarthVisualWindField;
   rivers: { source: string; paths: RawEarthPath[] };
   lakes: { source: string; paths: RawEarthPath[]; polygons?: object[] };
   cityLights?: { source: string; sampleDate: string; points: EarthCityLight[] };
@@ -135,14 +153,17 @@ function loadScienceData(signal: AbortSignal): Promise<EarthScienceData> {
     fetch('/earth/science-layers.json'),
     fetch('/earth/city-lights.json'),
     fetch('/earth/gfs-wind-snapshot.json'),
-  ]).then(async ([scienceResponse, cityResponse, windResponse]) => {
+    fetch('/earth/visual-wind-field.json'),
+  ]).then(async ([scienceResponse, cityResponse, windResponse, visualWindResponse]) => {
     if (!scienceResponse.ok) throw new Error(`Earth science layer data failed: ${scienceResponse.status}`);
     if (!cityResponse.ok) throw new Error(`Earth city light data failed: ${cityResponse.status}`);
     if (!windResponse.ok) throw new Error(`Earth wind snapshot data failed: ${windResponse.status}`);
+    if (!visualWindResponse.ok) throw new Error(`Earth visual wind field failed: ${visualWindResponse.status}`);
     const science = (await scienceResponse.json()) as EarthScienceData;
     const cityLights = (await cityResponse.json()) as NonNullable<EarthScienceData['cityLights']>;
     const windSource = (await windResponse.json()) as EarthWindSnapshot;
-    return { ...science, cityLights, windSource };
+    const visualWind = (await visualWindResponse.json()) as EarthVisualWindField;
+    return { ...science, cityLights, windSource, visualWind };
   });
   return scienceDataPromise.then((data) => {
     if (signal.aborted) throw new DOMException('Layer load aborted', 'AbortError');

@@ -376,12 +376,9 @@ export function EarthGlobe({
       scene.add(currents.points);
     }
     if (!flowSystemsRef.current.wind) {
-      const cloudLevelWind = scienceData.windSource.levels.find((layer) => layer.levelHpa === 700)?.grid;
-      if (cloudLevelWind) {
-        const wind = createWindParticleSystem(cloudLevelWind, globe);
-        flowSystemsRef.current.wind = wind;
-        scene.add(wind.points);
-      }
+      const wind = createWindParticleSystem(scienceData.visualWind.grid, globe);
+      flowSystemsRef.current.wind = wind;
+      scene.add(wind.points);
     }
     if (!cityLightSystemRef.current && scienceData.cityLights?.points.length) {
       const cityLights = createCityLightsPoints(scienceData.cityLights.points, globe, globeTextures.clouds);
@@ -626,17 +623,14 @@ export function EarthGlobe({
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
       data-wind={layers.wind ? 'on' : 'off'}
-      data-wind-render="vector-grid"
+      data-wind-render="visual-cloud-vector-grid"
       data-wind-background-lines="hidden"
-      data-wind-level={
-        scienceData?.windSource.levels.some((layer) => layer.levelHpa === 700) ? '700hPa' : 'unavailable'
-      }
+      data-wind-level="visual-cloud-tangent"
+      data-wind-source="cloud-texture-tangent"
       data-wind-motion={layers.wind && !reducedMotion ? 'vector-advection' : 'static'}
-      data-wind-source-date={scienceData?.windSource.sampleDate ?? 'unavailable'}
+      data-wind-source-date={scienceData?.visualWind.sampleDate ?? 'unavailable'}
       data-wind-grid={
-        scienceData
-          ? `${scienceData.windSource.surface10m.grid.nx}x${scienceData.windSource.surface10m.grid.ny}`
-          : 'unavailable'
+        scienceData ? `${scienceData.visualWind.grid.nx}x${scienceData.visualWind.grid.ny}` : 'unavailable'
       }
       data-city-lights={layers.cityLights ? 'on' : 'off'}
       data-day-night={layers.dayNight ? 'on' : 'off'}
@@ -715,7 +709,7 @@ export function EarthGlobe({
             (scienceData ? (
               <>
                 <span className="earth-layer-status__line">
-                  洋流教学数据 · {scienceData.currents.sampleDate} · 风场粒子 700hPa · GFS 快照{' '}
+                  洋流教学数据 · {scienceData.currents.sampleDate} · 视觉风向 · GFS 速度快照{' '}
                   {scienceData.windSource.sampleDate} ·{' '}
                   <a href={scienceData.windSource.attributionUrl} target="_blank" rel="noreferrer">
                     {scienceData.windSource.attribution}

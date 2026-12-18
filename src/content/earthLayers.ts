@@ -52,7 +52,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
     id: 'wind',
     label: '风场',
     shortLabel: '风场',
-    description: '粒子使用 GFS 快照的 700hPa 风场方向；颜色越亮、粒子越大，表示风速越快。',
+    description: '粒子方向跟随云带切线，速度参考 GFS 700hPa；颜色越亮、粒子越大，表示风速越快。',
     accent: '#b7f5e8',
   },
   {

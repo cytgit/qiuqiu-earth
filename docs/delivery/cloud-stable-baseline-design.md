@@ -30,7 +30,8 @@ NASA `Cloud Fraction + Cloud Top Height` 派生纹理能够表达科学覆盖，
 
 风场保持上一阶段的改进：
 
-- 风场粒子使用 GFS `700hPa`
+- 风场粒子方向使用静态云图视觉风向场 `visual-wind-field.json`
+- GFS `700hPa` 用于速度、方向符号和弱纹理回退
 - 旧 2014 风场背景流线不渲染
 - 洋流、河流、湖泊和城市灯光不受影响
 

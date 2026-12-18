@@ -427,3 +427,23 @@
 - 默认云层不再包含卫星观测日期，不显示 NASA 云量状态。
 - 风场粒子和云层仍保留高度差异的视觉语义，但云层不再独立跟随 UV 漂移。
 - NASA 实验脚本和文档保留，但默认 PWA 不加载实验资产。
+
+## Static cloud visual wind alignment addendum
+
+- Date: 2026-12-18.
+- Scope: 从静态自然云图生成视觉风向场，让粒子方向跟随云带切线；不把该层描述为真实气象风。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement  | Method                         | Result                                                                                    | Artifact                                         |
+| ------------ | ------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 视觉风向数据 | 生成脚本 + 契约测试            | `144×72` 网格，U/V 各 10,368 点；平均结构一致性 `0.5013`，切线主导比例 `0.3511`           | `visual-wind-field.json`、`earthScience.test.ts` |
+| 静态云层     | Playwright                     | 云层保持 `bundled-static`，随地球自转；不加载 NASA 派生纹理                               | `data-cloud-content=bundled-static`              |
+| 风向对齐     | Playwright + 截图              | 粒子使用 `visual-cloud-vector-grid`，方向优先来自云带切线，弱纹理回退 GFS                 | `data-wind-source=cloud-texture-tangent`         |
+| 风场属性     | Playwright                     | `data-wind-grid=144x72`、`data-wind-level=visual-cloud-tangent`                           | `earth-layers.spec.ts`、`visual.spec.ts`         |
+| 性能/离线    | Prettier + Vitest + Playwright | Vitest `63/63`、Playwright `27 passed / 3 skipped`；PWA `82` 项、`16,697.77KiB`，离线通过 | 测试日志                                         |
+
+### Known limitations
+
+- 这是视觉示意风向，不是从静态云图反演的真实气象观测。
+- 静态云图没有时间序列，云带方向存在 180° 歧义，使用 GFS 700hPa 解决正反方向。
+- 弱纹理区域回退到 GFS 700hPa，不代表每个像素都与云带一致。

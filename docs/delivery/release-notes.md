@@ -713,3 +713,30 @@
 - 默认云层不表达卫星观测日期。
 - NASA 实验方案保留但未启用，未来需独立评审。
 - 仅本地提交，尚未推送远端。
+
+## Static cloud visual wind alignment
+
+- 状态：静态云图粒子视觉风向已接入，本地验收通过
+- 日期：2026-12-18
+
+### 新增与改造
+
+- 新增 `scripts/generate_visual_wind_field.py`，从静态云图结构张量生成视觉风向场。
+- 新增 `public/earth/visual-wind-field.json`，网格 `144×72`，约 90KB。
+- 粒子方向优先跟随云带切线，GFS `700hPa` 用于速度、正反方向和弱纹理回退。
+- 云层保持 `earth-clouds-2k.jpg` 单层静态自然云图，随地球自转。
+- 视觉风场属性为 `data-wind-source=cloud-texture-tangent`、`data-wind-grid=144x72`。
+
+### 验证
+
+- Prettier、TypeScript、生产构建和 PWA 通过。
+- Vitest：`63/63` 通过。
+- Playwright：`27 passed`、`3 skipped`。
+- PWA：`82` 项预缓存，约 `16,697.77KiB`。
+- 中纬度、极区截图和离线/性能回归通过。
+
+### 已知限制
+
+- 视觉风向不是真实气象观测。
+- 静态云带存在 180° 方向歧义，使用 GFS 700hPa 决定朝向。
+- 仅本地提交，尚未推送远端。

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import scienceLayersData from '../../../public/earth/science-layers.json';
 import gfsWindSnapshotData from '../../../public/earth/gfs-wind-snapshot.json';
+import visualWindData from '../../../public/earth/visual-wind-field.json';
 import { advanceWindParticle, sampleWindGrid, type EarthWindVectorGrid } from './earthScience';
 
 describe('unified GFS wind snapshot contract', () => {
@@ -38,6 +39,24 @@ describe('unified GFS wind snapshot contract', () => {
 });
 
 describe('wind sampling contract', () => {
+  it('ships a cloud-texture visual wind field with GFS fallback metadata', () => {
+    expect(visualWindData.version).toBe(1);
+    expect(visualWindData.source).toBe('qiuqiu-cloud-structure-tensor');
+    expect(visualWindData.levelHpa).toBe(700);
+    expect(visualWindData.sampleDate).toBe('2026-12-16T10:00');
+    expect(visualWindData.grid.nx).toBe(144);
+    expect(visualWindData.grid.ny).toBe(72);
+    expect(visualWindData.grid.lon0).toBe(-180);
+    expect(visualWindData.grid.lat0).toBe(87.5);
+    expect(visualWindData.grid.dx).toBe(2.5);
+    expect(visualWindData.grid.dy).toBe(-2.5);
+    expect(visualWindData.grid.u).toHaveLength(144 * 72);
+    expect(visualWindData.grid.v).toHaveLength(144 * 72);
+    expect(visualWindData.grid.u[0]).toBe(-615);
+    expect(visualWindData.grid.v[0]).toBe(26);
+    expect(visualWindData.stats.meanCoherence).toBeGreaterThan(0);
+  });
+
   it('retains the legacy streamline fixture independently from the particle grid', () => {
     const wind = scienceLayersData.wind;
     const grid = wind.grid;

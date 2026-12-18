@@ -36,11 +36,12 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await page.getByTestId('earth-layer-toggle-dayNight').click();
   await expect(globe).toHaveAttribute('data-rivers', 'on');
   await expect(globe).toHaveAttribute('data-wind', 'on');
-  await expect(globe).toHaveAttribute('data-wind-render', 'vector-grid');
+  await expect(globe).toHaveAttribute('data-wind-render', 'visual-cloud-vector-grid');
   await expect(globe).toHaveAttribute('data-wind-background-lines', 'hidden');
-  await expect(globe).toHaveAttribute('data-wind-level', '700hPa');
+  await expect(globe).toHaveAttribute('data-wind-level', 'visual-cloud-tangent');
+  await expect(globe).toHaveAttribute('data-wind-source', 'cloud-texture-tangent');
   await expect(globe).toHaveAttribute('data-wind-source-date', '2026-12-16T10:00');
-  await expect(globe).toHaveAttribute('data-wind-grid', '36x18');
+  await expect(globe).toHaveAttribute('data-wind-grid', '144x72');
   await expect(globe).toHaveAttribute('data-wind-motion', 'vector-advection');
   await expect(page.getByText(/云层使用本地自然云图/)).toBeVisible();
   await expect(globe).toHaveAttribute('data-city-lights', 'off');
