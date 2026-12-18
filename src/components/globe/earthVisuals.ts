@@ -3,7 +3,6 @@ import type { GlobeMethods } from 'react-globe.gl';
 import { advanceWindParticle, sampleWindGrid } from './earthScience';
 import type {
   EarthCityLight,
-  EarthWindSnapshot,
   EarthPathDatum,
   EarthPathPoint,
   EarthWindVectorGrid,
@@ -66,49 +65,14 @@ export function createAtmosphereMaterial(outer = false) {
   });
 }
 
-export function createCloudWindTexture(data: EarthWindSnapshot | null, levelHpa = 700): THREE.DataTexture {
-  const layer = data?.levels.find((item) => item.levelHpa === levelHpa);
-  if (!layer) {
-    const fallback = new THREE.DataTexture(new Uint8Array([128, 128, 0, 255]), 1, 1, THREE.RGBAFormat);
-    fallback.needsUpdate = true;
-    return fallback;
-  }
-
-  const { grid } = layer;
-  const bytes = new Uint8Array(grid.nx * grid.ny * 4);
-  for (let textureY = 0; textureY < grid.ny; textureY += 1) {
-    const sourceY = grid.ny - 1 - textureY;
-    for (let x = 0; x < grid.nx; x += 1) {
-      const sourceIndex = sourceY * grid.nx + x;
-      const targetIndex = (textureY * grid.nx + x) * 4;
-      const u = grid.u[sourceIndex] / grid.scale;
-      const v = grid.v[sourceIndex] / grid.scale;
-      bytes[targetIndex] = Math.round((Math.max(-1, Math.min(1, u / 64)) * 0.5 + 0.5) * 255);
-      bytes[targetIndex + 1] = Math.round((Math.max(-1, Math.min(1, v / 64)) * 0.5 + 0.5) * 255);
-      bytes[targetIndex + 3] = 255;
-    }
-  }
-
-  const texture = new THREE.DataTexture(bytes, grid.nx, grid.ny, THREE.RGBAFormat, THREE.UnsignedByteType);
-  texture.colorSpace = THREE.NoColorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = false;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: THREE.DataTexture) {
+export function createCloudMaterial(texture: THREE.Texture) {
   return new THREE.ShaderMaterial({
     uniforms: {
       cloudMap: { value: texture },
-      cloudWindMap: { value: cloudWindTexture },
       sunDirection: { value: earthSunDirection.clone() },
       time: { value: 0 },
       opacity: { value: 0 },
-      layerOpacity: { value: 0.18 },
+      layerOpacity: { value: 0.42 },
       dayNight: { value: 1 },
     },
     vertexShader: `
@@ -125,7 +89,6 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
     `,
     fragmentShader: `
       uniform sampler2D cloudMap;
-      uniform sampler2D cloudWindMap;
       uniform vec3 sunDirection;
       uniform float time;
       uniform float opacity;
@@ -135,44 +98,19 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
       varying vec3 vWorldNormal;
       varying vec3 vWorldPosition;
 
-      vec2 decodeCloudWind(vec2 uv) {
-        vec2 encoded = texture2D(cloudWindMap, uv).rg;
-        return (encoded * 2.0 - 1.0) * 64.0;
-      }
-
       void main() {
-        vec2 wind = decodeCloudWind(vec2(vUv.x, clamp(vUv.y, 0.0, 1.0)));
-        float windSpeed = length(wind);
-        vec2 windDirection = windSpeed > 0.001 ? wind / windSpeed : vec2(0.0);
-        float visualSpeed = clamp(windSpeed, 2.0, 25.0) / 25.0;
-        float latitude = (vUv.y - 0.5) * 180.0;
-        float cosLatitude = max(0.25, cos(radians(latitude)));
-        vec2 displacement = (windDirection * visualSpeed * vec2(0.12 / cosLatitude, 0.12));
-
-        float motionPhase = 0.5 - 0.5 * cos(time * 0.0000349066);
-        float polarDistance = min(vUv.y, 1.0 - vUv.y);
-        float polarDetail = smoothstep(0.04, 0.20, polarDistance);
-        float polarOpacity = smoothstep(0.01, 0.16, polarDistance);
-        float polarMotion = smoothstep(0.04, 0.22, polarDistance);
-        vec2 cloudUv = fract(vUv - displacement * (motionPhase - 0.5) * polarMotion);
-        vec4 cloudSample = texture2D(cloudMap, cloudUv);
-        float coverage = cloudSample.r;
-        float cloudTopHeight = mix(0.42, cloudSample.g, polarDetail);
-        float heightMask = smoothstep(0.04, 0.72, cloudTopHeight);
-        float cloud = smoothstep(0.30, 0.85, coverage);
-        cloud *= mix(0.28, 1.12, heightMask);
-        cloud *= mix(0.18, 1.0, polarOpacity);
-        cloud = clamp(cloud, 0.0, 1.0);
-
+        float cloud = texture2D(cloudMap, vUv).r;
+        cloud = smoothstep(0.035, 0.82, cloud);
+        float polarFade = smoothstep(0.015, 0.075, min(vUv.y, 1.0 - vUv.y));
         float breathing = 0.985 + 0.015 * sin(time * 0.00032 + 1.7);
         float sunSide = smoothstep(-0.34, 0.6, dot(normalize(vWorldNormal), normalize(sunDirection)));
         float silverLining =
           pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0) * dayNight;
         float neutralLight = mix(0.68, sunSide, dayNight);
-        vec3 color = mix(vec3(0.18, 0.25, 0.32), mix(vec3(0.66, 0.74, 0.84), vec3(0.96, 0.99, 1.0), heightMask), 0.28 + neutralLight * 0.72);
+        vec3 color = mix(vec3(0.16, 0.23, 0.30), vec3(0.90, 0.96, 1.0), 0.28 + neutralLight * 0.72);
         color += vec3(1.0, 0.84, 0.64) * silverLining * 0.18;
         float alpha =
-          cloud * opacity * layerOpacity * breathing * (0.30 + sunSide * 0.76) * (0.55 + neutralLight * 0.45);
+          cloud * opacity * layerOpacity * polarFade * breathing * (0.30 + sunSide * 0.76) * (0.55 + neutralLight * 0.45);
         gl_FragColor = vec4(color, alpha);
       }
     `,

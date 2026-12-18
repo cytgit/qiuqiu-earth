@@ -6,15 +6,14 @@
 
 ## 云图
 
-| 文件                          | 来源                                                                                                      | 许可证                      | 处理                                                                                                              |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `earth-day-2k.jpg`            | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg)     | MIT                         | 地球页与日地月场景共用的真实日间地表                                                                              |
-| `earth-lights-2k.png`         | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_lights_2048.png)    | MIT                         | 地球页与日地月场景共用的城市夜光                                                                                  |
-| `earth-clouds-2k.jpg`         | [Solar System Scope Earth clouds](https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg) | CC BY 4.0                   | 2048×1024 静态回退云图；NASA 云量元数据或纹理失败时使用                                                           |
-| `earth-clouds-topography.png` | NASA GIBS `MODIS_Aqua_Cloud_Fraction_Day` + `MODIS_Aqua_Cloud_Top_Height_Day`                             | NASA Media Usage Guidelines | 三日云量与云顶高度合成；1536×768 RGB PNG，R覆盖、G云顶高度，B为中性通道；云量覆盖 `99.80%`、云顶高度覆盖 `95.52%` |
-| `city-lights.json`            | 项目夜间灯光纹理                                                                                          | 项目生成                    | 按 `0.15°` 空间分区提取 28,000 个真实亮像素，并施加确定性亚像素抖动；`scripts/extract_city_lights.swift`          |
-| `earth-normal-2k.jpg`         | [Three.js Earth normal map](https://threejs.org/examples/textures/planets/earth_normal_2048.jpg)          | MIT                         | 地表法线                                                                                                          |
-| `earth-specular-2k.jpg`       | [Three.js Earth specular map](https://threejs.org/examples/textures/planets/earth_specular_2048.jpg)      | MIT                         | 海洋高光与陆地粗糙度                                                                                              |
+| 文件                    | 来源                                                                                                      | 许可证    | 处理                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
+| `earth-day-2k.jpg`      | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg)     | MIT       | 地球页与日地月场景共用的真实日间地表                                                                     |
+| `earth-lights-2k.png`   | [Three.js Earth example textures](https://threejs.org/examples/textures/planets/earth_lights_2048.png)    | MIT       | 地球页与日地月场景共用的城市夜光                                                                         |
+| `earth-clouds-2k.jpg`   | [Solar System Scope Earth clouds](https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg) | CC BY 4.0 | 2048×1024 默认自然云图；随地球自转，保留昼夜受光和轻微呼吸，NASA 实验纹理不进入运行时                    |
+| `city-lights.json`      | 项目夜间灯光纹理                                                                                          | 项目生成  | 按 `0.15°` 空间分区提取 28,000 个真实亮像素，并施加确定性亚像素抖动；`scripts/extract_city_lights.swift` |
+| `earth-normal-2k.jpg`   | [Three.js Earth normal map](https://threejs.org/examples/textures/planets/earth_normal_2048.jpg)          | MIT       | 地表法线                                                                                                 |
+| `earth-specular-2k.jpg` | [Three.js Earth specular map](https://threejs.org/examples/textures/planets/earth_specular_2048.jpg)      | MIT       | 海洋高光与陆地粗糙度                                                                                     |
 
 ## 科学流线
 
@@ -57,21 +56,15 @@ python3 scripts/fetch_gfs_wind_snapshot.py
 - 云图本身仍为静态素材，只统一运动场时间，不代表云图内容与风场来自同一观测时刻。
 - 演示加速为 1 秒真实时间对应 3 小时模拟时间。
 
-NASA 云量观测与云顶高度纹理由以下脚本生成：
+NASA 云量与云顶高度派生纹理仅作为实验保留：
 
 ```bash
-python3 scripts/fetch_nasa_cloud_texture.py
+python3 scripts/experiments/fetch_nasa_cloud_texture.py
 ```
 
-- 数据平台：NASA EOSDIS GIBS。
-- 产品：`MODIS_Aqua_Cloud_Fraction_Day` 与 `MODIS_Aqua_Cloud_Top_Height_Day`。
-- 当前主日期：`2026-12-16`，与 `12-14`、`12-15` 做三日合成。
-- 单日云量覆盖率约为 `95.77%`、`95.89%`、`93.00%`，三日合成覆盖率 `99.80%`。
-- 云顶高度单日覆盖率约为 `77.74%`、`77.88%`、`76.08%`，三日合成覆盖率 `95.41%`。
-- 云量色板被反算为 `0–100%`；云顶高度色板被反算为 `0–12000m`。
-- 输出纹理的 R 通道为云量覆盖，G 通道为低通云顶高度，B 通道为中性值；Shader 不读取 B。
-- 元数据文件为 `public/earth/cloud-observation.json`。
-- 运行时不访问 NASA；元数据或纹理异常时自动回退 `earth-clouds-2k.jpg`。
+- 脚本输出到 `experiments/nasa-cloud/`，不进入 `public/`，不会被 PWA 预缓存。
+- 默认云层不读取 NASA 元数据或派生纹理。
+- 该实验保留用于未来独立评估，不作为当前视觉交付。
 
 城市灯光点由以下脚本生成：
 
@@ -84,8 +77,8 @@ swift scripts/extract_city_lights.swift
 ## 引用与说明
 
 - 洋流：OSCAR surface currents，样例经 `cambecc/earth` 预处理。
-- 风场粒子与云层运动：NOAA GFS via Open-Meteo，统一快照 `2026-12-16T10:00`。
-- 云量观测与云顶高度纹理：NASA EOSDIS GIBS / MODIS Aqua，三日合成 `2026-12-14` 至 `2026-12-16`。
+- 风场粒子：NOAA GFS via Open-Meteo，统一快照 `2026-12-16T10:00`。
+- 云层：Solar System Scope 本地自然云图，随地球自转。
 - 历史背景流线数据：NCEP GFS 10m wind，样例经 `cambecc/earth` 预处理；当前不渲染。
 - 河流与湖泊：Made with Natural Earth。
 - 昼夜纹理继续使用项目现有 `earth-2k.jpg` 与 `earth-night-2k.jpg`，详细来源见 `space-assets.md`。

@@ -36,8 +36,8 @@
    - 适合保持离线兜底和较低许可证风险。
    - 候选图层：`MODIS_Terra_Cloud_Fraction_Day`，接入前需把科学调色板转换为柔和白色透明度纹理。
 
-- 云量内容：已接入 NASA GIBS `MODIS_Aqua_Cloud_Fraction_Day` 与 `MODIS_Aqua_Cloud_Top_Height_Day` 的本地三日合成，云顶高度作为纹理明暗和局部起伏；运行时不访问 NASA。
-- 云层驱动风：风场粒子与云层运动已统一到同一份 GFS `10m + 850/700/500 hPa` 快照（Open-Meteo，CC BY 4.0）；云层当前使用其中 `700hPa` 做大尺度运动。
+- 云量内容：默认云层已回退到本地 Solar System Scope 自然云图；NASA Cloud Fraction/Cloud Top Height 派生方案已隔离到 `scripts/experiments/`，不进入默认运行时。
+- 风场：粒子使用 Open-Meteo GFS `700hPa` 教学快照，Open-Meteo CC BY 4.0 署名保留。
 - 仍未完成：按小时或每日自动刷新云量、同一时刻云图序列和多云层高度视差。
 
 2. OpenWeatherMap `clouds_new` 作为视觉质量备选。
@@ -77,4 +77,4 @@
 | 2026-12-16 | 风场粒子与云层运动已统一 GFS 快照时间；实时云图内容接入仍保留为后续项      |
 | 2026-12-17 | 已接入 NASA GIBS MODIS Aqua 三日云量离线合成；自动刷新与逐小时云图仍延期   |
 | 2026-12-18 | 云层升级为云量覆盖 + 云顶高度地形纹理，替代单一白色云量贴图                |
-| 2026-12-18 | 云层单次采样并以加权去缝、空间羽化和极区保护消除块状拉丝                   |
+| 2026-12-18 | 默认云层回退稳定自然云图；NASA 派生纹理隔离为实验，避免视觉回归            |

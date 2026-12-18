@@ -23,9 +23,10 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable
 
-ROOT = Path(__file__).resolve().parents[1]
-TEXTURE_OUTPUT = ROOT / "public" / "textures" / "earth-clouds-topography.png"
-METADATA_OUTPUT = ROOT / "public" / "earth" / "cloud-observation.json"
+ROOT = Path(__file__).resolve().parents[2]
+EXPERIMENT_ROOT = ROOT / "experiments" / "nasa-cloud"
+TEXTURE_OUTPUT = EXPERIMENT_ROOT / "earth-clouds-topography.png"
+METADATA_OUTPUT = EXPERIMENT_ROOT / "cloud-observation.json"
 
 FRACTION_LAYER = "MODIS_Aqua_Cloud_Fraction_Day"
 HEIGHT_LAYER = "MODIS_Aqua_Cloud_Top_Height_Day"
@@ -536,7 +537,7 @@ def build_metadata(
             }
             for item in selected
         },
-        "textureUrl": "/textures/earth-clouds-topography.png",
+        "textureUrl": "experiments/nasa-cloud/earth-clouds-topography.png",
         "width": TEXTURE_WIDTH,
         "height": TEXTURE_HEIGHT,
         "cloudTopHeightRangeMeters": [0, MAX_HEIGHT_METERS],

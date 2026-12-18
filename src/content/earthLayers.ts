@@ -31,7 +31,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
     id: 'clouds',
     label: '云层',
     shortLabel: '云层',
-    description: '云层来自 NASA MODIS Aqua 近三日云量与云顶高度合成，由 GFS 700hPa 风场驱动；它不是实时卫星照片。',
+    description: '云层使用本地高分辨率自然云图，随地球一起自转，保留昼夜受光和轻微呼吸。',
     accent: '#f2fbff',
   },
   {
@@ -52,7 +52,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
     id: 'wind',
     label: '风场',
     shortLabel: '风场',
-    description: '粒子与云层使用同一份 GFS 700hPa 风和方向；颜色越亮、粒子越大，表示风速越快。',
+    description: '粒子使用 GFS 快照的 700hPa 风场方向；颜色越亮、粒子越大，表示风速越快。',
     accent: '#b7f5e8',
   },
   {

@@ -406,3 +406,24 @@
 - 源数据仍是等距圆柱经纬纹理，极点采用淡出和低通而不是几何重投影。
 - 三日加权与空间羽化会牺牲少量局部细节，换取更稳定的整体视觉。
 - 当前只有一个云层球壳，没有多层或体积云效果。
+
+## Stable cloud baseline rollback addendum
+
+- Date: 2026-12-18.
+- Scope: 将默认地球云层回退到本地 Solar System Scope 自然云图，并将 NASA 派生云纹理隔离为实验。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement | Method                         | Result                                                                                    | Artifact                                          |
+| ----------- | ------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| 默认云层    | 运行时检查                     | 使用 `earth-clouds-2k.jpg`，只有一个可见云球壳，云层随地球自转                            | `EarthGlobe.tsx`、`earthVisuals.ts`               |
+| 云纹理清理  | 资源和构建检查                 | 删除 `cloud-observation.json` 与 `earth-clouds-topography.png` 的默认运行时接入           | `dist/sw.js`                                      |
+| 风场保留    | Playwright                     | 风场粒子继续使用 `700hPa`，旧 2014 背景流线隐藏                                           | `data-wind-level=700hPa`                          |
+| 实验室隔离  | 路径检查                       | NASA 生成脚本移动到 `scripts/experiments/`，输出到 `experiments/nasa-cloud/`              | `scripts/experiments/fetch_nasa_cloud_texture.py` |
+| 视觉回归    | Playwright 截图                | 中纬度、北大西洋和极区不再出现块状切边或横向拉丝                                          | `earth-surface-cloud-river-flow-*`                |
+| 性能/离线   | Prettier + Vitest + Playwright | Vitest `62/62`、Playwright `27 passed / 3 skipped`；PWA `81` 项、`16,609.36KiB`，离线通过 | 测试日志                                          |
+
+### Known limitations
+
+- 默认云层不再包含卫星观测日期，不显示 NASA 云量状态。
+- 风场粒子和云层仍保留高度差异的视觉语义，但云层不再独立跟随 UV 漂移。
+- NASA 实验脚本和文档保留，但默认 PWA 不加载实验资产。

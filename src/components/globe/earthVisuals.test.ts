@@ -3,14 +3,12 @@ import type { GlobeMethods } from 'react-globe.gl';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import cityLightData from '../../../public/earth/city-lights.json';
-import gfsWindSnapshotData from '../../../public/earth/gfs-wind-snapshot.json';
 import scienceLayersData from '../../../public/earth/science-layers.json';
 import { countryPolygons } from '../../content/countries';
 import {
   cityLightSeed,
   createCityLightsPoints,
   createCloudMaterial,
-  createCloudWindTexture,
   createWindParticleSystem,
   getEarthPathColor,
   getEarthPathMotion,
@@ -141,56 +139,28 @@ describe('GFS wind particle rendering', () => {
 });
 
 describe('cloud and water path rendering', () => {
-  it('uses bounded spatial wind advection without unbounded UV flow', () => {
+  it('uses the bundled static cloud texture as one coherent layer', () => {
     const texture = new THREE.Texture();
-    const windTexture = createCloudWindTexture(gfsWindSnapshotData);
-    const material = createCloudMaterial(texture, windTexture);
+    const material = createCloudMaterial(texture);
 
     expect(material.blending).toBe(THREE.NormalBlending);
     expect(material.transparent).toBe(true);
     expect(material.depthWrite).toBe(false);
-    expect(material.uniforms.layerOpacity.value).toBeCloseTo(0.18);
-    expect(material.uniforms.cloudWindMap.value).toBe(windTexture);
-    expect(material.fragmentShader).toContain('sampler2D cloudWindMap');
-    expect(material.fragmentShader).toContain('vec2 decodeCloudWind');
-    expect(material.fragmentShader).toContain('float motionPhase');
-    expect(material.fragmentShader).toContain('float polarDetail');
-    expect(material.fragmentShader).toContain('float polarOpacity');
-    expect(material.fragmentShader).toContain('float polarMotion');
-    expect(material.fragmentShader).toContain('vec4 cloudSample = texture2D(cloudMap, cloudUv)');
+    expect(material.uniforms.layerOpacity.value).toBeCloseTo(0.42);
+    expect(material.fragmentShader).not.toContain('cloudWindMap');
+    expect(material.fragmentShader).not.toContain('cloudUv');
+    expect(material.fragmentShader).not.toContain('cloudSample');
+    expect(material.fragmentShader).toContain('float cloud = texture2D(cloudMap, vUv).r');
+    expect(material.fragmentShader).toContain('float polarFade');
     expect(material.fragmentShader).not.toContain('float phase0');
     expect(material.fragmentShader).not.toContain('float phase1');
     expect(material.fragmentShader).toContain('float breathing');
-    expect(material.fragmentShader).toContain('float coverage = cloudSample.r');
-    expect(material.fragmentShader).toContain('float cloudTopHeight = mix(0.42, cloudSample.g, polarDetail)');
-    expect(material.fragmentShader).not.toContain('cloudSample.b');
-    expect(material.fragmentShader).toContain('float heightMask = smoothstep(0.04, 0.72, cloudTopHeight)');
-    expect(material.fragmentShader).toContain('smoothstep(0.30, 0.85, coverage)');
     expect(material.fragmentShader).not.toContain('weatherWarp');
     expect(material.fragmentShader).not.toContain('warpedUv');
     expect(material.fragmentShader).not.toContain('time * 0.0000048');
 
     texture.dispose();
-    windTexture.dispose();
     material.dispose();
-  });
-
-  it('encodes 700hPa wind into a south-to-north RG texture', () => {
-    const texture = createCloudWindTexture(gfsWindSnapshotData);
-    const bytes = texture.image.data as Uint8Array;
-    const layer = gfsWindSnapshotData.levels.find((item) => item.levelHpa === 700);
-    expect(layer).toBeDefined();
-    const grid = layer!.grid;
-    const southRow = (grid.ny - 1) * grid.nx;
-
-    expect(texture.image.width).toBe(36);
-    expect(texture.image.height).toBe(18);
-    expect(bytes).toHaveLength(36 * 18 * 4);
-    expect(bytes[0]).toBe(Math.round(((grid.u[southRow] / grid.scale / 64) * 0.5 + 0.5) * 255));
-    expect(bytes[1]).toBe(Math.round(((grid.v[southRow] / grid.scale / 64) * 0.5 + 0.5) * 255));
-    expect(bytes[3]).toBe(255);
-
-    texture.dispose();
   });
 
   it('keeps lake outlines at the same altitude as the lake fill', () => {

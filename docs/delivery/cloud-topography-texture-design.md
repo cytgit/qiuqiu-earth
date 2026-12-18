@@ -1,3 +1,5 @@
+> 2026-12-18 后续决策：该 NASA 地形纹理方案已从默认运行时停用，脚本和设计仅作为实验保留；默认云层已回退到 `earth-clouds-2k.jpg`，详见 `cloud-stable-baseline-design.md`。
+
 > 2026-12-18 后续修订：B 通道已改为中性通道，R/G 通道使用加权合成和半径 2 空间羽化，云 Shader 改为单次采样并增加极区保护，详见 `cloud-polar-stretch-design.md`。
 
 # 云顶高度纹理设计

@@ -1,3 +1,5 @@
+> 2026-12-18 后续决策：该方案已停用默认运行时接入并迁移到 `scripts/experiments/`，默认云层见 `cloud-stable-baseline-design.md`。
+
 > 2026-12-18 后续修订：云纹理已改为单次采样，R/G 使用加权合成和空间羽化，B 通道改为中性值，详见 `cloud-polar-stretch-plan.md`。
 
 # 云顶高度纹理实施计划

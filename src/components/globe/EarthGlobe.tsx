@@ -14,14 +14,12 @@ import { defaultEarthLayerState, type EarthLayerState } from '../../content/eart
 import type { KnowledgeSpot } from '../../content/schema';
 import { speakCountryName, stopCountrySpeech } from '../../lib/speech';
 import { supportsWebGL } from '../../lib/webgl';
-import { fetchEarthCloudObservation, type EarthCloudObservation } from './earthCloudObservation';
 import { WorldMapFallback } from './WorldMapFallback';
 import { useEarthScienceData, type EarthCityLight, type EarthPathDatum, type EarthPathPoint } from './earthScience';
 import {
   createAtmosphereMaterial,
   createCityLightsPoints,
   createCloudMaterial,
-  createCloudWindTexture,
   createFlowParticleSystem,
   createWindParticleSystem,
   getEarthPathColor,
@@ -125,9 +123,6 @@ export function EarthGlobe({
   const [selectedCountryId, setSelectedCountryId] = useState<string | null>(null);
   const [hoveredCountryId, setHoveredCountryId] = useState<string | null>(null);
   const [speechHint, setSpeechHint] = useState<string | null>(null);
-  const [cloudObservation, setCloudObservation] = useState<EarthCloudObservation | null>(null);
-  const [observedCloudTexture, setObservedCloudTexture] = useState<THREE.Texture | null>(null);
-  const [cloudContentStatus, setCloudContentStatus] = useState<'loading' | 'observed' | 'fallback'>('loading');
   const { data: scienceData, error: scienceError } = useEarthScienceData(
     showScienceLayers && Boolean(layers.clouds || layers.currents || layers.rivers || layers.wind || layers.cityLights),
   );
@@ -150,43 +145,6 @@ export function EarthGlobe({
     return { day, night, clouds, normal, specular };
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let disposed = false;
-    let loadedTexture: THREE.Texture | null = null;
-
-    fetchEarthCloudObservation(controller.signal)
-      .then(async (observation) => {
-        loadedTexture = await new THREE.TextureLoader().loadAsync(observation.textureUrl);
-        if (disposed) {
-          loadedTexture.dispose();
-          return;
-        }
-        loadedTexture.colorSpace = THREE.NoColorSpace;
-        loadedTexture.wrapS = THREE.RepeatWrapping;
-        loadedTexture.wrapT = THREE.ClampToEdgeWrapping;
-        loadedTexture.anisotropy = 8;
-        setCloudObservation(observation);
-        setObservedCloudTexture(loadedTexture);
-        setCloudContentStatus('observed');
-      })
-      .catch((reason: unknown) => {
-        if (reason instanceof DOMException && reason.name === 'AbortError') return;
-        console.warn('Unable to load observed cloud content; using the bundled cloud texture.', reason);
-        if (!disposed) setCloudContentStatus('fallback');
-      });
-
-    return () => {
-      disposed = true;
-      controller.abort();
-    };
-  }, []);
-
-  useEffect(() => () => observedCloudTexture?.dispose(), [observedCloudTexture]);
-
-  const activeCloudTexture = observedCloudTexture ?? globeTextures.clouds;
-  const cloudWindTexture = useMemo(() => createCloudWindTexture(scienceData?.windSource ?? null), [scienceData]);
-
   const globeMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -195,7 +153,7 @@ export function EarthGlobe({
           nightMap: { value: globeTextures.night },
           normalMap: { value: globeTextures.normal },
           specularMap: { value: globeTextures.specular },
-          cloudMap: { value: activeCloudTexture },
+          cloudMap: { value: globeTextures.clouds },
           sunDirection: { value: earthSunDirection.clone() },
           cloudOpacity: { value: layers.clouds ? 1 : 0 },
           dayNight: { value: layers.dayNight ? 1 : 0 },
@@ -262,15 +220,12 @@ export function EarthGlobe({
         `,
         depthWrite: true,
       }),
-    [activeCloudTexture, globeTextures],
+    [globeTextures],
   );
 
   const atmosphereLowMaterial = useMemo(() => createAtmosphereMaterial(false), []);
   const atmosphereHighMaterial = useMemo(() => createAtmosphereMaterial(true), []);
-  const cloudMaterial = useMemo(
-    () => createCloudMaterial(activeCloudTexture, cloudWindTexture),
-    [activeCloudTexture, cloudWindTexture],
-  );
+  const cloudMaterial = useMemo(() => createCloudMaterial(globeTextures.clouds), [globeTextures.clouds]);
 
   const layerObjectsRef = useRef(new Map<SurfaceLayerKind, THREE.Object3D>());
   const layerStateRef = useRef(layers);
@@ -315,8 +270,6 @@ export function EarthGlobe({
     },
     [globeTextures],
   );
-
-  useEffect(() => () => cloudWindTexture.dispose(), [cloudWindTexture]);
 
   useEffect(
     () => () => {
@@ -431,17 +384,11 @@ export function EarthGlobe({
       }
     }
     if (!cityLightSystemRef.current && scienceData.cityLights?.points.length) {
-      const cityLights = createCityLightsPoints(scienceData.cityLights.points, globe, activeCloudTexture);
+      const cityLights = createCityLightsPoints(scienceData.cityLights.points, globe, globeTextures.clouds);
       cityLightSystemRef.current = cityLights;
       scene.add(cityLights.points);
     }
-  }, [activeCloudTexture, globeReady, scienceData, showScienceLayers]);
-
-  useEffect(() => {
-    if (cityLightSystemRef.current) {
-      cityLightSystemRef.current.material.uniforms.cloudMap.value = activeCloudTexture;
-    }
-  }, [activeCloudTexture]);
+  }, [globeReady, globeTextures.clouds, scienceData, showScienceLayers]);
 
   const createCustomLayerObject = useCallback(
     (rawItem: object) => {
@@ -673,19 +620,8 @@ export function EarthGlobe({
       data-clouds={layers.clouds ? 'on' : 'off'}
       data-cloud-render="single-layer"
       data-cloud-anchor="globe-surface"
-      data-cloud-content={
-        cloudObservation ? 'nasa-gibs-modis-aqua' : cloudContentStatus === 'loading' ? 'loading' : 'bundled-fallback'
-      }
-      data-cloud-observation-range={cloudObservation?.dateRange ?? 'unavailable'}
-      data-cloud-observation-coverage={cloudObservation?.coverage.toFixed(4) ?? 'unavailable'}
-      data-cloud-height-coverage={cloudObservation?.cloudTopHeightCoverage.toFixed(4) ?? 'unavailable'}
-      data-cloud-texture-channels="fraction,height"
-      data-cloud-seam-feather="radius-2"
-      data-cloud-sampling="single"
-      data-polar-cloud-fade="on"
-      data-cloud-wind={scienceData?.windSource ? '700hPa' : 'unavailable'}
-      data-cloud-wind-date={scienceData?.windSource.sampleDate ?? 'unavailable'}
-      data-cloud-motion={reducedMotion ? 'static' : scienceData?.windSource ? 'wind-advection' : 'breathing'}
+      data-cloud-content="bundled-static"
+      data-cloud-motion={reducedMotion ? 'static' : 'globe-rotation'}
       data-currents={layers.currents ? 'on' : 'off'}
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
@@ -779,23 +715,14 @@ export function EarthGlobe({
             (scienceData ? (
               <>
                 <span className="earth-layer-status__line">
-                  洋流教学数据 · {scienceData.currents.sampleDate} · 云雾同层 700hPa · GFS 快照{' '}
+                  洋流教学数据 · {scienceData.currents.sampleDate} · 风场粒子 700hPa · GFS 快照{' '}
                   {scienceData.windSource.sampleDate} ·{' '}
                   <a href={scienceData.windSource.attributionUrl} target="_blank" rel="noreferrer">
                     {scienceData.windSource.attribution}
                   </a>
                 </span>
                 {layers.clouds ? (
-                  <span className="earth-layer-status__line">
-                    云量/云顶高度观测 {cloudObservation?.dateRange ?? '不可用'} ·{' '}
-                    {cloudObservation ? (
-                      <a href={cloudObservation.attributionUrl} target="_blank" rel="noreferrer">
-                        {cloudObservation.attribution}
-                      </a>
-                    ) : (
-                      '本地备用云图'
-                    )}
-                  </span>
+                  <span className="earth-layer-status__line">云层使用本地自然云图 · 随地球自转</span>
                 ) : null}
               </>
             ) : (

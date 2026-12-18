@@ -686,3 +686,30 @@
 - 极点仍采用淡出和低通，不是几何重投影。
 - 空间羽化会平滑少量局部云纹细节。
 - 仅本地提交，尚未推送远端。
+
+## Stable cloud baseline rollback
+
+- 状态：默认地球云层已回退到静态自然云图，NASA 派生纹理已隔离为实验
+- 日期：2026-12-18
+
+### 新增与改造
+
+- 默认使用 Solar System Scope `earth-clouds-2k.jpg`，不再加载 NASA 云纹理。
+- 云层恢复为单次静态纹理采样，随地球自转，不进行独立 UV 漂移。
+- 删除 `public/earth/cloud-observation.json` 和 `public/textures/earth-clouds-topography.png`。
+- NASA 生成脚本迁移到 `scripts/experiments/`，实验输出不进入 PWA。
+- 保留 GFS `700hPa` 风场粒子、旧流线隐藏和 Open-Meteo 署名。
+
+### 验证
+
+- Prettier、TypeScript、生产构建和 PWA 通过。
+- Vitest：`62/62` 通过。
+- Playwright：`27 passed`、`3 skipped`。
+- PWA：`81` 项预缓存，约 `16,609.36KiB`。
+- 离线、性能和全量回归通过。
+
+### 已知限制
+
+- 默认云层不表达卫星观测日期。
+- NASA 实验方案保留但未启用，未来需独立评审。
+- 仅本地提交，尚未推送远端。

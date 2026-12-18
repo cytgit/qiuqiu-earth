@@ -12,6 +12,7 @@ coverage/
 playwright-report/
 test-results/
 output/
+experiments/nasa-cloud/
 docs/superpowers/
 docs/delivery/screenshots/
 docs/delivery/agent-run-ledger.md

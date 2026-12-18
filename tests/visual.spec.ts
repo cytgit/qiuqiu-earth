@@ -116,7 +116,7 @@ test('hotspots meet touch and focus requirements', async ({ page }) => {
   expect(Number.parseFloat(outlineWidth)).toBeGreaterThanOrEqual(2);
 });
 
-test('earth renders wind-advected clouds and flowing blue rivers', async ({ page }) => {
+test('earth renders the bundled natural clouds and flowing blue rivers', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       'earth-spin:science-layers:v2',
@@ -137,22 +137,13 @@ test('earth renders wind-advected clouds and flowing blue rivers', async ({ page
   const globe = page.getByTestId('earth-globe');
   await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
   await expect(globe).toHaveAttribute('data-cloud-anchor', 'globe-surface');
-  await expect(globe).toHaveAttribute('data-cloud-content', 'nasa-gibs-modis-aqua');
-  await expect(globe).toHaveAttribute('data-cloud-observation-range', '2026-12-15/2026-12-17');
-  await expect(globe).toHaveAttribute('data-cloud-height-coverage', '0.9552');
-  await expect(globe).toHaveAttribute('data-cloud-texture-channels', 'fraction,height');
-  await expect(globe).toHaveAttribute('data-cloud-seam-feather', 'radius-2');
-  await expect(globe).toHaveAttribute('data-cloud-sampling', 'single');
-  await expect(globe).toHaveAttribute('data-polar-cloud-fade', 'on');
-  await expect(globe).toHaveAttribute('data-cloud-wind', '700hPa');
-  await expect(globe).toHaveAttribute('data-cloud-wind-date', '2026-12-16T10:00');
-  await expect(globe).toHaveAttribute('data-cloud-motion', 'wind-advection');
+  await expect(globe).toHaveAttribute('data-cloud-content', 'bundled-static');
+  await expect(globe).toHaveAttribute('data-cloud-motion', 'globe-rotation');
   await expect(globe).toHaveAttribute('data-rivers', 'on');
   await expect(globe).toHaveAttribute('data-river-motion', 'flowing');
   await expect(globe).toHaveAttribute('data-wind', 'on');
   await expect(globe).toHaveAttribute('data-wind-background-lines', 'hidden');
   await expect(globe).toHaveAttribute('data-wind-level', '700hPa');
-  await expect(page.getByRole('link', { name: 'NASA EOSDIS GIBS / MODIS Aqua' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toBeVisible();
   await page.waitForTimeout(900);
   await page.screenshot({
