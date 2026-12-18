@@ -1,3 +1,5 @@
+> 2026-12-18 后续演进：Cloud Fraction 仅作为覆盖通道，视觉纹理由 Cloud Top Height 的云顶明暗与局部起伏提供，详见 `cloud-topography-texture-design.md`。本页保留首版云量接入记录。
+
 # NASA 云量观测内容设计
 
 - 状态：已实现

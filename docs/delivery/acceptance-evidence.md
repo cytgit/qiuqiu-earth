@@ -341,3 +341,25 @@
 - 700hPa 是云层高度风，不代表近地面风。
 - 10m、850、500hPa 数据仍保留，但当前地球场景不渲染。
 - 云量纹理仍是三日观测合成，不是逐小时卫星云图。
+
+## Cloud top height texture addendum
+
+- Date: 2026-12-18.
+- Scope: 用 Cloud Top Height 生成云顶明暗和局部起伏，替代平板式白色 Cloud Fraction 贴图。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement | Method                         | Result                                                                                       | Artifact                                              |
+| ----------- | ------------------------------ | -------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 云纹理来源  | GIBS 双产品 + 官方色板         | `MODIS_Aqua_Cloud_Fraction_Day` + `MODIS_Aqua_Cloud_Top_Height_Day`；云顶高度范围 `0–12000m` | `fetch_nasa_cloud_texture.py`                         |
+| 覆盖完整性  | Alpha/色板契约                 | 云量覆盖 `99.80%`，云顶高度覆盖 `95.41%`；未知色板颜色为 0                                   | `cloud-observation.json`                              |
+| 纹理通道    | PNG 检查                       | `1536×768` RGB：R=Cloud Fraction，G=Cloud Top Height，B=云顶局部起伏；文件 `2,343,786 bytes` | `earth-clouds-topography.png`                         |
+| Shader 细节 | Shader 契约 + Playwright 截图  | 云色、透明度和局部明暗由高度与起伏共同决定，不再使用单一白色云量层                           | `earthVisuals.ts`、`earth-surface-cloud-river-flow-*` |
+| 风场一致性  | Playwright                     | 风场粒子与云层继续统一 `700hPa`，旧风场背景流线不渲染                                        | `data-wind-level=700hPa`                              |
+| 回退        | 浏览器故障注入                 | 元数据或纹理失败时回退 `earth-clouds-2k.jpg`                                                 | `earth-layers.spec.ts`                                |
+| 全量回归    | Prettier + Vitest + Playwright | Vitest `65/65`、Playwright `28 passed / 3 skipped`；PWA `83` 项、`18,906.70KiB`，离线通过    | 测试日志                                              |
+
+### Known limitations
+
+- 云顶高度不是卫星真彩色照片，纹理只表达云顶高度与局部起伏。
+- 云量与云顶高度均为三日合成，不是同一时刻的全球快照。
+- 当前仍为构建期离线快照，不自动刷新 NASA 数据。

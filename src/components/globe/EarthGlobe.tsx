@@ -678,6 +678,8 @@ export function EarthGlobe({
       }
       data-cloud-observation-range={cloudObservation?.dateRange ?? 'unavailable'}
       data-cloud-observation-coverage={cloudObservation?.coverage.toFixed(4) ?? 'unavailable'}
+      data-cloud-height-coverage={cloudObservation?.cloudTopHeightCoverage.toFixed(4) ?? 'unavailable'}
+      data-cloud-texture-channels="fraction,height,relief"
       data-cloud-wind={scienceData?.windSource ? '700hPa' : 'unavailable'}
       data-cloud-wind-date={scienceData?.windSource.sampleDate ?? 'unavailable'}
       data-cloud-motion={reducedMotion ? 'static' : scienceData?.windSource ? 'wind-advection' : 'breathing'}
@@ -782,7 +784,7 @@ export function EarthGlobe({
                 </span>
                 {layers.clouds ? (
                   <span className="earth-layer-status__line">
-                    云量观测 {cloudObservation?.dateRange ?? '不可用'} ·{' '}
+                    云量/云顶高度观测 {cloudObservation?.dateRange ?? '不可用'} ·{' '}
                     {cloudObservation ? (
                       <a href={cloudObservation.attributionUrl} target="_blank" rel="noreferrer">
                         {cloudObservation.attribution}

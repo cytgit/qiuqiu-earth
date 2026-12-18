@@ -1,7 +1,9 @@
 {
-  "version": 1,
+  "version": 2,
   "source": "NASA EOSDIS GIBS",
-  "product": "MODIS_Aqua_Cloud_Fraction_Day",
+  "product": "MODIS_Aqua_Cloud_Fraction_Day + MODIS_Aqua_Cloud_Top_Height_Day",
+  "cloudFractionProduct": "MODIS_Aqua_Cloud_Fraction_Day",
+  "cloudTopHeightProduct": "MODIS_Aqua_Cloud_Top_Height_Day",
   "attribution": "NASA EOSDIS GIBS / MODIS Aqua",
   "attributionUrl": "https://gibs.earthdata.nasa.gov/",
   "license": "NASA Media Usage Guidelines",
@@ -15,16 +17,34 @@
   "dateRange": "2026-12-14/2026-12-16",
   "compositeDays": 3,
   "compositeMode": "latest-valid-pixel",
-  "units": "cloud-fraction",
-  "coverage": 0.998292,
+  "coverage": 0.998034,
+  "cloudTopHeightCoverage": 0.954063,
   "dailyCoverage": {
-    "2026-12-16": 0.957668,
-    "2026-12-15": 0.958889,
-    "2026-12-14": 0.929957
+    "2026-12-16": {
+      "cloudFraction": 0.95767,
+      "cloudTopHeight": 0.777513
+    },
+    "2026-12-15": {
+      "cloudFraction": 0.958836,
+      "cloudTopHeight": 0.778751
+    },
+    "2026-12-14": {
+      "cloudFraction": 0.929804,
+      "cloudTopHeight": 0.76079
+    }
   },
-  "textureUrl": "/textures/earth-clouds-observed-2k.png",
-  "width": 2048,
-  "height": 1024,
+  "textureUrl": "/textures/earth-clouds-topography.png",
+  "width": 1536,
+  "height": 768,
+  "cloudTopHeightRangeMeters": [
+    0,
+    12000
+  ],
+  "channels": {
+    "r": "cloud-fraction",
+    "g": "cloud-top-height",
+    "b": "cloud-top-height-relief"
+  },
   "sourceResolution": "2km",
-  "retrievedAt": "2026-12-17T09:41:10Z"
+  "retrievedAt": "2026-12-18T02:14:54Z"
 }

@@ -1,3 +1,5 @@
+> 2026-12-18 后续演进：已在云量接入基础上增加 Cloud Top Height 纹理通道，当前实现见 `cloud-topography-texture-plan.md`。
+
 # NASA 云量观测内容实施计划
 
 **Goal:** 使用 NASA GIBS MODIS Aqua 云量观测生成离线云图，并在加载失败时保留静态回退。

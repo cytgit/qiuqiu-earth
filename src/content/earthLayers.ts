@@ -31,7 +31,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
     id: 'clouds',
     label: '云层',
     shortLabel: '云层',
-    description: '云层来自 NASA MODIS Aqua 近三日云量合成，由 GFS 700hPa 风场驱动；它不是实时卫星照片。',
+    description: '云层来自 NASA MODIS Aqua 近三日云量与云顶高度合成，由 GFS 700hPa 风场驱动；它不是实时卫星照片。',
     accent: '#f2fbff',
   },
   {

@@ -67,7 +67,7 @@ describe('Earth science layer assets', () => {
     expect(existsSync(resolve('public/textures/earth-day-2k.jpg'))).toBe(true);
     expect(existsSync(resolve('public/textures/earth-lights-2k.png'))).toBe(true);
     expect(existsSync(resolve('public/textures/earth-clouds-2k.jpg'))).toBe(true);
-    expect(existsSync(resolve('public/textures/earth-clouds-observed-2k.png'))).toBe(true);
+    expect(existsSync(resolve('public/textures/earth-clouds-topography.png'))).toBe(true);
     expect(existsSync(resolve('public/textures/earth-normal-2k.jpg'))).toBe(true);
     expect(existsSync(resolve('public/textures/earth-specular-2k.jpg'))).toBe(true);
   });

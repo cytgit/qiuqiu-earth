@@ -1,3 +1,5 @@
+> 2026-12-18 后续修订：云层已从纯透明度校准升级为 Cloud Fraction + Cloud Top Height 地形纹理，当前云纹理设计见 `cloud-topography-texture-design.md`；700hPa 风云统一方案保持有效。
+
 # 云层风场对齐与白雾修正设计
 
 - 状态：已实现

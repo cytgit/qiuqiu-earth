@@ -28,7 +28,9 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
   await expect(globe).toHaveAttribute('data-cloud-content', 'nasa-gibs-modis-aqua');
   await expect(globe).toHaveAttribute('data-cloud-observation-range', '2026-12-14/2026-12-16');
-  await expect(globe).toHaveAttribute('data-cloud-observation-coverage', '0.9983');
+  await expect(globe).toHaveAttribute('data-cloud-observation-coverage', '0.9980');
+  await expect(globe).toHaveAttribute('data-cloud-height-coverage', '0.9541');
+  await expect(globe).toHaveAttribute('data-cloud-texture-channels', 'fraction,height,relief');
   await expect(globe).toHaveAttribute('data-cloud-wind', '700hPa');
   await expect.poll(async () => globe.getAttribute('data-cloud-wind-date')).not.toBe('unavailable');
   await expect(page.getByRole('link', { name: 'NASA EOSDIS GIBS / MODIS Aqua' })).toBeVisible();

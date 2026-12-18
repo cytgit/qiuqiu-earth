@@ -108,7 +108,7 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
       sunDirection: { value: earthSunDirection.clone() },
       time: { value: 0 },
       opacity: { value: 0 },
-      layerOpacity: { value: 0.08 },
+      layerOpacity: { value: 0.18 },
       dayNight: { value: 1 },
     },
     vertexShader: `
@@ -153,10 +153,17 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
         float phase0 = cycle;
         float phase1 = fract(cycle + 0.5);
         float blend = smoothstep(0.0, 1.0, abs(phase0 * 2.0 - 1.0));
-        float cloud0 = texture2D(cloudMap, fract(vUv - displacement * phase0)).r;
-        float cloud1 = texture2D(cloudMap, fract(vUv - displacement * phase1)).r;
-        float cloud = mix(cloud0, cloud1, blend);
-        cloud = smoothstep(0.6, 0.99, cloud);
+        vec4 cloud0 = texture2D(cloudMap, fract(vUv - displacement * phase0));
+        vec4 cloud1 = texture2D(cloudMap, fract(vUv - displacement * phase1));
+        vec4 cloudSample = mix(cloud0, cloud1, blend);
+        float coverage = cloudSample.r;
+        float cloudTopHeight = cloudSample.g;
+        float relief = cloudSample.b;
+        float heightMask = smoothstep(0.04, 0.72, cloudTopHeight);
+        float cloud = smoothstep(0.30, 0.85, coverage);
+        cloud *= mix(0.28, 1.12, heightMask);
+        cloud *= 0.62 + relief * 0.76;
+        cloud = clamp(cloud, 0.0, 1.0);
 
         float polarFade = smoothstep(0.015, 0.075, min(vUv.y, 1.0 - vUv.y));
         float breathing = 0.985 + 0.015 * sin(time * 0.00032 + 1.7);
@@ -164,7 +171,8 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
         float silverLining =
           pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0) * dayNight;
         float neutralLight = mix(0.68, sunSide, dayNight);
-        vec3 color = mix(vec3(0.18, 0.25, 0.32), vec3(0.86, 0.92, 0.98), 0.28 + neutralLight * 0.72);
+        vec3 color = mix(vec3(0.18, 0.25, 0.32), mix(vec3(0.66, 0.74, 0.84), vec3(0.96, 0.99, 1.0), heightMask), 0.28 + neutralLight * 0.72);
+        color *= 0.9 + relief * 0.2;
         color += vec3(1.0, 0.84, 0.64) * silverLining * 0.18;
         float alpha =
           cloud * opacity * layerOpacity * polarFade * breathing * (0.30 + sunSide * 0.76) * (0.55 + neutralLight * 0.45);
