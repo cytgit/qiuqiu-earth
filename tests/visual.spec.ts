@@ -138,9 +138,10 @@ test('earth renders wind-advected clouds and flowing blue rivers', async ({ page
   await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
   await expect(globe).toHaveAttribute('data-cloud-anchor', 'globe-surface');
   await expect(globe).toHaveAttribute('data-cloud-content', 'nasa-gibs-modis-aqua');
-  await expect(globe).toHaveAttribute('data-cloud-observation-range', '2026-12-14/2026-12-16');
-  await expect(globe).toHaveAttribute('data-cloud-height-coverage', '0.9541');
-  await expect(globe).toHaveAttribute('data-cloud-texture-channels', 'fraction,height,relief');
+  await expect(globe).toHaveAttribute('data-cloud-observation-range', '2026-12-15/2026-12-17');
+  await expect(globe).toHaveAttribute('data-cloud-height-coverage', '0.9552');
+  await expect(globe).toHaveAttribute('data-cloud-texture-channels', 'fraction,height');
+  await expect(globe).toHaveAttribute('data-cloud-seam-feather', 'radius-2');
   await expect(globe).toHaveAttribute('data-cloud-sampling', 'single');
   await expect(globe).toHaveAttribute('data-polar-cloud-fade', 'on');
   await expect(globe).toHaveAttribute('data-cloud-wind', '700hPa');

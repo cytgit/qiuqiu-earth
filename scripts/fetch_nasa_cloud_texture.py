@@ -46,7 +46,7 @@ MIN_COMPOSITE_FRACTION_COVERAGE = 0.98
 MIN_COMPOSITE_HEIGHT_COVERAGE = 0.95
 MAX_UNKNOWN_COLOR_RATIO = 0.001
 MAX_HEIGHT_METERS = 12_000
-RELIEF_RADIUS_PIXELS = 4
+SEAM_FEATHER_RADIUS_PIXELS = 2
 MISSING_HEIGHT = 65_535
 USER_AGENT = "qiuqiu-earth/0.3.3 (NASA GIBS cloud texture, educational use)"
 
@@ -327,51 +327,78 @@ def composite_values(days: Iterable[CloudDay]) -> tuple[bytearray, array, float,
     height_composite = array("H", [MISSING_HEIGHT]) * total_pixels
     fraction_known = 0
     height_known = 0
+    weights = (1.0, 0.75, 0.5)
     for day in ordered:
         if (day.width, day.height) != (width, height):
             raise CloudTextureError("cloud day dimensions do not match")
-        for index in range(total_pixels):
-            if fraction_composite[index] == 255 and day.fraction[index] != 255:
-                fraction_composite[index] = day.fraction[index]
-                fraction_known += 1
-            if height_composite[index] == MISSING_HEIGHT and day.cloud_top_height[index] != MISSING_HEIGHT:
-                height_composite[index] = day.cloud_top_height[index]
-                height_known += 1
+    for index in range(total_pixels):
+        fraction_total = 0.0
+        fraction_weight = 0.0
+        height_total = 0.0
+        height_weight = 0.0
+        for day, weight in zip(ordered, weights):
+            fraction = day.fraction[index]
+            if fraction != 255:
+                fraction_total += fraction * weight
+                fraction_weight += weight
+            cloud_height = day.cloud_top_height[index]
+            if cloud_height != MISSING_HEIGHT:
+                height_total += cloud_height * weight
+                height_weight += weight
+        if fraction_weight:
+            fraction_composite[index] = round(fraction_total / fraction_weight)
+            fraction_known += 1
+        if height_weight:
+            height_composite[index] = round(height_total / height_weight)
+            height_known += 1
     return fraction_composite, height_composite, fraction_known / total_pixels, height_known / total_pixels
 
 
-def build_relief(height_values: array, width: int, height: int) -> bytearray:
-    relief = bytearray(width * height)
+def blur_byte(values: bytearray, width: int, height: int, radius: int) -> bytearray:
+    output = bytearray([255]) * (width * height)
     for y in range(height):
         row_offset = y * width
-        up_offset = max(0, y - RELIEF_RADIUS_PIXELS) * width
-        down_offset = min(height - 1, y + RELIEF_RADIUS_PIXELS) * width
+        y_start = max(0, y - radius)
+        y_end = min(height, y + radius + 1)
         for x in range(width):
-            center = height_values[row_offset + x]
-            left = height_values[row_offset + ((x - RELIEF_RADIUS_PIXELS) % width)]
-            right = height_values[row_offset + ((x + RELIEF_RADIUS_PIXELS) % width)]
-            up = height_values[up_offset + x]
-            down = height_values[down_offset + x]
-            if center == MISSING_HEIGHT:
-                relief[row_offset + x] = 128
-                continue
-            if left == MISSING_HEIGHT:
-                left = center
-            if right == MISSING_HEIGHT:
-                right = center
-            if up == MISSING_HEIGHT:
-                up = center
-            if down == MISSING_HEIGHT:
-                down = center
-            neighborhood_average = (left + right + up + down) / 4
-            local_contrast = (center - neighborhood_average) / MAX_HEIGHT_METERS
-            relief[row_offset + x] = round(max(0, min(255, 128 + local_contrast * 255 * 4.0)))
-    return relief
+            total = 0
+            count = 0
+            for source_y in range(y_start, y_end):
+                source_row = source_y * width
+                for offset_x in range(-radius, radius + 1):
+                    value = values[source_row + ((x + offset_x) % width)]
+                    if value != 255:
+                        total += value
+                        count += 1
+            if count:
+                output[row_offset + x] = round(total / count)
+    return output
 
 
-def encode_png_rgb(fraction: bytearray, height_values: array, relief: bytearray, width: int, height: int) -> bytes:
+def blur_height(values: array, width: int, height: int, radius: int) -> array:
+    output = array("H", [MISSING_HEIGHT]) * (width * height)
+    for y in range(height):
+        row_offset = y * width
+        y_start = max(0, y - radius)
+        y_end = min(height, y + radius + 1)
+        for x in range(width):
+            total = 0
+            count = 0
+            for source_y in range(y_start, y_end):
+                source_row = source_y * width
+                for offset_x in range(-radius, radius + 1):
+                    value = values[source_row + ((x + offset_x) % width)]
+                    if value != MISSING_HEIGHT:
+                        total += value
+                        count += 1
+            if count:
+                output[row_offset + x] = round(total / count)
+    return output
+
+
+def encode_png_rgb(fraction: bytearray, height_values: array, width: int, height: int) -> bytes:
     total_pixels = width * height
-    if len(fraction) != total_pixels or len(height_values) != total_pixels or len(relief) != total_pixels:
+    if len(fraction) != total_pixels or len(height_values) != total_pixels:
         raise CloudTextureError("cloud channel length does not match image dimensions")
     raw = bytearray()
     for index in range(total_pixels):
@@ -381,7 +408,7 @@ def encode_png_rgb(fraction: bytearray, height_values: array, relief: bytearray,
             if height_values[index] == MISSING_HEIGHT
             else round((height_values[index] / MAX_HEIGHT_METERS) * 255)
         )
-        raw.extend((coverage, cloud_height, relief[index]))
+        raw.extend((coverage, cloud_height, 128))
     stride = width * 3
     previous = bytes(stride)
     scanlines = bytearray()
@@ -486,7 +513,7 @@ def build_metadata(
     oldest = min(dates)
     newest = max(dates)
     return {
-        "version": 3,
+        "version": 4,
         "source": "NASA EOSDIS GIBS",
         "product": f"{FRACTION_LAYER} + {HEIGHT_LAYER}",
         "cloudFractionProduct": FRACTION_LAYER,
@@ -499,7 +526,7 @@ def build_metadata(
         "observationDates": [item.isoformat() for item in dates],
         "dateRange": f"{oldest.isoformat()}/{newest.isoformat()}",
         "compositeDays": len(selected),
-        "compositeMode": "latest-valid-pixel",
+        "compositeMode": "weighted-average",
         "coverage": round(fraction_coverage, 6),
         "cloudTopHeightCoverage": round(height_coverage, 6),
         "dailyCoverage": {
@@ -516,9 +543,11 @@ def build_metadata(
         "channels": {
             "r": "cloud-fraction",
             "g": "cloud-top-height",
-            "b": "cloud-top-height-relief",
+            "b": "reserved-neutral",
         },
-        "reliefFilter": f"radius-{RELIEF_RADIUS_PIXELS}-local-contrast",
+        "reliefFilter": "disabled",
+        "seamFeatherRadiusPixels": SEAM_FEATHER_RADIUS_PIXELS,
+        "blendMode": "weighted-temporal-and-spatial",
         "sourceResolution": "2km",
         "retrievedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
     }
@@ -534,9 +563,10 @@ def main() -> None:
     height_colormap = fetch_colormap(HEIGHT_COLORMAP_URL, height_values=True)
     primary_day, selected = load_cloud_days(latest, fraction_colormap, height_colormap)
     fraction, height_values, fraction_coverage, height_coverage = composite_values(selected)
+    fraction = blur_byte(fraction, TEXTURE_WIDTH, TEXTURE_HEIGHT, SEAM_FEATHER_RADIUS_PIXELS)
+    height_values = blur_height(height_values, TEXTURE_WIDTH, TEXTURE_HEIGHT, SEAM_FEATHER_RADIUS_PIXELS)
     metadata = build_metadata(primary_day, selected, fraction_coverage, height_coverage)
-    relief = build_relief(height_values, TEXTURE_WIDTH, TEXTURE_HEIGHT)
-    texture = encode_png_rgb(fraction, height_values, relief, TEXTURE_WIDTH, TEXTURE_HEIGHT)
+    texture = encode_png_rgb(fraction, height_values, TEXTURE_WIDTH, TEXTURE_HEIGHT)
     atomic_write(TEXTURE_OUTPUT, texture)
     atomic_write(
         METADATA_OUTPUT,

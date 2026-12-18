@@ -1,5 +1,5 @@
 export type EarthCloudObservation = {
-  version: 3;
+  version: 4;
   source: string;
   product: string;
   cloudFractionProduct: string;
@@ -12,7 +12,7 @@ export type EarthCloudObservation = {
   observationDates: string[];
   dateRange: string;
   compositeDays: number;
-  compositeMode: 'latest-valid-pixel';
+  compositeMode: 'weighted-average';
   coverage: number;
   cloudTopHeightCoverage: number;
   dailyCoverage: Record<string, { cloudFraction: number; cloudTopHeight: number }>;
@@ -23,9 +23,11 @@ export type EarthCloudObservation = {
   channels: {
     r: 'cloud-fraction';
     g: 'cloud-top-height';
-    b: 'cloud-top-height-relief';
+    b: 'reserved-neutral';
   };
   reliefFilter: string;
+  seamFeatherRadiusPixels: number;
+  blendMode: string;
   sourceResolution: string;
   retrievedAt: string;
 };
@@ -72,7 +74,7 @@ function readHttpsUrl(record: Record<string, unknown>, key: string): string {
 
 export function parseEarthCloudObservation(value: unknown): EarthCloudObservation {
   if (!isRecord(value)) throw new Error('Cloud observation payload is invalid');
-  if (value.version !== 3) throw new Error('Cloud observation version is unsupported');
+  if (value.version !== 4) throw new Error('Cloud observation version is unsupported');
 
   const observationDates = value.observationDates;
   if (
@@ -117,7 +119,7 @@ export function parseEarthCloudObservation(value: unknown): EarthCloudObservatio
   if (cloudTopHeightCoverage < 0.95 || cloudTopHeightCoverage > 1) {
     throw new Error('Cloud observation cloud-top-height coverage is too low');
   }
-  if (value.compositeMode !== 'latest-valid-pixel') {
+  if (value.compositeMode !== 'weighted-average') {
     throw new Error('Cloud observation composite mode is unsupported');
   }
   const dateRange = readString(value, 'dateRange');
@@ -161,13 +163,13 @@ export function parseEarthCloudObservation(value: unknown): EarthCloudObservatio
   if (
     value.channels.r !== 'cloud-fraction' ||
     value.channels.g !== 'cloud-top-height' ||
-    value.channels.b !== 'cloud-top-height-relief'
+    value.channels.b !== 'reserved-neutral'
   ) {
     throw new Error('Cloud observation channel mapping is unsupported');
   }
 
   return {
-    version: 3,
+    version: 4,
     source: readString(value, 'source'),
     product: readString(value, 'product'),
     cloudFractionProduct: readString(value, 'cloudFractionProduct'),
@@ -180,7 +182,7 @@ export function parseEarthCloudObservation(value: unknown): EarthCloudObservatio
     observationDates,
     dateRange,
     compositeDays,
-    compositeMode: 'latest-valid-pixel',
+    compositeMode: 'weighted-average',
     coverage,
     cloudTopHeightCoverage,
     dailyCoverage: parsedDailyCoverage,
@@ -191,9 +193,11 @@ export function parseEarthCloudObservation(value: unknown): EarthCloudObservatio
     channels: {
       r: 'cloud-fraction',
       g: 'cloud-top-height',
-      b: 'cloud-top-height-relief',
+      b: 'reserved-neutral',
     },
     reliefFilter: readString(value, 'reliefFilter'),
+    seamFeatherRadiusPixels: readNumber(value, 'seamFeatherRadiusPixels'),
+    blendMode: readString(value, 'blendMode'),
     sourceResolution: readString(value, 'sourceResolution'),
     retrievedAt,
   };

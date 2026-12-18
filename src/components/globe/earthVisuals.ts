@@ -158,11 +158,9 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
         vec4 cloudSample = texture2D(cloudMap, cloudUv);
         float coverage = cloudSample.r;
         float cloudTopHeight = mix(0.42, cloudSample.g, polarDetail);
-        float relief = mix(0.5, cloudSample.b, polarDetail);
         float heightMask = smoothstep(0.04, 0.72, cloudTopHeight);
         float cloud = smoothstep(0.30, 0.85, coverage);
         cloud *= mix(0.28, 1.12, heightMask);
-        cloud *= 0.72 + relief * 0.4;
         cloud *= mix(0.18, 1.0, polarOpacity);
         cloud = clamp(cloud, 0.0, 1.0);
 
@@ -172,7 +170,6 @@ export function createCloudMaterial(texture: THREE.Texture, cloudWindTexture: TH
           pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0) * dayNight;
         float neutralLight = mix(0.68, sunSide, dayNight);
         vec3 color = mix(vec3(0.18, 0.25, 0.32), mix(vec3(0.66, 0.74, 0.84), vec3(0.96, 0.99, 1.0), heightMask), 0.28 + neutralLight * 0.72);
-        color *= 0.94 + relief * 0.12;
         color += vec3(1.0, 0.84, 0.64) * silverLining * 0.18;
         float alpha =
           cloud * opacity * layerOpacity * breathing * (0.30 + sunSide * 0.76) * (0.55 + neutralLight * 0.45);

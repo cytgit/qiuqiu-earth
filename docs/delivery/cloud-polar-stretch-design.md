@@ -47,18 +47,18 @@ vec2 cloudUv = fract(vUv - displacement * (motionPhase - 0.5) * polarMotion);
 - 运动始终有界。
 - 地球自转仍带动整层云同步旋转。
 
-### 低通云顶起伏
+### 去缝与抗拉丝纹理
 
-生成脚本的 B 通道从单像素梯度改为半径 `4` 的局部对比：
+最终版本不再让 B 通道参与可见云层：
 
-```text
-relief = center - average(left4, right4, up4, down4)
-```
-
-- 保留大尺度云顶褶皱。
-- 去除单像素高频拉丝。
-- 元数据版本升级为 `3`。
-- 新增 `reliefFilter="radius-4-local-contrast"`。
+- R 通道保留云覆盖。
+- G 通道保留云顶高度，并做空间低通。
+- B 通道写入中性值 `128`，Shader 不读取 B。
+- 三日合成改为新日期权重 `1.0 / 0.75 / 0.5` 的加权融合。
+- 合成后对 R/G 通道执行半径 `2` 的空间羽化，削弱日期接缝和扫描带。
+- 元数据版本升级为 `4`。
+- `compositeMode="weighted-average"`。
+- `seamFeatherRadiusPixels=2`。
 
 ### 极区细节保护
 
@@ -74,16 +74,9 @@ float polarMotion = smoothstep(0.04, 0.22, polarDistance);
 - 极区风场 UV 位移衰减。
 - 极点附近只保留淡云，不显示放射状细节。
 
-### 全球起伏权重
+### 全球拉丝处理
 
-云顶起伏对密度和颜色的影响同时降低：
-
-```glsl
-cloud *= 0.72 + relief * 0.4;
-color *= 0.94 + relief * 0.12;
-```
-
-云层纹理仍存在，但不再产生强烈黑白条纹。
+B 通道不再参与云层密度和颜色。云层只使用 R 覆盖与 G 云顶高度；高度纹理先经过空间羽化，再以低频方式影响云色和密度。这样不再产生强烈横向条带和块状切边。
 
 ## 场景属性
 
@@ -116,7 +109,8 @@ data-cloud-height-coverage="0.9541"
 
 - 场景只有一个云层球壳。
 - Shader 不再包含 `phase0/phase1` 双云图采样。
-- 云层起伏使用半径 4 低通。
+- Shader 不再读取 `cloudSample.b`。
+- 三日合成使用加权融合，R/G 纹理使用半径 2 空间羽化。
 - 极区 detail、opacity、motion 三层保护存在。
 - 中纬度截图不再出现明显多层重影。
 - 云层与风场同时开启不低于 30fps。

@@ -385,3 +385,24 @@
 - 等距圆柱投影在极点仍有天然收敛，极区云层采用淡出而不是几何重投影。
 - 云顶高度纹理仍是三日合成，不是逐小时卫星云图。
 - 当前只有一个云层球壳，没有双层或体积云效果。
+
+## Cloud texture seam and streak correction addendum
+
+- Date: 2026-12-18.
+- Scope: 移除 B 通道可见起伏，三日合成改为加权融合，并加入空间羽化以消除块状切边和横向拉丝。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement | Method                         | Result                                                                                    | Artifact                                                |
+| ----------- | ------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 拼接方式    | 生成脚本 + 元数据              | 三日权重 `1.0/0.75/0.5` 加权；元数据 `compositeMode=weighted-average`                     | `fetch_nasa_cloud_texture.py`、`cloud-observation.json` |
+| 纹理去缝    | 生成脚本                       | R/G 通道执行半径 `2` 空间羽化；`seamFeatherRadiusPixels=2`                                | `cloud-observation.json`                                |
+| 去除 B 拉丝 | Shader 契约                    | Shader 不再读取 `cloudSample.b`；B 通道为中性值 `128`                                     | `earthVisuals.test.ts`、生成纹理                        |
+| 云层采样    | Shader 契约                    | 单次 `cloudUv` 采样；保留 `motionPhase`、极区 detail/opacity/motion 保护                  | `earthVisuals.ts`                                       |
+| 场景属性    | Playwright                     | `data-cloud-texture-channels=fraction,height`、`data-cloud-seam-feather=radius-2`         | `earth-layers.spec.ts`、`visual.spec.ts`                |
+| 全量回归    | Prettier + Vitest + Playwright | Vitest `65/65`、Playwright `28 passed / 3 skipped`；PWA `83` 项、`18,051.91KiB`，离线通过 | 测试日志                                                |
+
+### Known limitations
+
+- 源数据仍是等距圆柱经纬纹理，极点采用淡出和低通而不是几何重投影。
+- 三日加权与空间羽化会牺牲少量局部细节，换取更稳定的整体视觉。
+- 当前只有一个云层球壳，没有多层或体积云效果。

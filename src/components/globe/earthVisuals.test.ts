@@ -163,7 +163,7 @@ describe('cloud and water path rendering', () => {
     expect(material.fragmentShader).toContain('float breathing');
     expect(material.fragmentShader).toContain('float coverage = cloudSample.r');
     expect(material.fragmentShader).toContain('float cloudTopHeight = mix(0.42, cloudSample.g, polarDetail)');
-    expect(material.fragmentShader).toContain('float relief = mix(0.5, cloudSample.b, polarDetail)');
+    expect(material.fragmentShader).not.toContain('cloudSample.b');
     expect(material.fragmentShader).toContain('float heightMask = smoothstep(0.04, 0.72, cloudTopHeight)');
     expect(material.fragmentShader).toContain('smoothstep(0.30, 0.85, coverage)');
     expect(material.fragmentShader).not.toContain('weatherWarp');

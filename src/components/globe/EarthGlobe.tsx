@@ -679,7 +679,8 @@ export function EarthGlobe({
       data-cloud-observation-range={cloudObservation?.dateRange ?? 'unavailable'}
       data-cloud-observation-coverage={cloudObservation?.coverage.toFixed(4) ?? 'unavailable'}
       data-cloud-height-coverage={cloudObservation?.cloudTopHeightCoverage.toFixed(4) ?? 'unavailable'}
-      data-cloud-texture-channels="fraction,height,relief"
+      data-cloud-texture-channels="fraction,height"
+      data-cloud-seam-feather="radius-2"
       data-cloud-sampling="single"
       data-polar-cloud-fade="on"
       data-cloud-wind={scienceData?.windSource ? '700hPa' : 'unavailable'}
