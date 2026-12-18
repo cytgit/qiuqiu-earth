@@ -10,7 +10,7 @@ import type {
 } from './earthScience';
 
 export const earthSunDirection = new THREE.Vector3(-0.95, 0.18, 0.32).normalize();
-export const EARTH_DAY_CYCLE_MS = 120_000;
+export const EARTH_DAY_CYCLE_MS = 50_000;
 const earthSunAxis = new THREE.Vector3(0, 1, 0);
 
 export function getEarthSunDirectionAt(elapsedMs: number, target = new THREE.Vector3()): THREE.Vector3 {

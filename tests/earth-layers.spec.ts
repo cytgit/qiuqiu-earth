@@ -19,7 +19,7 @@ test('science layers load locally, toggle, and persist between visits', async ({
 
   const globe = page.getByTestId('earth-globe');
   await expect(globe).toHaveAttribute('data-day-night', 'on');
-  await expect(globe).toHaveAttribute('data-day-night-cycle', '120s');
+  await expect(globe).toHaveAttribute('data-day-night-cycle', '50s');
   await expect(globe).toHaveAttribute('data-day-night-motion', 'simulated');
   await expect(globe).toHaveAttribute('data-atmosphere', 'on');
   await expect(globe).toHaveAttribute('data-clouds', 'on');
@@ -84,7 +84,7 @@ test('city lights breathe slowly and stay static when reduced motion is requeste
   await page.goto('/');
   await enterEarth(page);
   const globe = page.getByTestId('earth-globe');
-  await expect(globe).toHaveAttribute('data-day-night-cycle', '120s');
+  await expect(globe).toHaveAttribute('data-day-night-cycle', '50s');
   await expect(globe).toHaveAttribute('data-day-night-motion', 'simulated');
   await expect(globe).toHaveAttribute('data-city-light-motion', 'breathing');
 

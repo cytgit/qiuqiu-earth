@@ -743,16 +743,16 @@
 
 ## Simulated Earth day/night cycle
 
-- 状态：地球家园场景已加入 120 秒模拟昼夜循环，本地验收通过
+- 状态：地球家园场景已加入 50 秒模拟昼夜循环，本地验收通过
 - 日期：2026-12-18
 
 ### 新增与改造
 
-- 新增 `EARTH_DAY_CYCLE_MS=120000` 和 `getEarthSunDirectionAt()`。
+- 新增 `EARTH_DAY_CYCLE_MS=50000` 和 `getEarthSunDirectionAt()`。
 - 动画循环统一更新地球、云层、大气和城市灯光的 `sunDirection`。
 - 晨昏线随模拟时间缓慢移动，城市灯光跟随夜面变化。
 - 减少动效模式下太阳方向固定。
-- 场景增加 `data-day-night-cycle=120s` 和 `data-day-night-motion`。
+- 场景增加 `data-day-night-cycle=50s` 和 `data-day-night-motion`。
 
 ### 验证
 
