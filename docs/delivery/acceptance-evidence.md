@@ -447,3 +447,22 @@
 - 这是视觉示意风向，不是从静态云图反演的真实气象观测。
 - 静态云图没有时间序列，云带方向存在 180° 歧义，使用 GFS 700hPa 解决正反方向。
 - 弱纹理区域回退到 GFS 700hPa，不代表每个像素都与云带一致。
+
+## Simulated Earth day/night cycle addendum
+
+- Date: 2026-12-18.
+- Scope: 家园地球场景每 120 秒完成一次模拟昼夜循环，并同步更新所有受光图层。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement | Method                         | Result                                                                                    | Artifact                                    |
+| ----------- | ------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------- |
+| 模拟时间    | 单元测试                       | `EARTH_DAY_CYCLE_MS=120000`，完整周期回到初始太阳方向                                     | `earthVisuals.test.ts`                      |
+| 光照同步    | 代码检查 + Playwright          | 地球、云层、大气低层/高层和城市灯光共用同一 `sunDirection`                                | `EarthGlobe.tsx`                            |
+| 晨昏线移动  | 浏览器验收                     | 太阳方向随时间绕 Y 轴旋转，晨昏线相对地表缓慢移动                                         | 场景截图、`data-day-night-motion=simulated` |
+| 减弱动效    | Playwright                     | `prefers-reduced-motion` 下 `data-day-night-motion=static`，太阳方向固定                  | `earth-layers.spec.ts`                      |
+| 全量回归    | Prettier + Vitest + Playwright | Vitest `64/64`、Playwright `27 passed / 3 skipped`；PWA `82` 项、`16,698.24KiB`，离线通过 | 测试日志                                    |
+
+### Known limitations
+
+- 模拟的是视觉昼夜循环，不包含真实日期、时区和太阳赤纬。
+- 120 秒是演示速度，不代表真实一天时长。

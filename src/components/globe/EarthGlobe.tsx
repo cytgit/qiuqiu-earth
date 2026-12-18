@@ -22,8 +22,10 @@ import {
   createCloudMaterial,
   createFlowParticleSystem,
   createWindParticleSystem,
+  EARTH_DAY_CYCLE_MS,
   getEarthPathColor,
   getEarthPathMotion,
+  getEarthSunDirectionAt,
   earthSunDirection,
   updateFlowParticleSystem,
   updateWindParticleSystem,
@@ -228,6 +230,7 @@ export function EarthGlobe({
   const cloudMaterial = useMemo(() => createCloudMaterial(globeTextures.clouds), [globeTextures.clouds]);
 
   const layerObjectsRef = useRef(new Map<SurfaceLayerKind, THREE.Object3D>());
+  const simulatedSunDirectionRef = useRef(new THREE.Vector3());
   const layerStateRef = useRef(layers);
   const layerAmountsRef = useRef({
     atmosphere: layers.atmosphere ? 1 : 0,
@@ -298,7 +301,8 @@ export function EarthGlobe({
 
   useEffect(() => {
     let frame = 0;
-    let last = performance.now();
+    const cycleStart = performance.now();
+    let last = cycleStart;
     const animate = (now: number) => {
       const delta = Math.min(64, now - last);
       last = now;
@@ -311,6 +315,15 @@ export function EarthGlobe({
       amounts.wind += ((target.wind ? 1 : 0) - amounts.wind) * easing;
       amounts.cityLights += ((target.cityLights ? 1 : 0) - amounts.cityLights) * easing;
       amounts.dayNight += ((target.dayNight ? 1 : 0) - amounts.dayNight) * easing;
+
+      const simulatedSunDirection = getEarthSunDirectionAt(
+        reducedMotion ? 0 : now - cycleStart,
+        simulatedSunDirectionRef.current,
+      );
+      globeMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
+      atmosphereLowMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
+      atmosphereHighMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
+      cloudMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
 
       atmosphereLowMaterial.uniforms.time.value = reducedMotion ? 0 : now;
       atmosphereHighMaterial.uniforms.time.value = reducedMotion ? 0 : now;
@@ -353,6 +366,7 @@ export function EarthGlobe({
         cityLightSystemRef.current.material.uniforms.opacity.value = amounts.cityLights;
         cityLightSystemRef.current.material.uniforms.cloudOpacity.value = amounts.clouds;
         cityLightSystemRef.current.material.uniforms.dayNight.value = amounts.dayNight;
+        cityLightSystemRef.current.material.uniforms.sunDirection.value.copy(simulatedSunDirection);
         cityLightSystemRef.current.points.visible = amounts.cityLights > 0.004 && amounts.dayNight > 0.004;
       }
       frame = window.requestAnimationFrame(animate);
@@ -634,6 +648,8 @@ export function EarthGlobe({
       }
       data-city-lights={layers.cityLights ? 'on' : 'off'}
       data-day-night={layers.dayNight ? 'on' : 'off'}
+      data-day-night-cycle={`${EARTH_DAY_CYCLE_MS / 1000}s`}
+      data-day-night-motion={reducedMotion ? 'static' : 'simulated'}
       data-city-light-motion={reducedMotion ? 'static' : 'breathing'}
     >
       {webglAvailable ? (

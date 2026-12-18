@@ -10,8 +10,11 @@ import {
   createCityLightsPoints,
   createCloudMaterial,
   createWindParticleSystem,
+  EARTH_DAY_CYCLE_MS,
+  earthSunDirection,
   getEarthPathColor,
   getEarthPathMotion,
+  getEarthSunDirectionAt,
   updateWindParticleSystem,
 } from './earthVisuals';
 
@@ -139,6 +142,21 @@ describe('GFS wind particle rendering', () => {
 });
 
 describe('cloud and water path rendering', () => {
+  it('advances the sun through one complete simulated day cycle', () => {
+    expect(getEarthSunDirectionAt(0).toArray()).toEqual(
+      earthSunDirection.toArray().map((value) => expect.closeTo(value, 6)),
+    );
+
+    const quarterCycle = getEarthSunDirectionAt(EARTH_DAY_CYCLE_MS / 4);
+    expect(quarterCycle.y).toBeCloseTo(earthSunDirection.y, 6);
+    expect(quarterCycle.x).not.toBeCloseTo(earthSunDirection.x, 2);
+
+    const fullCycle = getEarthSunDirectionAt(EARTH_DAY_CYCLE_MS);
+    expect(fullCycle.x).toBeCloseTo(earthSunDirection.x, 6);
+    expect(fullCycle.y).toBeCloseTo(earthSunDirection.y, 6);
+    expect(fullCycle.z).toBeCloseTo(earthSunDirection.z, 6);
+  });
+
   it('uses the bundled static cloud texture as one coherent layer', () => {
     const texture = new THREE.Texture();
     const material = createCloudMaterial(texture);
