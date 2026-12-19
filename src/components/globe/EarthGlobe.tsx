@@ -12,10 +12,16 @@ import {
 } from '../../content/countries';
 import { defaultEarthLayerState, type EarthLayerState } from '../../content/earthLayers';
 import type { KnowledgeSpot } from '../../content/schema';
-import { speakCountryName, stopCountrySpeech } from '../../lib/speech';
+import { speakPlaceName, stopPlaceSpeech } from '../../lib/speech';
 import { supportsWebGL } from '../../lib/webgl';
 import { WorldMapFallback } from './WorldMapFallback';
-import { useEarthScienceData, type EarthCityLight, type EarthPathDatum, type EarthPathPoint } from './earthScience';
+import {
+  getEarthScienceAttributions,
+  useEarthScienceData,
+  type EarthCityLight,
+  type EarthPathDatum,
+  type EarthPathPoint,
+} from './earthScience';
 import {
   createAtmosphereMaterial,
   createCityLightsPoints,
@@ -29,6 +35,7 @@ import {
   earthSunDirection,
   updateFlowParticleSystem,
   updateWindParticleSystem,
+  type EarthPathInteractionState,
   type FlowParticleSystem,
   type WindParticleSystem,
 } from './earthVisuals';
@@ -51,11 +58,38 @@ type HotspotDatum = KnowledgeSpot & { location: NonNullable<KnowledgeSpot['locat
 
 const baseLandColors = ['rgba(28, 78, 72, 0.045)', 'rgba(36, 89, 82, 0.04)', 'rgba(23, 70, 65, 0.05)'];
 type SurfaceLayerKind = 'atmosphereLow' | 'atmosphereHigh' | 'cloud';
+type EarthWaterKind = 'river' | 'lake';
+type EarthWaterSelection = { key: string; name: string; kind: EarthWaterKind };
+type CountryOrLakePolygon = CountryPolygon & {
+  __layer: 'country' | 'lake';
+  __waterId?: string;
+  __waterName?: string;
+};
 const customLayerData: Array<{ kind: SurfaceLayerKind }> = [
   { kind: 'atmosphereHigh' },
   { kind: 'atmosphereLow' },
   { kind: 'cloud' },
 ];
+
+function getWaterKey(kind: EarthWaterKind, name: string) {
+  return `${kind}:${name}`;
+}
+
+export function getEarthWaterSelectionFromPath(path: EarthPathDatum | null | undefined): EarthWaterSelection | null {
+  if (!path?.name || (path.layer !== 'rivers' && path.layer !== 'lakes')) return null;
+  const kind = path.layer === 'rivers' ? 'river' : 'lake';
+  return { key: getWaterKey(kind, path.name), name: path.name, kind };
+}
+
+function getUniqueWaterSelections(paths: Array<{ name?: string }>, kind: EarthWaterKind) {
+  const selections = new Map<string, EarthWaterSelection>();
+  for (const path of paths) {
+    if (!path.name) continue;
+    const key = getWaterKey(kind, path.name);
+    selections.set(key, { key, name: path.name, kind });
+  }
+  return [...selections.values()].sort((left, right) => left.name.localeCompare(right.name, 'zh-CN'));
+}
 
 function useElementSize(ref: React.RefObject<HTMLElement | null>) {
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -124,6 +158,8 @@ export function EarthGlobe({
   const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [selectedCountryId, setSelectedCountryId] = useState<string | null>(null);
   const [hoveredCountryId, setHoveredCountryId] = useState<string | null>(null);
+  const [hoveredWaterKey, setHoveredWaterKey] = useState<string | null>(null);
+  const [selectedWater, setSelectedWater] = useState<EarthWaterSelection | null>(null);
   const [speechHint, setSpeechHint] = useState<string | null>(null);
   const { data: scienceData, error: scienceError } = useEarthScienceData(
     showScienceLayers && Boolean(layers.clouds || layers.currents || layers.rivers || layers.wind || layers.cityLights),
@@ -262,6 +298,20 @@ export function EarthGlobe({
     }
     return paths;
   }, [layers.currents, layers.rivers, scienceData, showScienceLayers]);
+
+  const scienceAttributions = useMemo(
+    () => (scienceData ? getEarthScienceAttributions(scienceData, layers) : []),
+    [layers, scienceData],
+  );
+
+  const riverWaterOptions = useMemo(
+    () => (layers.rivers && scienceData ? getUniqueWaterSelections(scienceData.rivers.paths, 'river') : []),
+    [layers.rivers, scienceData],
+  );
+  const lakeWaterOptions = useMemo(
+    () => (layers.rivers && scienceData ? getUniqueWaterSelections(scienceData.lakes.paths, 'lake') : []),
+    [layers.rivers, scienceData],
+  );
 
   useEffect(
     () => () => {
@@ -485,12 +535,13 @@ export function EarthGlobe({
       autoRotate &&
       !focusSpot &&
       !selectedCountryId &&
+      !selectedWater &&
       window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
     controls.autoRotateSpeed = 0.55;
     controls.enablePan = false;
     controls.minDistance = 220;
     controls.maxDistance = 620;
-  }, [autoRotate, focusSpot, selectedCountryId, size.width]);
+  }, [autoRotate, focusSpot, selectedCountryId, selectedWater, size.width]);
 
   useEffect(() => {
     if (!focusSpot?.location || !globeRef.current) return;
@@ -503,9 +554,17 @@ export function EarthGlobe({
   }, [focusSpot]);
 
   useEffect(() => {
-    if (!soundOn) stopCountrySpeech();
-    return () => stopCountrySpeech();
+    if (!soundOn) stopPlaceSpeech();
+    return () => stopPlaceSpeech();
   }, [soundOn]);
+
+  useEffect(() => {
+    if (layers.rivers) return;
+    setHoveredWaterKey(null);
+    setSelectedWater(null);
+    setSpeechHint(null);
+    stopPlaceSpeech();
+  }, [layers.rivers]);
 
   const hotspotRefs = useRef(new Map<string, HTMLButtonElement>());
 
@@ -548,36 +607,80 @@ export function EarthGlobe({
   }, [earthSpots, size.width, size.height]);
 
   const layeredPolygons = useMemo(() => {
-    const polygons: Array<CountryPolygon & { __layer: 'country' | 'lake' }> = countryPolygons.map((polygon) => ({
+    const polygons: CountryOrLakePolygon[] = countryPolygons.map((polygon) => ({
       ...polygon,
       __layer: 'country' as const,
     }));
     if (layers.rivers && scienceData?.lakes.polygons) {
-      polygons.push(
-        ...scienceData.lakes.polygons.map((polygon) => ({
-          ...(polygon as CountryPolygon),
-          __layer: 'lake' as const,
-        })),
+      const lakePathsByName = new Map(
+        scienceData.lakes.paths.flatMap((path) => (path.name ? [[path.name, path] as const] : [])),
       );
+      scienceData.lakes.polygons.forEach((polygon, index) => {
+        const countryPolygon = polygon as CountryPolygon;
+        const lakeName = countryPolygon.properties?.name;
+        const lakePath = (lakeName ? lakePathsByName.get(lakeName) : undefined) ?? scienceData.lakes.paths[index];
+        const resolvedName = lakePath?.name ?? lakeName ?? `湖泊 ${index + 1}`;
+        polygons.push({
+          ...countryPolygon,
+          __layer: 'lake',
+          __waterId: getWaterKey('lake', resolvedName),
+          __waterName: resolvedName,
+        });
+      });
     }
     return polygons;
   }, [layers.rivers, scienceData]);
 
-  const selectCountry = (country: CountryDatum, focusEntry = false) => {
-    if (!enableCountrySelection) return;
-    focusEntryAfterSelection.current = focusEntry;
-    setSelectedCountryId(country.id);
+  const speakPlace = (name: string) => {
     setSpeechHint(null);
-    const speechResult = speakCountryName(country.name, {
+    const speechResult = speakPlaceName(name, {
       enabled: soundOn,
       onFailure: () => setSpeechHint('语音暂时无法播放'),
     });
     if (speechResult === 'unsupported') setSpeechHint('当前设备暂不支持语音播报');
   };
 
+  const selectCountry = (country: CountryDatum, focusEntry = false) => {
+    if (!enableCountrySelection) return;
+    focusEntryAfterSelection.current = focusEntry;
+    setHoveredWaterKey(null);
+    setSelectedWater(null);
+    setSelectedCountryId(country.id);
+    speakPlace(country.name);
+  };
+
+  const selectWater = (water: EarthWaterSelection) => {
+    if (!enableCountrySelection) return;
+    if (selectedWater?.key === water.key) {
+      setSelectedWater(null);
+      setSpeechHint(null);
+      stopPlaceSpeech();
+      return;
+    }
+    setSelectedCountryId(null);
+    setHoveredCountryId(null);
+    setSelectedWater(water);
+    speakPlace(water.name);
+  };
+
+  const clearSurfaceSelection = () => {
+    setHoveredCountryId(null);
+    setHoveredWaterKey(null);
+    setSelectedCountryId(null);
+    setSelectedWater(null);
+    setSpeechHint(null);
+    focusEntryAfterSelection.current = false;
+    stopPlaceSpeech();
+  };
+
   const countryColor = (polygon: object) => {
     const layer = (polygon as { __layer?: string }).__layer;
-    if (layer === 'lake') return 'rgba(54, 190, 196, 0.54)';
+    if (layer === 'lake') {
+      const waterId = (polygon as CountryOrLakePolygon).__waterId;
+      if (waterId && waterId === selectedWater?.key) return 'rgba(104, 241, 248, 0.84)';
+      if (waterId && waterId === hoveredWaterKey) return 'rgba(77, 211, 231, 0.72)';
+      return 'rgba(54, 190, 196, 0.54)';
+    }
     const country = getCountryForPolygon(polygon);
     if (!country) return baseLandColors[0];
     if (country.id === selectedCountryId) return 'rgba(104, 242, 225, 0.34)';
@@ -588,7 +691,12 @@ export function EarthGlobe({
 
   const countryStrokeColor = (polygon: object) => {
     const layer = (polygon as { __layer?: string }).__layer;
-    if (layer === 'lake') return '#79f1ee';
+    if (layer === 'lake') {
+      const waterId = (polygon as CountryOrLakePolygon).__waterId;
+      if (waterId && waterId === selectedWater?.key) return '#DFFBFF';
+      if (waterId && waterId === hoveredWaterKey) return '#8EE7FF';
+      return '#79f1ee';
+    }
     const country = getCountryForPolygon(polygon);
     if (country?.id === selectedCountryId) return '#C4FFF0';
     if (country?.id === hoveredCountryId) return '#8EE7D9';
@@ -597,16 +705,33 @@ export function EarthGlobe({
 
   const countryAltitude = (polygon: object) => {
     const layer = (polygon as { __layer?: string }).__layer;
-    if (layer === 'lake') return 0.006;
+    if (layer === 'lake') {
+      // Lake fill and outline share the same altitude, above every country highlight layer.
+      return 0.006;
+    }
     const country = getCountryForPolygon(polygon);
-    if (country?.id === selectedCountryId) return 0.018;
-    if (country?.id === hoveredCountryId) return 0.01;
+    // Keep country raycast targets below water so rivers and lakes always win.
+    if (country?.id === selectedCountryId) return 0.005;
+    if (country?.id === hoveredCountryId) return 0.0045;
     return 0.003;
   };
 
   const pathMotion = (item: object) => getEarthPathMotion(item as EarthPathDatum, reducedMotion);
-  const pathColor = (item: object) => getEarthPathColor(item as EarthPathDatum);
-  const pathStroke = (item: object) => pathMotion(item).stroke;
+  const getPathInteraction = (item: object): EarthPathInteractionState => {
+    const water = getEarthWaterSelectionFromPath(item as EarthPathDatum);
+    if (!water) return 'default';
+    if (selectedWater?.key === water.key) return 'selected';
+    if (hoveredWaterKey === water.key) return 'hovered';
+    return 'default';
+  };
+  const pathColor = (item: object) => getEarthPathColor(item as EarthPathDatum, getPathInteraction(item));
+  const pathStroke = (item: object) => {
+    const interaction = getPathInteraction(item);
+    const stroke = pathMotion(item).stroke;
+    if (interaction === 'selected') return stroke * 1.9;
+    if (interaction === 'hovered') return stroke * 1.5;
+    return stroke;
+  };
   const pathDashLength = (item: object) => pathMotion(item).dashLength;
   const pathDashGap = (item: object) => pathMotion(item).dashGap;
   const pathAnimationTime = (item: object) => pathMotion(item).animationTime;
@@ -636,6 +761,11 @@ export function EarthGlobe({
       data-currents={layers.currents ? 'on' : 'off'}
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
+      data-water-interaction={layers.rivers && enableCountrySelection ? 'enabled' : 'disabled'}
+      data-water-hovered={hoveredWaterKey ?? ''}
+      data-water-selected={selectedWater?.key ?? ''}
+      data-country-hovered={hoveredCountryId ?? ''}
+      data-country-selected={selectedCountryId ?? ''}
       data-wind={layers.wind ? 'on' : 'off'}
       data-wind-render="visual-cloud-vector-grid"
       data-wind-background-lines="hidden"
@@ -677,10 +807,21 @@ export function EarthGlobe({
             pathDashAnimateTime={pathAnimationTime}
             pathTransitionDuration={0}
             pathLabel={(item) => (item as EarthPathDatum).name ?? ''}
+            lineHoverPrecision={0.35}
+            onPathClick={(item) => {
+              const water = getEarthWaterSelectionFromPath(item as EarthPathDatum);
+              if (water) selectWater(water);
+            }}
+            onPathHover={(item) => {
+              if (!enableCountrySelection) return;
+              const water = getEarthWaterSelectionFromPath(item as EarthPathDatum | null);
+              setHoveredWaterKey(water?.key ?? null);
+              if (water) setHoveredCountryId(null);
+            }}
             pointerEventsFilter={(_object, data) => {
               if (!data || typeof data !== 'object') return true;
               const datum = data as { layer?: string; kind?: string };
-              return !datum.layer && !datum.kind;
+              return (!datum.layer && !datum.kind) || datum.layer === 'rivers' || datum.layer === 'lakes';
             }}
             polygonsData={layeredPolygons}
             polygonAltitude={countryAltitude}
@@ -688,22 +829,39 @@ export function EarthGlobe({
             polygonSideColor={() => '#08262A'}
             polygonStrokeColor={countryStrokeColor}
             polygonLabel={(polygon) => {
-              if (!enableCountrySelection || (polygon as { __layer?: string }).__layer === 'lake') return '';
+              if (!enableCountrySelection) return '';
+              if ((polygon as CountryOrLakePolygon).__layer === 'lake') {
+                return (polygon as CountryOrLakePolygon).__waterName ?? '';
+              }
               return getCountryForPolygon(polygon as CountryPolygon)?.name ?? '';
             }}
             polygonsTransitionDuration={0}
             onPolygonClick={(polygon) => {
-              if (!enableCountrySelection || (polygon as { __layer?: string }).__layer === 'lake') return;
+              if (!enableCountrySelection) return;
+              const candidate = polygon as CountryOrLakePolygon;
+              if (candidate.__layer === 'lake' && candidate.__waterId && candidate.__waterName) {
+                selectWater({ key: candidate.__waterId, name: candidate.__waterName, kind: 'lake' });
+                return;
+              }
               const country = getCountryForPolygon(polygon as CountryPolygon);
               if (country) selectCountry(country);
             }}
             onPolygonHover={(polygon) => {
-              if (!enableCountrySelection || (polygon as { __layer?: string } | null)?.__layer === 'lake') {
+              if (!enableCountrySelection) {
+                setHoveredCountryId(null);
+                setHoveredWaterKey(null);
+                return;
+              }
+              const candidate = polygon as CountryOrLakePolygon | null;
+              if (candidate?.__layer === 'lake') {
+                setHoveredWaterKey(candidate.__waterId ?? null);
                 setHoveredCountryId(null);
                 return;
               }
+              setHoveredWaterKey(null);
               setHoveredCountryId(getCountryForPolygon(polygon as CountryPolygon | null)?.id ?? null);
             }}
+            onGlobeClick={clearSurfaceSelection}
             onGlobeReady={() => {
               if (!globeRef.current) return;
               const controls = globeRef.current.controls();
@@ -720,43 +878,76 @@ export function EarthGlobe({
       )}
 
       {showScienceLayers && (layers.clouds || layers.currents || layers.rivers || layers.wind || layers.cityLights) ? (
-        <p className={`earth-layer-status ${scienceError ? 'is-error' : ''}`.trim()} role="status">
-          {scienceError ??
-            (scienceData ? (
-              <>
-                <span className="earth-layer-status__line">
-                  洋流教学数据 · {scienceData.currents.sampleDate} · 视觉风向 · GFS 速度快照{' '}
-                  {scienceData.windSource.sampleDate} ·{' '}
-                  <a href={scienceData.windSource.attributionUrl} target="_blank" rel="noreferrer">
-                    {scienceData.windSource.attribution}
-                  </a>
+        scienceError || !scienceData ? (
+          <p className={`earth-layer-status ${scienceError ? 'is-error' : ''}`.trim()} role="status">
+            {scienceError ?? '正在准备科学图层…'}
+          </p>
+        ) : scienceAttributions.length ? (
+          <p className="earth-layer-status" role="status">
+            <span className="earth-layer-status__line">
+              {scienceAttributions.map((attribution, index) => (
+                <span className="earth-layer-status__item" key={attribution.id}>
+                  {index > 0 ? <span aria-hidden="true"> · </span> : null}
+                  {attribution.text}
+                  {attribution.link ? (
+                    <>
+                      <span aria-hidden="true"> · </span>
+                      <a href={attribution.link.url} target="_blank" rel="noreferrer">
+                        {attribution.link.label}
+                      </a>
+                    </>
+                  ) : null}
                 </span>
-                {layers.clouds ? (
-                  <span className="earth-layer-status__line">云层使用本地自然云图 · 随地球自转</span>
-                ) : null}
-              </>
-            ) : (
-              '正在准备科学图层…'
-            ))}
-        </p>
+              ))}
+            </span>
+          </p>
+        ) : null
       ) : null}
 
       {enableCountrySelection ? (
         <select
           className="country-picker"
-          aria-label="选择国家"
-          value={selectedCountryId ?? ''}
+          aria-label="选择国家或水体"
+          value={selectedWater ? `water:${selectedWater.key}` : (selectedCountryId ?? '')}
           onChange={(event) => {
-            const country = countries.find((item) => item.id === event.target.value);
+            const value = event.target.value;
+            if (value.startsWith('water:')) {
+              const water = [...riverWaterOptions, ...lakeWaterOptions].find(
+                (candidate) => `water:${candidate.key}` === value,
+              );
+              if (water) selectWater(water);
+              return;
+            }
+            const country = countries.find((item) => item.id === value);
             if (country) selectCountry(country, true);
           }}
         >
-          <option value="">选择国家</option>
-          {sortedCountries.map((country) => (
-            <option key={country.id} value={country.id}>
-              {country.name}
-            </option>
-          ))}
+          <option value="">选择国家 / 水体</option>
+          <optgroup label="国家">
+            {sortedCountries.map((country) => (
+              <option key={country.id} value={country.id}>
+                {country.name}
+              </option>
+            ))}
+          </optgroup>
+          {riverWaterOptions.length ? (
+            <optgroup label="河流">
+              {riverWaterOptions.map((water) => (
+                <option key={water.key} value={`water:${water.key}`}>
+                  {water.name}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+          {lakeWaterOptions.length ? (
+            <optgroup label="湖泊">
+              {lakeWaterOptions.map((water) => (
+                <option key={water.key} value={`water:${water.key}`}>
+                  {water.name}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
         </select>
       ) : null}
 
@@ -809,6 +1000,12 @@ export function EarthGlobe({
             进入
           </button>
         </section>
+      ) : null}
+
+      {enableCountrySelection && selectedWater && speechHint ? (
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {speechHint}
+        </p>
       ) : null}
     </div>
   );

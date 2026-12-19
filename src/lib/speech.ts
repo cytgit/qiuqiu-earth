@@ -1,8 +1,8 @@
-export type CountrySpeechResult = 'spoken' | 'muted' | 'unsupported';
+export type PlaceSpeechResult = 'spoken' | 'muted' | 'unsupported';
 
 type SpeechSynthesisLike = Pick<SpeechSynthesis, 'cancel' | 'getVoices' | 'speak'>;
 
-type SpeakCountryNameOptions = {
+type SpeakPlaceNameOptions = {
   enabled?: boolean;
   synthesis?: SpeechSynthesisLike | null;
   createUtterance?: (name: string) => SpeechSynthesisUtterance;
@@ -19,7 +19,7 @@ function cancelSpeech(synthesis: SpeechSynthesisLike | null) {
   try {
     synthesis.cancel();
   } catch (error) {
-    console.warn('Unable to cancel country speech.', error);
+    console.warn('Unable to cancel place speech.', error);
   }
 }
 
@@ -29,14 +29,14 @@ function selectChineseVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoic
   );
 }
 
-export function stopCountrySpeech(synthesis: SpeechSynthesisLike | null = getDefaultSynthesis()) {
+export function stopPlaceSpeech(synthesis: SpeechSynthesisLike | null = getDefaultSynthesis()) {
   cancelSpeech(synthesis);
 }
 
-export function speakCountryName(
+export function speakPlaceName(
   name: string,
-  { enabled = true, synthesis = getDefaultSynthesis(), createUtterance, onFailure }: SpeakCountryNameOptions = {},
-): CountrySpeechResult {
+  { enabled = true, synthesis = getDefaultSynthesis(), createUtterance, onFailure }: SpeakPlaceNameOptions = {},
+): PlaceSpeechResult {
   if (!enabled) {
     cancelSpeech(synthesis);
     return 'muted';
@@ -68,7 +68,7 @@ export function speakCountryName(
     return 'spoken';
   } catch (error) {
     onFailure?.();
-    console.warn('Unable to speak the selected country name.', error);
+    console.warn('Unable to speak the selected place name.', error);
     return 'unsupported';
   }
 }

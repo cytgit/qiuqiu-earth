@@ -198,6 +198,14 @@ describe('cloud and water path rendering', () => {
     expect(riverGlow).toBe('rgba(56, 146, 255, 0.22)');
     expect(lake).toBe('rgba(100, 216, 201, 0.72)');
     expect(warmCurrent).toEqual(['rgba(255, 210, 160, 0.28)', 'rgba(255, 131, 104, 1)', 'rgba(255, 232, 184, 0.78)']);
+    expect(getEarthPathColor({ id: 'river-0', layer: 'rivers', points: [] }, 'hovered')).toEqual([
+      'rgba(92, 197, 250, 0.38)',
+      'rgba(167, 232, 255, 1)',
+      'rgba(238, 252, 255, 0.88)',
+    ]);
+    expect(getEarthPathColor({ id: 'lake-0', layer: 'lakes', points: [] }, 'selected')).toBe(
+      'rgba(205, 250, 255, 0.98)',
+    );
 
     const riverMotion = getEarthPathMotion({ id: 'river-0', layer: 'rivers', points: [] });
     expect(riverMotion).toEqual({ stroke: 0.58, dashLength: 0.18, dashGap: 0.12, animationTime: 8400 });

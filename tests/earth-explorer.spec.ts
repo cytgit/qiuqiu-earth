@@ -177,7 +177,7 @@ test('earth uses the cool space theme and country selection keeps an entry actio
     .poll(() => page.evaluate(() => (window as unknown as { __spokenCountry: string }).__spokenCountry))
     .toBe('法国');
 
-  const picker = page.getByRole('combobox', { name: '选择国家' });
+  const picker = page.getByRole('combobox', { name: '选择国家或水体' });
   await expect(picker.locator('option')).toHaveCount(178);
   await picker.selectOption({ label: '中国' });
   await expect(page.getByTestId('selected-country')).toContainText('中国');
@@ -187,6 +187,73 @@ test('earth uses the cool space theme and country selection keeps an entry actio
 
   await page.getByRole('button', { name: '进入中国' }).click();
   await expect(page.getByText('中国内容正在准备中')).toBeVisible();
+});
+
+test('water picker highlights and speaks rivers without adding a selection card', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'earth-spin:science-layers:v2',
+      JSON.stringify({
+        dayNight: true,
+        atmosphere: true,
+        clouds: true,
+        currents: true,
+        rivers: true,
+        wind: false,
+        cityLights: true,
+      }),
+    );
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      configurable: true,
+      value: () => null,
+    });
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        cancel: () => undefined,
+        getVoices: () => [{ lang: 'zh-CN', name: 'Chinese Mainland' }],
+        speak: (utterance: SpeechSynthesisUtterance) => {
+          (window as unknown as { __spokenPlace: string }).__spokenPlace = utterance.text;
+        },
+      },
+    });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: class {
+        text: string;
+        lang = '';
+        rate = 1;
+        pitch = 1;
+        volume = 1;
+        voice: SpeechSynthesisVoice | null = null;
+
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    });
+  });
+
+  await page.goto('/');
+  await enterEarth(page);
+
+  const globe = page.getByTestId('earth-globe');
+  const picker = page.getByRole('combobox', { name: '选择国家或水体' });
+  await expect(picker.locator('optgroup[label="河流"] option', { hasText: '尼罗河' })).toHaveCount(1);
+  await picker.selectOption({ label: '尼罗河' });
+
+  await expect(globe).toHaveAttribute('data-water-selected', 'river:尼罗河');
+  await expect(globe).toHaveAttribute('data-country-selected', '');
+  await expect(page.getByTestId('selected-water')).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __spokenPlace: string }).__spokenPlace))
+    .toBe('尼罗河');
+  await expect(page.getByText('河流与湖泊 · Made with Natural Earth')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toHaveCount(0);
+
+  await page.getByTestId('earth-layer-toggle-rivers').click();
+  await expect(globe).toHaveAttribute('data-water-selected', '');
+  await expect(globe).toHaveAttribute('data-rivers', 'off');
 });
 
 test('webgl country polygons are directly selectable on the globe', async ({ page }) => {
@@ -226,4 +293,161 @@ test('webgl country polygons are directly selectable on the globe', async ({ pag
     path: 'output/playwright/screenshots/earth-country-selected.png',
     fullPage: true,
   });
+});
+
+test('webgl lakes take priority over countries and blank globe clicks clear selection', async ({ page }) => {
+  test.skip(Boolean(process.env.CI), 'GPU-backed WebGL water picking is covered by local browser acceptance.');
+
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'earth-spin:science-layers:v2',
+      JSON.stringify({
+        dayNight: true,
+        atmosphere: true,
+        clouds: true,
+        currents: true,
+        rivers: true,
+        wind: false,
+        cityLights: true,
+      }),
+    );
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        cancel: () => undefined,
+        getVoices: () => [{ lang: 'zh-CN', name: 'Chinese Mainland' }],
+        speak: (utterance: SpeechSynthesisUtterance) => {
+          (window as unknown as { __spokenPlace: string }).__spokenPlace = utterance.text;
+        },
+      },
+    });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: class {
+        text: string;
+        lang = '';
+        rate = 1;
+        pitch = 1;
+        volume = 1;
+        voice: SpeechSynthesisVoice | null = null;
+
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    });
+  });
+
+  await page.goto('/');
+  await enterEarth(page);
+  await page.waitForFunction(() => document.querySelectorAll('optgroup[label="湖泊"] option').length === 24);
+
+  const globe = page.getByTestId('earth-globe');
+  const canvas = globe.locator('canvas');
+  const picker = page.getByRole('combobox', { name: '选择国家或水体' });
+  await picker.selectOption({ label: '俄罗斯' });
+  await expect(globe).not.toHaveAttribute('data-country-selected', '');
+
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  let lakeClickPoint: { x: number; y: number; name: string; key: string } | null = null;
+  outer: for (let y = 0.08; y <= 0.3; y += 0.004) {
+    for (let x = 0.48; x <= 0.66; x += 0.004) {
+      const px = box.x + box.width * x;
+      const py = box.y + box.height * y;
+      await page.mouse.move(px, py);
+      await page.waitForTimeout(7);
+      const waterKey = await globe.getAttribute('data-water-hovered');
+      if (!waterKey?.startsWith('lake:')) continue;
+      const topTag = await page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName ?? null, {
+        px,
+        py,
+      });
+      if (topTag !== 'CANVAS') continue;
+      lakeClickPoint = { x, y, key: waterKey, name: waterKey.slice('lake:'.length) };
+      break outer;
+    }
+  }
+
+  expect(lakeClickPoint).not.toBeNull();
+  if (!lakeClickPoint) return;
+  const px = box.x + box.width * lakeClickPoint.x;
+  const py = box.y + box.height * lakeClickPoint.y;
+  await page.mouse.click(px, py);
+  await expect(globe).toHaveAttribute('data-water-selected', lakeClickPoint.key);
+  await expect(globe).toHaveAttribute('data-country-selected', '');
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __spokenPlace: string }).__spokenPlace))
+    .toBe(lakeClickPoint.name);
+
+  await expect
+    .poll(() =>
+      page.evaluate((waterKey) => {
+        let lakeState: { altitude?: number; materials: Array<{ color?: string; opacity?: number }> } = {
+          materials: [],
+        };
+        const scene = (
+          window as unknown as {
+            scene?: {
+              traverse: (
+                callback: (object: {
+                  __data?: { data?: { __waterId?: string } };
+                  children?: Array<{
+                    material?:
+                      | { color?: { getHexString?: () => string }; opacity?: number }
+                      | Array<{
+                          color?: { getHexString?: () => string };
+                          opacity?: number;
+                        }>;
+                  }>;
+                }) => void,
+              ) => void;
+            };
+          }
+        ).scene;
+        scene?.traverse((object) => {
+          if (object.__data?.data?.__waterId !== waterKey) return;
+          const materials = (object.children ?? []).flatMap((child) => {
+            const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
+            return childMaterials.flatMap((material) =>
+              material?.color?.getHexString
+                ? [{ color: material.color.getHexString(), opacity: material.opacity }]
+                : [],
+            );
+          });
+          lakeState = { altitude: object.__data.altitude, materials };
+        });
+        return lakeState;
+      }, lakeClickPoint.key),
+    )
+    .toEqual({
+      altitude: 0.006,
+      materials: expect.arrayContaining([
+        { color: '68f1f8', opacity: 0.84 },
+        { color: 'dffbff', opacity: 1 },
+      ]),
+    });
+
+  await page.mouse.click(px, py);
+  await expect(globe).toHaveAttribute('data-water-selected', '');
+
+  await picker.selectOption({ label: '中国' });
+  await expect(globe).not.toHaveAttribute('data-country-selected', '');
+  for (const [x, y] of [
+    [0.27, 0.48],
+    [0.29, 0.58],
+    [0.32, 0.68],
+    [0.3, 0.38],
+  ]) {
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    await page.waitForTimeout(150);
+    if ((await globe.getAttribute('data-country-selected')) === '') break;
+  }
+  await expect(globe).toHaveAttribute('data-country-selected', '');
+  expect(pageErrors).toEqual([]);
 });

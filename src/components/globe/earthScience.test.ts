@@ -2,7 +2,57 @@ import { describe, expect, it } from 'vitest';
 import scienceLayersData from '../../../public/earth/science-layers.json';
 import gfsWindSnapshotData from '../../../public/earth/gfs-wind-snapshot.json';
 import visualWindData from '../../../public/earth/visual-wind-field.json';
-import { advanceWindParticle, sampleWindGrid, type EarthWindVectorGrid } from './earthScience';
+import {
+  advanceWindParticle,
+  getEarthScienceAttributions,
+  sampleWindGrid,
+  type EarthScienceData,
+  type EarthWindVectorGrid,
+} from './earthScience';
+
+const earthScienceData = {
+  ...scienceLayersData,
+  windSource: gfsWindSnapshotData,
+  visualWind: visualWindData,
+} as EarthScienceData;
+
+describe('earth science attribution contract', () => {
+  it('shows attribution only for enabled visible layers', () => {
+    expect(
+      getEarthScienceAttributions(earthScienceData, {
+        clouds: false,
+        currents: false,
+        rivers: false,
+        wind: false,
+      }),
+    ).toEqual([]);
+
+    const defaultAttributions = getEarthScienceAttributions(earthScienceData, {
+      clouds: true,
+      currents: true,
+      rivers: false,
+      wind: false,
+    });
+    expect(defaultAttributions.map((item) => item.id)).toEqual(['currents', 'clouds']);
+    expect(defaultAttributions[0].text).toBe('洋流教学数据 · 2014-01-31');
+    expect(defaultAttributions[1].link).toEqual({
+      label: 'Solar System Scope · CC BY 4.0',
+      url: 'https://www.solarsystemscope.com/textures/',
+    });
+
+    const allAttributions = getEarthScienceAttributions(earthScienceData, {
+      clouds: true,
+      currents: true,
+      rivers: true,
+      wind: true,
+    });
+    expect(allAttributions.map((item) => item.id)).toEqual(['currents', 'clouds', 'rivers', 'wind']);
+    expect(allAttributions.at(-1)?.link).toEqual({
+      label: 'Weather data by Open-Meteo.com',
+      url: 'https://open-meteo.com/',
+    });
+  });
+});
 
 describe('unified GFS wind snapshot contract', () => {
   it('stores 10m, 850, 700 and 500 hPa grids from one snapshot', () => {

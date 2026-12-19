@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { countries, type CountryDatum } from '../../content/countries';
-import { EarthGlobe } from './EarthGlobe';
+import { EarthGlobe, getEarthWaterSelectionFromPath } from './EarthGlobe';
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -75,7 +75,7 @@ describe('EarthGlobe country selection', () => {
       />,
     );
 
-    const picker = screen.getByRole('combobox', { name: '选择国家' });
+    const picker = screen.getByRole('combobox', { name: '选择国家或水体' });
     expect(picker.querySelectorAll('option')).toHaveLength(countries.length + 1);
 
     const japan = countries.find((country) => country.atlasName === 'Japan');
@@ -97,7 +97,36 @@ describe('EarthGlobe country selection', () => {
       />,
     );
 
-    expect(screen.queryByRole('combobox', { name: '选择国家' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: '选择国家或水体' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /选择国家：/ })).not.toBeInTheDocument();
+  });
+
+  it('maps river and lake paths to stable water selection keys', () => {
+    expect(
+      getEarthWaterSelectionFromPath({
+        id: 'river-9',
+        name: '尼罗河',
+        layer: 'rivers',
+        points: [[0, 0, 0.008]],
+      }),
+    ).toEqual({ key: 'river:尼罗河', name: '尼罗河', kind: 'river' });
+
+    expect(
+      getEarthWaterSelectionFromPath({
+        id: 'lake-0',
+        name: '贝加尔湖',
+        layer: 'lakes',
+        points: [[51, 103, 0.006]],
+      }),
+    ).toEqual({ key: 'lake:贝加尔湖', name: '贝加尔湖', kind: 'lake' });
+
+    expect(
+      getEarthWaterSelectionFromPath({
+        id: 'current-0',
+        name: '墨西哥湾暖流',
+        layer: 'currents',
+        points: [[0, 0, 0.01]],
+      }),
+    ).toBeNull();
   });
 });

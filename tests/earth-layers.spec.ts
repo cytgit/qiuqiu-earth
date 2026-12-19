@@ -26,7 +26,8 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
   await expect(globe).toHaveAttribute('data-cloud-content', 'bundled-static');
   await expect(globe).toHaveAttribute('data-cloud-motion', 'globe-rotation');
-  await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Solar System Scope · CC BY 4.0' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toHaveCount(0);
   await expect(globe).toHaveAttribute('data-currents', 'on');
   await expect(globe).toHaveAttribute('data-rivers', 'off');
   await expect(globe).toHaveAttribute('data-wind', 'off');
@@ -45,7 +46,8 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await expect(globe).toHaveAttribute('data-wind-source-date', '2026-12-16T10:00');
   await expect(globe).toHaveAttribute('data-wind-grid', '144x72');
   await expect(globe).toHaveAttribute('data-wind-motion', 'vector-advection');
-  await expect(page.getByText(/云层使用本地自然云图/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toBeVisible();
+  await expect(page.getByText('河流与湖泊 · Made with Natural Earth')).toBeVisible();
   await expect(globe).toHaveAttribute('data-city-lights', 'off');
   await expect(globe).toHaveAttribute('data-day-night', 'off');
   await expect(page.getByTestId('earth-layer-toggle-cityLights')).toBeDisabled();

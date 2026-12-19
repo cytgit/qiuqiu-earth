@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { speakCountryName } from './speech';
+import { speakPlaceName } from './speech';
 
 function createUtterance(name: string) {
   return {
@@ -12,7 +12,7 @@ function createUtterance(name: string) {
   } as unknown as SpeechSynthesisUtterance;
 }
 
-describe('speakCountryName', () => {
+describe('speakPlaceName', () => {
   it('speaks a Chinese country name with a Chinese voice', () => {
     const chineseVoice = { lang: 'zh-CN', name: 'Chinese Mainland' } as SpeechSynthesisVoice;
     const speak = vi.fn();
@@ -23,7 +23,7 @@ describe('speakCountryName', () => {
       speak,
     };
 
-    const result = speakCountryName('中国', { synthesis, createUtterance });
+    const result = speakPlaceName('中国', { synthesis, createUtterance });
 
     expect(result).toBe('spoken');
     expect(cancel).toHaveBeenCalledOnce();
@@ -41,13 +41,13 @@ describe('speakCountryName', () => {
       speak: vi.fn(),
     };
 
-    expect(speakCountryName('日本', { enabled: false, synthesis })).toBe('muted');
+    expect(speakPlaceName('日本', { enabled: false, synthesis })).toBe('muted');
     expect(synthesis.cancel).toHaveBeenCalledOnce();
     expect(synthesis.speak).not.toHaveBeenCalled();
   });
 
   it('reports unsupported speech without throwing', () => {
-    expect(speakCountryName('法国', { synthesis: null })).toBe('unsupported');
+    expect(speakPlaceName('法国', { synthesis: null })).toBe('unsupported');
   });
 
   it('reports asynchronous utterance failures', () => {
@@ -59,7 +59,7 @@ describe('speakCountryName', () => {
       speak: vi.fn(),
     };
 
-    speakCountryName('德国', { synthesis, createUtterance: () => utterance, onFailure });
+    speakPlaceName('德国', { synthesis, createUtterance: () => utterance, onFailure });
     utterance.onerror?.(new Event('error') as SpeechSynthesisErrorEvent);
 
     expect(onFailure).toHaveBeenCalledOnce();

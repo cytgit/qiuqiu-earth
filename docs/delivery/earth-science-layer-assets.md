@@ -95,3 +95,4 @@ swift scripts/extract_city_lights.swift
 - 历史背景流线数据：NCEP GFS 10m wind，样例经 `cambecc/earth` 预处理；当前不渲染。
 - 河流与湖泊：Made with Natural Earth。
 - 昼夜纹理继续使用项目现有 `earth-2k.jpg` 与 `earth-night-2k.jpg`，详细来源见 `space-assets.md`。
+- 界面来源文案随图层开关显隐；风场关闭时，不显示 GFS 日期与 Open-Meteo 署名。

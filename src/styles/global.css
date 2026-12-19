@@ -3775,7 +3775,8 @@ button {
   top: 14px;
   right: clamp(16px, 3vw, 32px);
   z-index: 10;
-  min-width: 154px;
+  min-width: 176px;
+  max-width: min(230px, calc(100% - 32px));
   min-height: 56px;
   padding: 0 38px 0 14px;
   border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
@@ -3814,7 +3815,7 @@ button {
   .country-picker {
     top: 12px;
     right: 16px;
-    min-width: 138px;
+    min-width: 154px;
   }
 }
 
@@ -3838,6 +3839,10 @@ button {
 
 .earth-layer-status__line {
   display: block;
+}
+
+.earth-layer-status__item {
+  display: inline;
 }
 
 .earth-layer-dock {

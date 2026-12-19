@@ -128,7 +128,12 @@ export function createCloudMaterial(texture: THREE.Texture) {
   });
 }
 
-export function getEarthPathColor(path: EarthPathDatum): string | string[] {
+export type EarthPathInteractionState = 'default' | 'hovered' | 'selected';
+
+export function getEarthPathColor(
+  path: EarthPathDatum,
+  interaction: EarthPathInteractionState = 'default',
+): string | string[] {
   const glow = path.id.endsWith('-glow');
   if (path.layer === 'currents') {
     if (glow) return path.kind === 'warm' ? 'rgba(255, 118, 91, 0.2)' : 'rgba(79, 204, 239, 0.18)';
@@ -137,7 +142,26 @@ export function getEarthPathColor(path: EarthPathDatum): string | string[] {
       : ['rgba(102, 190, 222, 0.24)', 'rgba(90, 211, 236, 0.98)', 'rgba(202, 250, 255, 0.68)'];
   }
   if (path.layer === 'wind') return 'rgba(183, 245, 232, 0.4)';
-  if (path.layer === 'lakes') return 'rgba(100, 216, 201, 0.72)';
+  if (path.layer === 'rivers') {
+    if (interaction === 'selected') {
+      return glow
+        ? 'rgba(156, 231, 255, 0.48)'
+        : ['rgba(127, 221, 255, 0.48)', 'rgba(223, 249, 255, 1)', 'rgba(255, 255, 255, 0.94)'];
+    }
+    if (interaction === 'hovered') {
+      return glow
+        ? 'rgba(116, 210, 255, 0.36)'
+        : ['rgba(92, 197, 250, 0.38)', 'rgba(167, 232, 255, 1)', 'rgba(238, 252, 255, 0.88)'];
+    }
+    return glow
+      ? 'rgba(56, 146, 255, 0.22)'
+      : ['rgba(38, 116, 220, 0.3)', 'rgba(92, 190, 255, 1)', 'rgba(230, 249, 255, 0.82)'];
+  }
+  if (path.layer === 'lakes') {
+    if (interaction === 'selected') return 'rgba(205, 250, 255, 0.98)';
+    if (interaction === 'hovered') return 'rgba(151, 235, 250, 0.92)';
+    return 'rgba(100, 216, 201, 0.72)';
+  }
   if (glow) return 'rgba(56, 146, 255, 0.22)';
   return ['rgba(38, 116, 220, 0.3)', 'rgba(92, 190, 255, 1)', 'rgba(230, 249, 255, 0.82)'];
 }

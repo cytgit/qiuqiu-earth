@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { EarthLayerState } from '../../content/earthLayers';
 
 export type EarthPathPoint = [lat: number, lng: number, altitude: number];
 
@@ -79,6 +80,40 @@ export type EarthScienceData = {
   lakes: { source: string; paths: RawEarthPath[]; polygons?: object[] };
   cityLights?: { source: string; sampleDate: string; points: EarthCityLight[] };
 };
+
+export type EarthScienceAttribution = {
+  id: 'currents' | 'clouds' | 'rivers' | 'wind';
+  text: string;
+  link?: { label: string; url: string };
+};
+
+export function getEarthScienceAttributions(
+  data: EarthScienceData,
+  layers: Pick<EarthLayerState, 'clouds' | 'currents' | 'rivers' | 'wind'>,
+): EarthScienceAttribution[] {
+  const attributions: EarthScienceAttribution[] = [];
+  if (layers.currents) {
+    attributions.push({ id: 'currents', text: `洋流教学数据 · ${data.currents.sampleDate}` });
+  }
+  if (layers.clouds) {
+    attributions.push({
+      id: 'clouds',
+      text: '云图',
+      link: { label: 'Solar System Scope · CC BY 4.0', url: 'https://www.solarsystemscope.com/textures/' },
+    });
+  }
+  if (layers.rivers) {
+    attributions.push({ id: 'rivers', text: '河流与湖泊 · Made with Natural Earth' });
+  }
+  if (layers.wind) {
+    attributions.push({
+      id: 'wind',
+      text: `视觉风向 · GFS 速度快照 ${data.windSource.sampleDate}`,
+      link: { label: data.windSource.attribution, url: data.windSource.attributionUrl },
+    });
+  }
+  return attributions;
+}
 
 export type WindVectorSample = {
   u: number;

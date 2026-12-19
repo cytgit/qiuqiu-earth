@@ -466,3 +466,26 @@
 
 - 模拟的是视觉昼夜循环，不包含真实日期、时区和太阳赤纬。
 - 50 秒是演示速度，不代表真实一天时长。
+
+## Earth water interaction and conditional attribution addendum
+
+- Date: 2026-12-19.
+- Scope: 河流湖泊悬停、点击、高亮和语音；水体优先于国家；科学来源文案按启用图层显隐。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement    | Method                         | Result                                                                                   | Artifact                                        |
+| -------------- | ------------------------------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 来源文案       | Vitest 契约测试                | 洋流、云图、河流湖泊和风场分别只在对应图层开启时显示；风场关闭时不出现 GFS 与 Open-Meteo | `earthScience.test.ts`                          |
+| 水体交互       | 组件测试 + Playwright          | 河流湖泊支持键映射、悬停 Tooltip、点击高亮和语音；不新增水体选择卡                       | `EarthGlobe.test.tsx`、`earth-explorer.spec.ts` |
+| 国家冲突优先级 | 真实 WebGL                     | 先选择俄罗斯，再点击湖泊，湖泊获得选中高亮且国家选择被清除                               | `earth-explorer.spec.ts`                        |
+| 水体高亮       | 场景材料检查                   | 选中湖泊填充 `68f1f8/0.84`、描边 `dffbff`；湖泊填充与轮廓均保持 `0.006` 高度             | `earth-explorer.spec.ts`                        |
+| 空白球面清除   | 真实 WebGL                     | 点击无对象球面后国家高亮清除；再次点击同一水体可取消水体高亮                             | `earth-explorer.spec.ts`                        |
+| 响应式与无障碍 | Playwright                     | 竖屏无横向溢出；选择器支持键盘；语音失败使用 `aria-live` 提示                            | `visual.spec.ts`、`EarthGlobe.tsx`              |
+| 全量回归       | Prettier + Vitest + Playwright | Vitest `66/66`、Playwright `32 passed`；PWA `82` 项、`16,701.91KiB`；性能约 `60.7fps`    | 测试日志                                        |
+
+### Known limitations
+
+- 部分极小湖泊在远景下仍可能被 HTML 热点遮挡，可使用“选择国家或水体”直接选择。
+- Natural Earth 1:110m 水体适合全球尺度观察，不用于精细定位。
+- 风场仍是视觉示意，不代表实时气象观测。
+- 仅本地提交，尚未推送远端。
