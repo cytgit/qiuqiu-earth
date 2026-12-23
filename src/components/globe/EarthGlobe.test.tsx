@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { countries, type CountryDatum } from '../../content/countries';
-import { EarthGlobe, getEarthWaterSelectionFromPath } from './EarthGlobe';
+import { EarthGlobe, getEarthWaterSelectionFromPath, shouldAutoRotateEarth } from './EarthGlobe';
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -128,5 +128,22 @@ describe('EarthGlobe country selection', () => {
         points: [[0, 0, 0.01]],
       }),
     ).toBeNull();
+  });
+
+  it('pauses automatic rotation while hovering or selecting a water feature', () => {
+    const baseState = {
+      autoRotate: true,
+      hasFocus: false,
+      hasSelectedCountry: false,
+      hasSelectedWater: false,
+      hasHoveredWater: false,
+      reducedMotion: false,
+    };
+
+    expect(shouldAutoRotateEarth(baseState)).toBe(true);
+    expect(shouldAutoRotateEarth({ ...baseState, hasHoveredWater: true })).toBe(false);
+    expect(shouldAutoRotateEarth({ ...baseState, hasSelectedWater: true })).toBe(false);
+    expect(shouldAutoRotateEarth({ ...baseState, hasSelectedCountry: true })).toBe(false);
+    expect(shouldAutoRotateEarth({ ...baseState, reducedMotion: true })).toBe(false);
   });
 });

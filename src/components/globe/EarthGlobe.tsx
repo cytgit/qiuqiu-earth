@@ -92,6 +92,24 @@ function getUniqueWaterSelections(paths: Array<{ name?: string }>, kind: EarthWa
   return [...selections.values()].sort((left, right) => left.name.localeCompare(right.name, 'zh-CN'));
 }
 
+export function shouldAutoRotateEarth({
+  autoRotate,
+  hasFocus,
+  hasSelectedCountry,
+  hasSelectedWater,
+  hasHoveredWater,
+  reducedMotion,
+}: {
+  autoRotate: boolean;
+  hasFocus: boolean;
+  hasSelectedCountry: boolean;
+  hasSelectedWater: boolean;
+  hasHoveredWater: boolean;
+  reducedMotion: boolean;
+}) {
+  return autoRotate && !hasFocus && !hasSelectedCountry && !hasSelectedWater && !hasHoveredWater && !reducedMotion;
+}
+
 function useElementSize(ref: React.RefObject<HTMLElement | null>) {
   const [size, setSize] = useState({ width: 0, height: 0 });
 
@@ -522,6 +540,14 @@ export function EarthGlobe({
     () => [...countries].sort((left, right) => left.name.localeCompare(right.name, 'zh-CN')),
     [],
   );
+  const canAutoRotate = shouldAutoRotateEarth({
+    autoRotate,
+    hasFocus: Boolean(focusSpot),
+    hasSelectedCountry: Boolean(selectedCountryId),
+    hasSelectedWater: Boolean(selectedWater),
+    hasHoveredWater: Boolean(hoveredWaterKey),
+    reducedMotion,
+  });
 
   useEffect(() => {
     if (!selectedCountry || !focusEntryAfterSelection.current) return;
@@ -532,17 +558,12 @@ export function EarthGlobe({
   useEffect(() => {
     if (!globeRef.current) return;
     const controls = globeRef.current.controls();
-    controls.autoRotate =
-      autoRotate &&
-      !focusSpot &&
-      !selectedCountryId &&
-      !selectedWater &&
-      window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    controls.autoRotate = canAutoRotate;
     controls.autoRotateSpeed = 0.55;
     controls.enablePan = false;
     controls.minDistance = 220;
     controls.maxDistance = 620;
-  }, [autoRotate, focusSpot, selectedCountryId, selectedWater, size.width]);
+  }, [canAutoRotate, size.width]);
 
   useEffect(() => {
     if (!focusSpot?.location || !globeRef.current) return;
@@ -765,7 +786,9 @@ export function EarthGlobe({
       data-water-interaction={layers.rivers && enableCountrySelection ? 'enabled' : 'disabled'}
       data-water-snap={EARTH_WATER_PATH_HOVER_PRECISION}
       data-water-hovered={hoveredWaterKey ?? ''}
+      data-water-hover-rotation={hoveredWaterKey ? 'paused' : 'running'}
       data-water-selected={selectedWater?.key ?? ''}
+      data-globe-auto-rotation={canAutoRotate ? 'running' : 'paused'}
       data-country-hovered={hoveredCountryId ?? ''}
       data-country-selected={selectedCountryId ?? ''}
       data-wind={layers.wind ? 'on' : 'off'}
@@ -867,7 +890,7 @@ export function EarthGlobe({
             onGlobeReady={() => {
               if (!globeRef.current) return;
               const controls = globeRef.current.controls();
-              controls.autoRotate = autoRotate && !focusSpot;
+              controls.autoRotate = canAutoRotate;
               controls.autoRotateSpeed = 0.55;
               controls.enablePan = false;
               globeRef.current.pointOfView({ lat: 18, lng: -25, altitude: 1.65 }, 0);

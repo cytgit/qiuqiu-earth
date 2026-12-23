@@ -40,3 +40,11 @@
 - [x] 场景属性增加 `data-water-snap=4`。
 - [x] 重新执行格式、类型、Vitest、构建和 Playwright 全量回归。
 - [x] 更新文档并仅本地提交，不推送。
+
+### 追加优化：水体悬停暂停自转
+
+- [x] 水体悬停时暂停地球自动旋转，离开且未选中时恢复。
+- [x] 统一 `shouldAutoRotateEarth()` 判断悬停、选中、聚焦和减弱动效状态。
+- [x] 场景增加 `data-water-hover-rotation` 和 `data-globe-auto-rotation`。
+- [x] 真实 WebGL 验证湖泊悬停暂停、移出恢复和选中期间暂停。
+- [x] 完成全量回归并更新文档。

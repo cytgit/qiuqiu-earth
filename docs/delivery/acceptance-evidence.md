@@ -507,3 +507,22 @@
 
 - 极端远景下河流仍可能过小，可通过“选择国家或水体”直接选择。
 - 扩大 snap 后，靠近河流的国家区域会优先命中河流，这是预期交互行为。
+
+## Water hover rotation pause addendum
+
+- Date: 2026-12-23.
+- Scope: 水体悬停期间暂停地球自动旋转，离开后恢复，解决旋转时目标移动导致点击困难。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement | Method                         | Result                                                                                     | Artifact                 |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------ |
+| 自转判定    | Vitest 单元测试                | `shouldAutoRotateEarth()` 覆盖正常、悬停水体、选中水体、选中国家和减弱动效                 | `EarthGlobe.test.tsx`    |
+| 悬停暂停    | 真实 WebGL                     | 湖泊进入悬停状态时 `data-water-hover-rotation=paused`                                      | `earth-explorer.spec.ts` |
+| 离开恢复    | 真实 WebGL                     | 鼠标移出水体后 `data-water-hover-rotation=running`；选中水体期间整体自转仍为 `paused`      | `earth-explorer.spec.ts` |
+| snap 保持   | 合约检查                       | `EARTH_WATER_PATH_HOVER_PRECISION=4`，本次不调整 snap                                      | `earthVisuals.ts`        |
+| 全量回归    | Prettier + Vitest + Playwright | Vitest `68/68`、Playwright `32 passed`；PWA `82` 项、`16,702.32KiB`；性能约 `60.7/61.3fps` | 测试日志                 |
+
+### Known limitations
+
+- 自转暂停只由水体悬停触发，普通国家悬停仍保持自转。
+- 离开水体会立即恢复自转，不会保留额外停顿时间。

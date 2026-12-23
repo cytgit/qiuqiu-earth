@@ -379,12 +379,17 @@ test('webgl lakes take priority over countries and blank globe clicks clear sele
   if (!lakeClickPoint) return;
   const px = box.x + box.width * lakeClickPoint.x;
   const py = box.y + box.height * lakeClickPoint.y;
+  await expect(globe).toHaveAttribute('data-water-hover-rotation', 'paused');
   await page.mouse.click(px, py);
   await expect(globe).toHaveAttribute('data-water-selected', lakeClickPoint.key);
   await expect(globe).toHaveAttribute('data-country-selected', '');
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __spokenPlace: string }).__spokenPlace))
     .toBe(lakeClickPoint.name);
+
+  await page.mouse.move(box.x + 8, box.y + 8);
+  await expect(globe).toHaveAttribute('data-water-hover-rotation', 'running');
+  await expect(globe).toHaveAttribute('data-globe-auto-rotation', 'paused');
 
   await expect
     .poll(() =>
