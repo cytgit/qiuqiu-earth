@@ -132,7 +132,7 @@ describe('wind sampling contract', () => {
   it('ships a curated set of 30 Natural Earth 50m rivers including the Yellow River', () => {
     const riverNames = [...new Set(scienceLayersData.rivers.paths.map((path) => path.name))];
     expect(scienceLayersData.rivers.source).toBe('Natural Earth 1:50m public domain');
-    expect(scienceLayersData.rivers.featureClass).toBe('River');
+    expect(scienceLayersData.rivers.featureClasses).toEqual(['Lake Centerline', 'River']);
     expect(scienceLayersData.rivers.selection).toBe('curated-30');
     expect(riverNames).toHaveLength(30);
     expect(riverNames).toContain('黄河');

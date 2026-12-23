@@ -57,6 +57,7 @@ RIVER_SELECTION = [
     ("墨累河", ("Murray",)),
     ("达令河", ("Darling",)),
 ]
+RIVER_FEATURE_CLASSES = {"River", "Lake Centerline"}
 
 CURRENT_SEEDS = [
     ("gulf-stream", "墨西哥湾暖流", (20, 45, -85, -45), "warm", 220),
@@ -262,7 +263,7 @@ def extract_line_paths(geojson: dict) -> list[dict]:
     features_by_name: dict[str, list[dict]] = {}
     for feature in geojson["features"]:
         props = feature["properties"]
-        if props.get("featurecla") != "River":
+        if props.get("featurecla") not in RIVER_FEATURE_CLASSES:
             continue
         source_name = props.get("name_en") or props.get("name")
         if source_name in selection_by_source_name:
@@ -369,7 +370,7 @@ def main() -> None:
         },
         "rivers": {
             "source": "Natural Earth 1:50m public domain",
-            "featureClass": "River",
+            "featureClasses": sorted(RIVER_FEATURE_CLASSES),
             "selection": "curated-30",
             "paths": rivers,
         },
