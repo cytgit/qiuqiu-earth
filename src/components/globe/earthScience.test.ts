@@ -141,6 +141,37 @@ describe('wind sampling contract', () => {
     expect(scienceLayersData.rivers.paths.every((path) => path.points.every((point) => point[2] === 0.008))).toBe(true);
   });
 
+  it('maps major river aliases without leaking same-name rivers from other regions', () => {
+    const rangeFor = (name: string) => {
+      const points = scienceLayersData.rivers.paths.filter((path) => path.name === name).flatMap((path) => path.points);
+      return {
+        minLat: Math.min(...points.map((point) => point[0])),
+        maxLat: Math.max(...points.map((point) => point[0])),
+        minLng: Math.min(...points.map((point) => point[1])),
+        maxLng: Math.max(...points.map((point) => point[1])),
+      };
+    };
+
+    const nile = rangeFor('尼罗河');
+    expect(nile.minLat).toBeLessThan(0);
+    expect(nile.maxLat).toBeGreaterThan(31);
+    expect(rangeFor('长江').maxLat).toBeGreaterThan(34);
+    expect(rangeFor('叶尼塞河').minLat).toBeLessThan(52);
+    expect(rangeFor('莱茵河').minLat).toBeLessThan(47);
+
+    const colorado = rangeFor('科罗拉多河');
+    expect(colorado.minLat).toBeGreaterThan(30);
+    expect(colorado.maxLat).toBeLessThan(45);
+    expect(colorado.minLng).toBeGreaterThan(-120);
+    expect(colorado.maxLng).toBeLessThan(-105);
+
+    const negro = rangeFor('内格罗河');
+    expect(negro.minLat).toBeGreaterThan(-5);
+    expect(negro.maxLat).toBeLessThan(5);
+    expect(negro.minLng).toBeGreaterThan(-72);
+    expect(negro.maxLng).toBeLessThan(-55);
+  });
+
   it('bilinearly samples the grid and wraps longitude at the seam', () => {
     const grid = scienceLayersData.wind.grid;
     expect(sampleWindGrid(grid, 90, 0)).toEqual({

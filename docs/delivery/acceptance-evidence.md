@@ -570,18 +570,19 @@
 ## Curated thirty rivers addendum
 
 - Date: 2026-12-23.
-- Scope: 从 Natural Earth 1:50m 中挑选30条代表性河流，补齐黄河，保留 Lake Centerline，暂不连接 MultiLineString。
+- Scope: 从 Natural Earth 1:50m 中挑选30条代表性河流，补齐黄河，保留 Lake Centerline，修复上下游别名缺段和同名异河冲突，暂不连接 MultiLineString。
 - Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
 
-| Requirement | Method                         | Result                                                                                | Artifact                                      |
-| ----------- | ------------------------------ | ------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 数据源      | 生成脚本                       | 使用50m河流源并保留 `River + Lake Centerline`；湖泊仍为110m                           | `prepare_earth_layers.py`                     |
-| 河流范围    | 数据契约                       | 30个唯一名称、199条线段、7,104个坐标点，包含黄河                                      | `earthScience.test.ts`、`science-layers.json` |
-| 别名合并    | 生成脚本                       | `Yellow + Huang → 黄河`、`Amur → 黑龙江`，重复线段去重                                | `prepare_earth_layers.py`                     |
-| 水体选择    | Playwright                     | 河流下拉包含30项，尼罗河等名称可正常选择和高亮                                        | `earth-explorer.spec.ts`                      |
-| 数据元信息  | JSON 契约                      | `version=3`、`featureClasses=[Lake Centerline, River]`、`selection=curated-30`        | `science-layers.json`                         |
-| 视觉回归    | Playwright 截图                | 水库/湖泊中心线已保留，当前视角仍清晰；MultiLineString 暂未连接                       | `earth-surface-cloud-river-flow-start.png`    |
-| 全量回归    | Prettier + Vitest + Playwright | Vitest `69/69`、Playwright `32 passed`；PWA `82` 项、`16,843.08KiB`；性能约 `60.7fps` | 测试日志                                      |
+| Requirement  | Method                         | Result                                                                                         | Artifact                                      |
+| ------------ | ------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 数据源       | 生成脚本                       | 使用50m河流源并保留 `River + Lake Centerline`；湖泊仍为110m                                    | `prepare_earth_layers.py`                     |
+| 河流范围     | 数据契约                       | 30个唯一名称、228条线段、7,647个坐标点，包含黄河                                               | `earthScience.test.ts`、`science-layers.json` |
+| 别名合并     | 生成脚本                       | `Yellow + Huang → 黄河`、`Amur → 黑龙江`，重复线段去重                                         | `prepare_earth_layers.py`                     |
+| 水体选择     | Playwright                     | 河流下拉包含30项，尼罗河等名称可正常选择和高亮                                                 | `earth-explorer.spec.ts`                      |
+| 数据元信息   | JSON 契约                      | `version=3`、`featureClasses=[Lake Centerline, River]`、`selection=curated-30`                 | `science-layers.json`                         |
+| 完整性与冲突 | 数据契约                       | 尼罗河覆盖 `-3.4°–31.5°`；长江、叶尼塞河、莱茵河补齐上游；科罗拉多河、内格罗河排除异地同名河段 | `earthScience.test.ts`                        |
+| 视觉回归     | Playwright 截图                | 水库/湖泊中心线已保留，当前视角仍清晰；MultiLineString 暂未连接                                | `earth-surface-cloud-river-flow-start.png`    |
+| 全量回归     | Prettier + Vitest + Playwright | Vitest `70/70`、Playwright `32 passed`；PWA `82` 项、`16,855.63KiB`；性能约 `60.7/61.3fps`     | 测试日志                                      |
 
 ### Known limitations
 

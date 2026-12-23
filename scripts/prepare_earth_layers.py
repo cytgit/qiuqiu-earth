@@ -26,20 +26,33 @@ RIVERS_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/mas
 LAKES_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_lakes.geojson"
 
 RIVER_SELECTION = [
-    ("长江", ("Yangtze",)),
+    ("长江", ("Yangtze", "Tongtian", "Tuotuo")),
     ("黄河", ("Yellow", "Huang")),
     ("湄公河", ("Mekong",)),
-    ("布拉马普特拉河", ("Brahmaputra",)),
+    ("布拉马普特拉河", ("Brahmaputra", "Dihang")),
     ("恒河", ("Ganges",)),
     ("印度河", ("Indus",)),
     ("鄂毕河", ("Ob",)),
-    ("叶尼塞河", ("Yenisey",)),
+    ("叶尼塞河", ("Yenisey", "Verkhniy Yenisey", "Kyzyl-Khem", "Malyy Yenisey")),
     ("勒拿河", ("Lena",)),
     ("黑龙江", ("Amur",)),
     ("伏尔加河", ("Volga",)),
     ("多瑙河", ("Danube",)),
-    ("莱茵河", ("Rhine",)),
-    ("尼罗河", ("Nile",)),
+    ("莱茵河", ("Rhine", "Rhein")),
+    (
+        "尼罗河",
+        (
+            "Nile",
+            "White Nile",
+            "Blue Nile",
+            "Victoria Nile",
+            "Albert Nile",
+            "Mountain Nile",
+            "Kagera",
+            "Damietta Branch",
+            "Rosetta Branch",
+        ),
+    ),
     ("刚果河", ("Congo",)),
     ("尼日尔河", ("Niger",)),
     ("赞比西河", ("Zambezi",)),
@@ -58,6 +71,10 @@ RIVER_SELECTION = [
     ("达令河", ("Darling",)),
 ]
 RIVER_FEATURE_CLASSES = {"River", "Lake Centerline"}
+RIVER_BOUNDS = {
+    "科罗拉多河": (30.0, 45.0, -120.0, -105.0),
+    "内格罗河": (-5.0, 5.0, -72.0, -55.0),
+}
 
 CURRENT_SEEDS = [
     ("gulf-stream", "墨西哥湾暖流", (20, 45, -85, -45), "warm", 220),
@@ -266,8 +283,10 @@ def extract_line_paths(geojson: dict) -> list[dict]:
         if props.get("featurecla") not in RIVER_FEATURE_CLASSES:
             continue
         source_name = props.get("name_en") or props.get("name")
-        if source_name in selection_by_source_name:
-            features_by_name.setdefault(source_name, []).append(feature)
+        display_name = selection_by_source_name.get(source_name)
+        if not display_name:
+            continue
+        features_by_name.setdefault(source_name, []).append(feature)
 
     result = []
     seen_lines: set[tuple[tuple[float, float], ...]] = set()
@@ -284,6 +303,11 @@ def extract_line_paths(geojson: dict) -> list[dict]:
                 for line in lines:
                     if len(line) < 2:
                         continue
+                    bounds = RIVER_BOUNDS.get(display_name)
+                    if bounds:
+                        south, north, west, east = bounds
+                        if not any(west <= lon <= east and south <= lat <= north for lon, lat in line):
+                            continue
                     line_key = tuple((round(float(lon), 5), round(float(lat), 5)) for lon, lat in line)
                     if line_key in seen_lines:
                         continue
