@@ -29,6 +29,7 @@ import {
   createFlowParticleSystem,
   createWindParticleSystem,
   EARTH_DAY_CYCLE_MS,
+  EARTH_WATER_PATH_HOVER_PRECISION,
   getEarthPathColor,
   getEarthPathMotion,
   getEarthSunDirectionAt,
@@ -762,6 +763,7 @@ export function EarthGlobe({
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
       data-water-interaction={layers.rivers && enableCountrySelection ? 'enabled' : 'disabled'}
+      data-water-snap={EARTH_WATER_PATH_HOVER_PRECISION}
       data-water-hovered={hoveredWaterKey ?? ''}
       data-water-selected={selectedWater?.key ?? ''}
       data-country-hovered={hoveredCountryId ?? ''}
@@ -807,7 +809,7 @@ export function EarthGlobe({
             pathDashAnimateTime={pathAnimationTime}
             pathTransitionDuration={0}
             pathLabel={(item) => (item as EarthPathDatum).name ?? ''}
-            lineHoverPrecision={0.35}
+            lineHoverPrecision={EARTH_WATER_PATH_HOVER_PRECISION}
             onPathClick={(item) => {
               const water = getEarthWaterSelectionFromPath(item as EarthPathDatum);
               if (water) selectWater(water);

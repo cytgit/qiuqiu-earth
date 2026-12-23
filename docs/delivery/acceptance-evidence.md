@@ -489,3 +489,21 @@
 - Natural Earth 1:110m 水体适合全球尺度观察，不用于精细定位。
 - 风场仍是视觉示意，不代表实时气象观测。
 - 仅本地提交，尚未推送远端。
+
+## River path snap usability addendum
+
+- Date: 2026-12-23.
+- Scope: 扩大河流路径不可见拾取走廊，降低细线点击难度，不改变视觉宽度。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement | Method                         | Result                                                                                     | Artifact                            |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------- |
+| 河流 snap   | Three Raycaster 契约           | `EARTH_WATER_PATH_HOVER_PRECISION=4`；距线段 `3.5` 世界单位命中，旧阈值 `0.35` 不命中      | `earthVisuals.test.ts`              |
+| 视觉不变    | 代码检查                       | 只调整 `lineHoverPrecision`，路径 stroke、颜色、动画和水体高度不变                         | `EarthGlobe.tsx`、`earthVisuals.ts` |
+| 场景属性    | Playwright                     | 水体交互场景输出 `data-water-snap=4`                                                       | `earth-explorer.spec.ts`            |
+| 全量回归    | Prettier + Vitest + Playwright | Vitest `67/67`、Playwright `32 passed`；PWA `82` 项、`16,702.06KiB`；性能约 `60.7/61.3fps` | 测试日志                            |
+
+### Known limitations
+
+- 极端远景下河流仍可能过小，可通过“选择国家或水体”直接选择。
+- 扩大 snap 后，靠近河流的国家区域会优先命中河流，这是预期交互行为。

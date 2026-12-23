@@ -11,6 +11,7 @@ import {
   createCloudMaterial,
   createWindParticleSystem,
   EARTH_DAY_CYCLE_MS,
+  EARTH_WATER_PATH_HOVER_PRECISION,
   earthSunDirection,
   getEarthPathColor,
   getEarthPathMotion,
@@ -142,6 +143,27 @@ describe('GFS wind particle rendering', () => {
 });
 
 describe('cloud and water path rendering', () => {
+  it('uses an expanded invisible snap corridor for interactive water paths', () => {
+    expect(EARTH_WATER_PATH_HOVER_PRECISION).toBe(4);
+
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -10, 0), new THREE.Vector3(0, 10, 0)]),
+      new THREE.LineBasicMaterial(),
+    );
+    const raycaster = new THREE.Raycaster();
+    raycaster.ray.origin.set(3.5, 0, 10);
+    raycaster.ray.direction.set(0, 0, -1);
+
+    raycaster.params.Line.threshold = EARTH_WATER_PATH_HOVER_PRECISION;
+    expect(raycaster.intersectObject(line)).toHaveLength(1);
+
+    raycaster.params.Line.threshold = 0.35;
+    expect(raycaster.intersectObject(line)).toHaveLength(0);
+
+    line.geometry.dispose();
+    (line.material as THREE.Material).dispose();
+  });
+
   it('advances the sun through one complete simulated day cycle', () => {
     expect(getEarthSunDirectionAt(0).toArray()).toEqual(
       earthSunDirection.toArray().map((value) => expect.closeTo(value, 6)),
