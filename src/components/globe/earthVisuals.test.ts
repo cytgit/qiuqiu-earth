@@ -144,14 +144,14 @@ describe('GFS wind particle rendering', () => {
 
 describe('cloud and water path rendering', () => {
   it('uses an expanded invisible snap corridor for interactive water paths', () => {
-    expect(EARTH_WATER_PATH_HOVER_PRECISION).toBe(4);
+    expect(EARTH_WATER_PATH_HOVER_PRECISION).toBe(6);
 
     const line = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -10, 0), new THREE.Vector3(0, 10, 0)]),
       new THREE.LineBasicMaterial(),
     );
     const raycaster = new THREE.Raycaster();
-    raycaster.ray.origin.set(3.5, 0, 10);
+    raycaster.ray.origin.set(5.5, 0, 10);
     raycaster.ray.direction.set(0, 0, -1);
 
     raycaster.params.Line.threshold = EARTH_WATER_PATH_HOVER_PRECISION;

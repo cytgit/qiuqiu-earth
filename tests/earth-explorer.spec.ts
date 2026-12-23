@@ -348,7 +348,7 @@ test('webgl lakes take priority over countries and blank globe clicks clear sele
   const globe = page.getByTestId('earth-globe');
   const canvas = globe.locator('canvas');
   const picker = page.getByRole('combobox', { name: '选择国家或水体' });
-  await expect(globe).toHaveAttribute('data-water-snap', '4');
+  await expect(globe).toHaveAttribute('data-water-snap', '6');
   await picker.selectOption({ label: '俄罗斯' });
   await expect(globe).not.toHaveAttribute('data-country-selected', '');
 

@@ -526,3 +526,22 @@
 
 - 自转暂停只由水体悬停触发，普通国家悬停仍保持自转。
 - 离开水体会立即恢复自转，不会保留额外停顿时间。
+
+## All water path snap six addendum
+
+- Date: 2026-12-23.
+- Scope: 河流与湖泊轮廓路径的 snap 统一从 `4` 调整为 `6`。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement | Method                         | Result                                                                                     | Artifact                 |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------ |
+| snap 调整   | 常量检查                       | `EARTH_WATER_PATH_HOVER_PRECISION=6`                                                       | `earthVisuals.ts`        |
+| 边界契约    | Three Raycaster                | 距线段 `5.5` 世界单位仍命中；旧阈值 `0.35` 不命中                                          | `earthVisuals.test.ts`   |
+| 场景属性    | Playwright                     | `data-water-snap=6`                                                                        | `earth-explorer.spec.ts` |
+| 视觉不变    | 代码检查                       | 路径 stroke、颜色、流动动画和水体高度不变                                                  | `EarthGlobe.tsx`         |
+| 全量回归    | Prettier + Vitest + Playwright | Vitest `68/68`、Playwright `32 passed`；PWA `82` 项、`16,702.32KiB`；性能约 `60.7/61.3fps` | 测试日志                 |
+
+### Known limitations
+
+- snap 增大后，河流或湖泊轮廓附近的国家区域会更优先命中水体。
+- 所有水体路径共用同一个 Three.js 射线阈值。

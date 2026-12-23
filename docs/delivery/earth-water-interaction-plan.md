@@ -48,3 +48,11 @@
 - [x] 场景增加 `data-water-hover-rotation` 和 `data-globe-auto-rotation`。
 - [x] 真实 WebGL 验证湖泊悬停暂停、移出恢复和选中期间暂停。
 - [x] 完成全量回归并更新文档。
+
+### 追加优化：全部水体路径 snap 6
+
+- [x] 将 `EARTH_WATER_PATH_HOVER_PRECISION` 从 `4` 调整为 `6`。
+- [x] 河流与湖泊轮廓统一使用 `6` 的不可见拾取走廊。
+- [x] Raycaster 契约更新为距线段 `5.5` 世界单位仍命中。
+- [x] 场景属性同步为 `data-water-snap=6`。
+- [x] 完成全量回归并更新文档。
