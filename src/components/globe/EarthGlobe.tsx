@@ -85,16 +85,6 @@ export function getEarthWaterSelectionFromPath(path: EarthPathDatum | null | und
   return { key: getWaterKey(kind, path.name), name: path.name, kind };
 }
 
-function getUniqueWaterSelections(paths: Array<{ name?: string }>, kind: EarthWaterKind) {
-  const selections = new Map<string, EarthWaterSelection>();
-  for (const path of paths) {
-    if (!path.name) continue;
-    const key = getWaterKey(kind, path.name);
-    selections.set(key, { key, name: path.name, kind });
-  }
-  return [...selections.values()].sort((left, right) => left.name.localeCompare(right.name, 'zh-CN'));
-}
-
 export function shouldAutoRotateEarth({
   autoRotate,
   hasFocus,
@@ -326,15 +316,6 @@ export function EarthGlobe({
     [layers, scienceData],
   );
 
-  const riverWaterOptions = useMemo(
-    () => (layers.rivers && scienceData ? getUniqueWaterSelections(scienceData.rivers.paths, 'river') : []),
-    [layers.rivers, scienceData],
-  );
-  const lakeWaterOptions = useMemo(
-    () => (layers.rivers && scienceData ? getUniqueWaterSelections(scienceData.lakes.paths, 'lake') : []),
-    [layers.rivers, scienceData],
-  );
-
   useEffect(
     () => () => {
       globeTextures.day.dispose();
@@ -538,10 +519,6 @@ export function EarthGlobe({
   const selectedCountry = useMemo(
     () => countries.find((country) => country.id === selectedCountryId) ?? null,
     [selectedCountryId],
-  );
-  const sortedCountries = useMemo(
-    () => [...countries].sort((left, right) => left.name.localeCompare(right.name, 'zh-CN')),
-    [],
   );
   const canAutoRotate = shouldAutoRotateEarth({
     autoRotate,
@@ -927,53 +904,6 @@ export function EarthGlobe({
             </span>
           </p>
         ) : null
-      ) : null}
-
-      {enableCountrySelection ? (
-        <select
-          className="country-picker"
-          aria-label="选择国家或水体"
-          value={selectedWater ? `water:${selectedWater.key}` : (selectedCountryId ?? '')}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value.startsWith('water:')) {
-              const water = [...riverWaterOptions, ...lakeWaterOptions].find(
-                (candidate) => `water:${candidate.key}` === value,
-              );
-              if (water) selectWater(water);
-              return;
-            }
-            const country = countries.find((item) => item.id === value);
-            if (country) selectCountry(country, true);
-          }}
-        >
-          <option value="">选择国家 / 水体</option>
-          <optgroup label="国家">
-            {sortedCountries.map((country) => (
-              <option key={country.id} value={country.id}>
-                {country.name}
-              </option>
-            ))}
-          </optgroup>
-          {riverWaterOptions.length ? (
-            <optgroup label="河流">
-              {riverWaterOptions.map((water) => (
-                <option key={water.key} value={`water:${water.key}`}>
-                  {water.name}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-          {lakeWaterOptions.length ? (
-            <optgroup label="湖泊">
-              {lakeWaterOptions.map((water) => (
-                <option key={water.key} value={`water:${water.key}`}>
-                  {water.name}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-        </select>
       ) : null}
 
       <div className="globe-hotspot-overlay" aria-label="地球知识点">

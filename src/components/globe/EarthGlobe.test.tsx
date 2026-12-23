@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { countries, type CountryDatum } from '../../content/countries';
+import type { CountryDatum } from '../../content/countries';
 import { EarthGlobe, getEarthWaterSelectionFromPath, shouldAutoRotateEarth } from './EarthGlobe';
 
 beforeAll(() => {
@@ -62,27 +62,19 @@ describe('EarthGlobe country selection', () => {
     expect(screen.getByTestId('selected-country')).toHaveTextContent('日本');
   });
 
-  it('offers an accessible picker containing every country', async () => {
-    const onEnterCountry = vi.fn<(country: CountryDatum) => void>();
+  it('does not render the compact country or water picker', () => {
     render(
       <EarthGlobe
         spots={[]}
         onSelectSpot={() => undefined}
-        onEnterCountry={onEnterCountry}
+        onEnterCountry={() => undefined}
         focusSpot={null}
         autoRotate={false}
         soundOn={false}
       />,
     );
 
-    const picker = screen.getByRole('combobox', { name: '选择国家或水体' });
-    expect(picker.querySelectorAll('option')).toHaveLength(countries.length + 1);
-
-    const japan = countries.find((country) => country.atlasName === 'Japan');
-    fireEvent.change(picker, { target: { value: japan!.id } });
-
-    await waitFor(() => expect(screen.getByRole('button', { name: '进入日本' })).toHaveFocus());
-    expect(screen.getByTestId('selected-country')).toHaveTextContent('日本');
+    expect(screen.queryByRole('combobox', { name: '选择国家或水体' })).not.toBeInTheDocument();
   });
 
   it('does not expose country selection controls in focused experiment scenes', () => {

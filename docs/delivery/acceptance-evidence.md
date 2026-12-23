@@ -480,12 +480,12 @@
 | 国家冲突优先级 | 真实 WebGL                     | 先选择俄罗斯，再点击湖泊，湖泊获得选中高亮且国家选择被清除                               | `earth-explorer.spec.ts`                        |
 | 水体高亮       | 场景材料检查                   | 选中湖泊填充 `68f1f8/0.84`、描边 `dffbff`；湖泊填充与轮廓均保持 `0.006` 高度             | `earth-explorer.spec.ts`                        |
 | 空白球面清除   | 真实 WebGL                     | 点击无对象球面后国家高亮清除；再次点击同一水体可取消水体高亮                             | `earth-explorer.spec.ts`                        |
-| 响应式与无障碍 | Playwright                     | 竖屏无横向溢出；选择器支持键盘；语音失败使用 `aria-live` 提示                            | `visual.spec.ts`、`EarthGlobe.tsx`              |
+| 响应式与无障碍 | Playwright                     | 竖屏无横向溢出；2D 回退地图支持键盘；语音失败使用 `aria-live` 提示                       | `visual.spec.ts`、`EarthGlobe.tsx`              |
 | 全量回归       | Prettier + Vitest + Playwright | Vitest `66/66`、Playwright `32 passed`；PWA `82` 项、`16,701.91KiB`；性能约 `60.7fps`    | 测试日志                                        |
 
 ### Known limitations
 
-- 部分极小湖泊在远景下仍可能被 HTML 热点遮挡，可使用“选择国家或水体”直接选择。
+- 部分极小湖泊在远景下仍可能被 HTML 热点遮挡，可先缩放后直接点击。
 - Natural Earth 1:110m 水体适合全球尺度观察，不用于精细定位。
 - 风场仍是视觉示意，不代表实时气象观测。
 - 仅本地提交，尚未推送远端。
@@ -505,7 +505,7 @@
 
 ### Known limitations
 
-- 极端远景下河流仍可能过小，可通过“选择国家或水体”直接选择。
+- 极端远景下河流仍可能过小，可先缩放后直接点击。
 - 扩大 snap 后，靠近河流的国家区域会优先命中河流，这是预期交互行为。
 
 ## Water hover rotation pause addendum
@@ -573,16 +573,16 @@
 - Scope: 从 Natural Earth 1:50m 中挑选30条代表性河流，补齐黄河，保留 Lake Centerline，修复上下游别名缺段和同名异河冲突，暂不连接 MultiLineString。
 - Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
 
-| Requirement  | Method                         | Result                                                                                         | Artifact                                      |
-| ------------ | ------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 数据源       | 生成脚本                       | 使用50m河流源并保留 `River + Lake Centerline`；湖泊仍为110m                                    | `prepare_earth_layers.py`                     |
-| 河流范围     | 数据契约                       | 30个唯一名称、228条线段、7,647个坐标点，包含黄河                                               | `earthScience.test.ts`、`science-layers.json` |
-| 别名合并     | 生成脚本                       | `Yellow + Huang → 黄河`、`Amur → 黑龙江`，重复线段去重                                         | `prepare_earth_layers.py`                     |
-| 水体选择     | Playwright                     | 河流下拉包含30项，尼罗河等名称可正常选择和高亮                                                 | `earth-explorer.spec.ts`                      |
-| 数据元信息   | JSON 契约                      | `version=3`、`featureClasses=[Lake Centerline, River]`、`selection=curated-30`                 | `science-layers.json`                         |
-| 完整性与冲突 | 数据契约                       | 尼罗河覆盖 `-3.4°–31.5°`；长江、叶尼塞河、莱茵河补齐上游；科罗拉多河、内格罗河排除异地同名河段 | `earthScience.test.ts`                        |
-| 视觉回归     | Playwright 截图                | 水库/湖泊中心线已保留，当前视角仍清晰；MultiLineString 暂未连接                                | `earth-surface-cloud-river-flow-start.png`    |
-| 全量回归     | Prettier + Vitest + Playwright | Vitest `70/70`、Playwright `32 passed`；PWA `82` 项、`16,855.63KiB`；性能约 `60.7/61.3fps`     | 测试日志                                      |
+| Requirement  | Method                         | Result                                                                                         | Artifact                                         |
+| ------------ | ------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 数据源       | 生成脚本                       | 使用50m河流源并保留 `River + Lake Centerline`；湖泊仍为110m                                    | `prepare_earth_layers.py`                        |
+| 河流范围     | 数据契约                       | 30个唯一名称、228条线段、7,647个坐标点，包含黄河                                               | `earthScience.test.ts`、`science-layers.json`    |
+| 别名合并     | 生成脚本                       | `Yellow + Huang → 黄河`、`Amur → 黑龙江`，重复线段去重                                         | `prepare_earth_layers.py`                        |
+| 水体选择     | Vitest + WebGL                 | 30个唯一河流名称契约通过，河流可在球面直接选择和高亮                                           | `earthScience.test.ts`、`earth-explorer.spec.ts` |
+| 数据元信息   | JSON 契约                      | `version=3`、`featureClasses=[Lake Centerline, River]`、`selection=curated-30`                 | `science-layers.json`                            |
+| 完整性与冲突 | 数据契约                       | 尼罗河覆盖 `-3.4°–31.5°`；长江、叶尼塞河、莱茵河补齐上游；科罗拉多河、内格罗河排除异地同名河段 | `earthScience.test.ts`                           |
+| 视觉回归     | Playwright 截图                | 水库/湖泊中心线已保留，当前视角仍清晰；MultiLineString 暂未连接                                | `earth-surface-cloud-river-flow-start.png`       |
+| 全量回归     | Prettier + Vitest + Playwright | Vitest `70/70`、Playwright `32 passed`；PWA `82` 项、`16,855.63KiB`；性能约 `60.7/61.3fps`     | 测试日志                                         |
 
 ### Known limitations
 
@@ -609,3 +609,23 @@
 
 - 补丁绑定 `three-render-objects@1.46.0`，升级依赖时必须重新核对或移除补丁。
 - `Line2.threshold` 以屏幕像素附加到线宽，与普通 `Line.threshold` 的世界单位语义不同。
+
+## Country and water picker removal addendum
+
+- Date: 2026-12-23.
+- Scope: 移除地球右上角“选择国家 / 水体”下拉框及对应冗余逻辑和样式。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement | Method                         | Result                                                                                     | Artifact                                   |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| 下拉框移除  | 组件测试                       | 正常 WebGL 和回退模式均不再渲染国家/水体选择框                                             | `EarthGlobe.test.tsx`                      |
+| DOM 清理    | 代码检查                       | 删除水体下拉选项生成、国家排序和 `.country-picker` 样式                                    | `EarthGlobe.tsx`、`global.css`             |
+| 球面交互    | WebGL 回归                     | 国家、湖泊、粗河流仍可直接点击、高亮和语音                                                 | `earth-explorer.spec.ts`                   |
+| 回退键盘    | Playwright                     | WebGL 不可用时，2D 世界地图国家仍支持 Enter/Space                                          | `earth-explorer.spec.ts`                   |
+| 视觉回归    | 浏览器截图                     | 右上角选择框已消失，页面无横向溢出                                                         | `earth-surface-cloud-river-flow-start.png` |
+| 全量回归    | Prettier + Vitest + Playwright | Vitest `72/72`、Playwright `33 passed`；PWA `82` 项、`16,853.95KiB`；性能约 `60.7/61.3fps` | 测试日志                                   |
+
+### Known limitations
+
+- WebGL 模式下水体不再提供键盘下拉入口。
+- 极小水体需要先缩放，再直接点击。

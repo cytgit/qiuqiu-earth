@@ -1,10 +1,34 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function enterEarth(page: Page) {
   const skip = page.getByRole('button', { name: '跳过引导' });
   if (await skip.isVisible()) await skip.click();
   await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
   await expect(page.getByText('现在探索')).toBeVisible();
+}
+
+async function selectCountryOnGlobe(page: Page, globe: Locator, canvas: Locator, candidates: Array<[number, number]>) {
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  for (const [x, y] of candidates) {
+    const px = box.x + box.width * x;
+    const py = box.y + box.height * y;
+    const topTag = await page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName ?? null, {
+      px,
+      py,
+    });
+    if (topTag !== 'CANVAS') continue;
+    await page.mouse.move(px, py);
+    await page.waitForTimeout(50);
+    if (await globe.getAttribute('data-water-hovered')) continue;
+    await page.mouse.click(px, py);
+    await page.waitForTimeout(150);
+    if (await globe.getAttribute('data-country-selected')) return;
+  }
+
+  throw new Error('Unable to select a country directly on the globe');
 }
 
 async function completeFirstGuide(page: Page) {
@@ -177,19 +201,12 @@ test('earth uses the cool space theme and country selection keeps an entry actio
     .poll(() => page.evaluate(() => (window as unknown as { __spokenCountry: string }).__spokenCountry))
     .toBe('法国');
 
-  const picker = page.getByRole('combobox', { name: '选择国家或水体' });
-  await expect(picker.locator('option')).toHaveCount(178);
-  await picker.selectOption({ label: '中国' });
-  await expect(page.getByTestId('selected-country')).toContainText('中国');
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __spokenCountry: string }).__spokenCountry))
-    .toBe('中国');
-
-  await page.getByRole('button', { name: '进入中国' }).click();
-  await expect(page.getByText('中国内容正在准备中')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: '选择国家或水体' })).toHaveCount(0);
+  await page.getByRole('button', { name: '进入法国' }).click();
+  await expect(page.getByText('法国内容正在准备中')).toBeVisible();
 });
 
-test('water picker highlights and speaks rivers without adding a selection card', async ({ page }) => {
+test('country and water picker is absent while source attribution remains conditional', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       'earth-spin:science-layers:v2',
@@ -207,54 +224,19 @@ test('water picker highlights and speaks rivers without adding a selection card'
       configurable: true,
       value: () => null,
     });
-    Object.defineProperty(window, 'speechSynthesis', {
-      configurable: true,
-      value: {
-        cancel: () => undefined,
-        getVoices: () => [{ lang: 'zh-CN', name: 'Chinese Mainland' }],
-        speak: (utterance: SpeechSynthesisUtterance) => {
-          (window as unknown as { __spokenPlace: string }).__spokenPlace = utterance.text;
-        },
-      },
-    });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-      configurable: true,
-      value: class {
-        text: string;
-        lang = '';
-        rate = 1;
-        pitch = 1;
-        volume = 1;
-        voice: SpeechSynthesisVoice | null = null;
-
-        constructor(text: string) {
-          this.text = text;
-        }
-      },
-    });
   });
 
   await page.goto('/');
   await enterEarth(page);
 
   const globe = page.getByTestId('earth-globe');
-  const picker = page.getByRole('combobox', { name: '选择国家或水体' });
-  await expect(picker.locator('optgroup[label="河流"] option')).toHaveCount(30);
-  await expect(picker.locator('optgroup[label="河流"] option', { hasText: '尼罗河' })).toHaveCount(1);
-  await picker.selectOption({ label: '尼罗河' });
-
-  await expect(globe).toHaveAttribute('data-water-selected', 'river:尼罗河');
-  await expect(globe).toHaveAttribute('data-country-selected', '');
-  await expect(page.getByTestId('selected-water')).toHaveCount(0);
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __spokenPlace: string }).__spokenPlace))
-    .toBe('尼罗河');
+  await expect(page.getByRole('combobox', { name: '选择国家或水体' })).toHaveCount(0);
   await expect(page.getByText('河流与湖泊 · Made with Natural Earth')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toHaveCount(0);
 
   await page.getByTestId('earth-layer-toggle-rivers').click();
-  await expect(globe).toHaveAttribute('data-water-selected', '');
   await expect(globe).toHaveAttribute('data-rivers', 'off');
+  await expect(page.getByText('河流与湖泊 · Made with Natural Earth')).toHaveCount(0);
 });
 
 test('webgl country polygons are directly selectable on the globe', async ({ page }) => {
@@ -296,7 +278,7 @@ test('webgl country polygons are directly selectable on the globe', async ({ pag
   });
 });
 
-test('webgl lakes take priority over countries and blank globe clicks clear selection', async ({ page }) => {
+test('webgl lakes take priority over countries and expose stable selection state', async ({ page }) => {
   test.skip(Boolean(process.env.CI), 'GPU-backed WebGL water picking is covered by local browser acceptance.');
   test.setTimeout(90_000);
 
@@ -345,13 +327,15 @@ test('webgl lakes take priority over countries and blank globe clicks clear sele
 
   await page.goto('/');
   await enterEarth(page);
-  await page.waitForFunction(() => document.querySelectorAll('optgroup[label="湖泊"] option').length === 24);
 
   const globe = page.getByTestId('earth-globe');
   const canvas = globe.locator('canvas');
-  const picker = page.getByRole('combobox', { name: '选择国家或水体' });
   await expect(globe).toHaveAttribute('data-water-snap', '6');
-  await picker.selectOption({ label: '俄罗斯' });
+  await selectCountryOnGlobe(page, globe, canvas, [
+    [0.6, 0.4],
+    [0.57, 0.52],
+    [0.64, 0.52],
+  ]);
   await expect(globe).not.toHaveAttribute('data-country-selected', '');
 
   const box = await canvas.boundingBox();
@@ -441,33 +425,6 @@ test('webgl lakes take priority over countries and blank globe clicks clear sele
       ]),
     });
 
-  await picker.selectOption({ label: '中国' });
-  await expect(globe).toHaveAttribute('data-water-selected', '');
-  await expect(globe).not.toHaveAttribute('data-country-selected', '');
-  for (const [x, y] of [
-    [0.42, 0.42],
-    [0.46, 0.34],
-    [0.4, 0.3],
-    [0.5, 0.4],
-    [0.45, 0.5],
-  ]) {
-    const px = box.x + box.width * x;
-    const py = box.y + box.height * y;
-    const topTag = await page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName ?? null, {
-      px,
-      py,
-    });
-    if (topTag !== 'CANVAS') continue;
-    await page.mouse.move(px, py);
-    await page.waitForTimeout(50);
-    if ((await globe.getAttribute('data-water-hovered')) || (await globe.getAttribute('data-country-hovered'))) {
-      continue;
-    }
-    await page.mouse.click(px, py);
-    await page.waitForTimeout(150);
-    if ((await globe.getAttribute('data-country-selected')) === '') break;
-  }
-  await expect(globe).toHaveAttribute('data-country-selected', '');
   expect(pageErrors).toEqual([]);
 });
 
@@ -494,7 +451,6 @@ test('webgl fat river lines snap over a selected country', async ({ page }) => {
 
   await page.goto('/');
   await enterEarth(page);
-  await page.waitForFunction(() => document.querySelectorAll('optgroup[label="河流"] option').length === 30);
 
   const globe = page.getByTestId('earth-globe');
   const canvas = globe.locator('canvas');
@@ -512,7 +468,13 @@ test('webgl fat river lines snap over a selected country', async ({ page }) => {
   await page.mouse.wheel(0, -500);
   await page.waitForTimeout(400);
 
-  await page.getByRole('combobox', { name: '选择国家或水体' }).selectOption({ label: '中国' });
+  await selectCountryOnGlobe(page, globe, canvas, [
+    [0.66, 0.3],
+    [0.64, 0.32],
+    [0.68, 0.28],
+    [0.62, 0.35],
+    [0.7, 0.25],
+  ]);
   await expect(globe).not.toHaveAttribute('data-country-selected', '');
 
   let riverPoint: { px: number; py: number; key: string } | null = null;

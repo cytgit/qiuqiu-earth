@@ -3770,30 +3770,6 @@ button {
   opacity: 0.48;
 }
 
-.country-picker {
-  position: absolute;
-  top: 14px;
-  right: clamp(16px, 3vw, 32px);
-  z-index: 10;
-  min-width: 176px;
-  max-width: min(230px, calc(100% - 32px));
-  min-height: 56px;
-  padding: 0 38px 0 14px;
-  border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
-  border-radius: var(--radius-control);
-  background-color: var(--earth-surface, #0d2b30);
-  color: var(--earth-text, #effaf7);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.country-picker:hover,
-.country-picker:focus-visible {
-  border-color: var(--earth-accent, #79d7d0);
-  background-color: var(--earth-surface-strong, #12383d);
-}
-
 @media (max-width: 700px), (orientation: portrait) {
   .country-selection {
     right: 16px;
@@ -3810,12 +3786,6 @@ button {
   .country-selection__enter {
     min-height: 56px;
     padding-inline: 13px;
-  }
-
-  .country-picker {
-    top: 12px;
-    right: 16px;
-    min-width: 154px;
   }
 }
 
