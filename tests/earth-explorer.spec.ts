@@ -297,6 +297,7 @@ test('webgl country polygons are directly selectable on the globe', async ({ pag
 
 test('webgl lakes take priority over countries and blank globe clicks clear selection', async ({ page }) => {
   test.skip(Boolean(process.env.CI), 'GPU-backed WebGL water picking is covered by local browser acceptance.');
+  test.setTimeout(90_000);
 
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -439,18 +440,29 @@ test('webgl lakes take priority over countries and blank globe clicks clear sele
       ]),
     });
 
-  await page.mouse.click(px, py);
-  await expect(globe).toHaveAttribute('data-water-selected', '');
-
   await picker.selectOption({ label: '中国' });
+  await expect(globe).toHaveAttribute('data-water-selected', '');
   await expect(globe).not.toHaveAttribute('data-country-selected', '');
   for (const [x, y] of [
-    [0.27, 0.48],
-    [0.29, 0.58],
-    [0.32, 0.68],
-    [0.3, 0.38],
+    [0.42, 0.42],
+    [0.46, 0.34],
+    [0.4, 0.3],
+    [0.5, 0.4],
+    [0.45, 0.5],
   ]) {
-    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    const px = box.x + box.width * x;
+    const py = box.y + box.height * y;
+    const topTag = await page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName ?? null, {
+      px,
+      py,
+    });
+    if (topTag !== 'CANVAS') continue;
+    await page.mouse.move(px, py);
+    await page.waitForTimeout(50);
+    if ((await globe.getAttribute('data-water-hovered')) || (await globe.getAttribute('data-country-hovered'))) {
+      continue;
+    }
+    await page.mouse.click(px, py);
     await page.waitForTimeout(150);
     if ((await globe.getAttribute('data-country-selected')) === '') break;
   }

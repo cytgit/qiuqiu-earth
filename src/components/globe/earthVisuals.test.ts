@@ -11,10 +11,13 @@ import {
   createCloudMaterial,
   createWindParticleSystem,
   EARTH_DAY_CYCLE_MS,
+  EARTH_RIVER_GLOW_STROKE,
+  EARTH_RIVER_STROKE,
   EARTH_WATER_PATH_HOVER_PRECISION,
   earthSunDirection,
   getEarthPathColor,
   getEarthPathMotion,
+  getEarthPathStrokeWidth,
   getEarthSunDirectionAt,
   updateWindParticleSystem,
 } from './earthVisuals';
@@ -229,8 +232,18 @@ describe('cloud and water path rendering', () => {
       'rgba(205, 250, 255, 0.98)',
     );
 
-    const riverMotion = getEarthPathMotion({ id: 'river-0', layer: 'rivers', points: [] });
-    expect(riverMotion).toEqual({ stroke: 0.58, dashLength: 0.18, dashGap: 0.12, animationTime: 8400 });
+    const riverPath = { id: 'river-0', layer: 'rivers' as const, points: [] };
+    const riverGlowPath = { id: 'river-0-glow', layer: 'rivers' as const, points: [] };
+    const riverMotion = getEarthPathMotion(riverPath);
+    expect(EARTH_RIVER_STROKE).toBe(0.87);
+    expect(EARTH_RIVER_GLOW_STROKE).toBe(2.03);
+    expect(riverMotion).toEqual({ stroke: 0.87, dashLength: 0.18, dashGap: 0.12, animationTime: 8400 });
+    expect(getEarthPathStrokeWidth(riverPath)).toBe(0.87);
+    expect(getEarthPathStrokeWidth(riverPath, 'hovered')).toBeCloseTo(1.305, 6);
+    expect(getEarthPathStrokeWidth(riverPath, 'selected')).toBeCloseTo(1.653, 6);
+    expect(getEarthPathStrokeWidth(riverGlowPath)).toBe(2.03);
+    expect(getEarthPathStrokeWidth(riverGlowPath, 'hovered')).toBeCloseTo(3.045, 6);
+    expect(getEarthPathStrokeWidth(riverGlowPath, 'selected')).toBeCloseTo(3.857, 6);
     expect(getEarthPathMotion({ id: 'river-0', layer: 'rivers', points: [] }, true).animationTime).toBe(0);
   });
 });

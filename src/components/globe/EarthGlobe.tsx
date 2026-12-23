@@ -29,9 +29,12 @@ import {
   createFlowParticleSystem,
   createWindParticleSystem,
   EARTH_DAY_CYCLE_MS,
+  EARTH_RIVER_GLOW_STROKE,
+  EARTH_RIVER_STROKE,
   EARTH_WATER_PATH_HOVER_PRECISION,
   getEarthPathColor,
   getEarthPathMotion,
+  getEarthPathStrokeWidth,
   getEarthSunDirectionAt,
   earthSunDirection,
   updateFlowParticleSystem,
@@ -747,13 +750,8 @@ export function EarthGlobe({
     return 'default';
   };
   const pathColor = (item: object) => getEarthPathColor(item as EarthPathDatum, getPathInteraction(item));
-  const pathStroke = (item: object) => {
-    const interaction = getPathInteraction(item);
-    const stroke = pathMotion(item).stroke;
-    if (interaction === 'selected') return stroke * 1.9;
-    if (interaction === 'hovered') return stroke * 1.5;
-    return stroke;
-  };
+  const pathStroke = (item: object) =>
+    getEarthPathStrokeWidth(item as EarthPathDatum, getPathInteraction(item), reducedMotion);
   const pathDashLength = (item: object) => pathMotion(item).dashLength;
   const pathDashGap = (item: object) => pathMotion(item).dashGap;
   const pathAnimationTime = (item: object) => pathMotion(item).animationTime;
@@ -783,6 +781,8 @@ export function EarthGlobe({
       data-currents={layers.currents ? 'on' : 'off'}
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
+      data-river-width={EARTH_RIVER_STROKE}
+      data-river-glow-width={EARTH_RIVER_GLOW_STROKE}
       data-water-interaction={layers.rivers && enableCountrySelection ? 'enabled' : 'disabled'}
       data-water-snap={EARTH_WATER_PATH_HOVER_PRECISION}
       data-water-hovered={hoveredWaterKey ?? ''}

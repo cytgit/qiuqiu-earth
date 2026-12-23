@@ -12,6 +12,8 @@ import type {
 export const earthSunDirection = new THREE.Vector3(-0.95, 0.18, 0.32).normalize();
 export const EARTH_DAY_CYCLE_MS = 50_000;
 export const EARTH_WATER_PATH_HOVER_PRECISION = 6;
+export const EARTH_RIVER_STROKE = 0.87;
+export const EARTH_RIVER_GLOW_STROKE = 2.03;
 const earthSunAxis = new THREE.Vector3(0, 1, 0);
 
 export function getEarthSunDirectionAt(elapsedMs: number, target = new THREE.Vector3()): THREE.Vector3 {
@@ -178,7 +180,7 @@ export function getEarthPathMotion(path: EarthPathDatum, reducedMotion = false):
   const glow = path.id.endsWith('-glow');
   if (glow) {
     return {
-      stroke: path.layer === 'currents' ? 1.45 : path.layer === 'rivers' ? 1.35 : 1,
+      stroke: path.layer === 'currents' ? 1.45 : path.layer === 'rivers' ? EARTH_RIVER_GLOW_STROKE : 1,
       dashLength: 1,
       dashGap: 0,
       animationTime: 0,
@@ -193,7 +195,19 @@ export function getEarthPathMotion(path: EarthPathDatum, reducedMotion = false):
   if (path.layer === 'lakes') {
     return { stroke: 0.34, dashLength: 1, dashGap: 0, animationTime: 0 };
   }
-  return { stroke: 0.58, dashLength: 0.18, dashGap: 0.12, animationTime: reducedMotion ? 0 : 8400 };
+  return { stroke: EARTH_RIVER_STROKE, dashLength: 0.18, dashGap: 0.12, animationTime: reducedMotion ? 0 : 8400 };
+}
+
+export function getEarthPathStrokeWidth(
+  path: EarthPathDatum,
+  interaction: EarthPathInteractionState = 'default',
+  reducedMotion = false,
+): number {
+  const baseStroke = getEarthPathMotion(path, reducedMotion).stroke;
+  if (path.layer !== 'rivers' && path.layer !== 'lakes') return baseStroke;
+  if (interaction === 'selected') return baseStroke * 1.9;
+  if (interaction === 'hovered') return baseStroke * 1.5;
+  return baseStroke;
 }
 
 type FlowSeed = {

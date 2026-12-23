@@ -164,16 +164,16 @@
 - Scope: 替换失真云图，移除液体式云层 UV 动画；湖泊恢复青蓝色并降低高度；河流增加流动高光。
 - Deployment: 项目规则限定为本地交付，本轮未线上部署。
 
-| Requirement    | Method                     | Result                                                                                 | Artifact                                                   |
-| -------------- | -------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| 更高分辨率云图 | 素材检查                   | 云图改为 Solar System Scope 2048×1024 JPEG，CC BY 4.0                                  | `earth-clouds-2k.jpg`、`space-assets.md`                   |
-| 云层与板块同步 | Shader 契约 + 浏览器截图   | 直接采样球面 `vUv`，无 UV 漂移、双重采样或空间形变；两次自转截图保持同一地表锚定       | `earthVisuals.test.ts`、`earth-surface-cloud-river-flow-*` |
-| 云层不再像液体 | Shader 契约                | 只保留 2% 透明度呼吸和极区衰减                                                         | `earthVisuals.test.ts`                                     |
-| 河流水流效果   | 单元契约 + 浏览器截图      | 蓝色光晕、0.58 主体宽度、0.18/0.12 流动虚线与 8400ms 动画；减少动效时关闭              | `earthVisuals.test.ts`、旋转前后截图                       |
-| 湖泊回退与高度 | 代码检查                   | 湖泊恢复青蓝色，路径描边与多边形高度统一为 `0.006`                                     | `EarthGlobe.tsx`                                           |
-| 本地与离线     | 构建 + PWA                 | 未新增运行时网络请求；新云图进入 PWA 预缓存                                            | `dist/`                                                    |
-| 自动化回归     | Vitest + Playwright + Vite | Vitest 55 项通过；Playwright 25 项通过、3 项 GPU 专用场景跳过；生产构建与 PWA 生成通过 | 测试日志                                                   |
-| 性能           | Performance test           | 首屏 2,677,741 bytes；动画 60.7fps；PWA 预缓存 80 项，约 15,648.06KiB                  | 测试日志                                                   |
+| Requirement    | Method                     | Result                                                                                   | Artifact                                                   |
+| -------------- | -------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 更高分辨率云图 | 素材检查                   | 云图改为 Solar System Scope 2048×1024 JPEG，CC BY 4.0                                    | `earth-clouds-2k.jpg`、`space-assets.md`                   |
+| 云层与板块同步 | Shader 契约 + 浏览器截图   | 直接采样球面 `vUv`，无 UV 漂移、双重采样或空间形变；两次自转截图保持同一地表锚定         | `earthVisuals.test.ts`、`earth-surface-cloud-river-flow-*` |
+| 云层不再像液体 | Shader 契约                | 只保留 2% 透明度呼吸和极区衰减                                                           | `earthVisuals.test.ts`                                     |
+| 河流水流效果   | 单元契约 + 浏览器截图      | 蓝色光晕、0.87 主体宽度、2.03 光晕宽度、0.18/0.12 流动虚线与 8400ms 动画；减少动效时关闭 | `earthVisuals.test.ts`、旋转前后截图                       |
+| 湖泊回退与高度 | 代码检查                   | 湖泊恢复青蓝色，路径描边与多边形高度统一为 `0.006`                                       | `EarthGlobe.tsx`                                           |
+| 本地与离线     | 构建 + PWA                 | 未新增运行时网络请求；新云图进入 PWA 预缓存                                              | `dist/`                                                    |
+| 自动化回归     | Vitest + Playwright + Vite | Vitest 55 项通过；Playwright 25 项通过、3 项 GPU 专用场景跳过；生产构建与 PWA 生成通过   | 测试日志                                                   |
+| 性能           | Performance test           | 首屏 2,677,741 bytes；动画 60.7fps；PWA 预缓存 80 项，约 15,648.06KiB                    | 测试日志                                                   |
 
 ### Known limitations
 
@@ -545,3 +545,24 @@
 
 - snap 增大后，河流或湖泊轮廓附近的国家区域会更优先命中水体。
 - 所有水体路径共用同一个 Three.js 射线阈值。
+
+## River width hierarchy addendum
+
+- Date: 2026-12-23.
+- Scope: 将河流默认宽度提升到原悬停宽度，并进一步加粗新悬停与选中状态。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement | Method                         | Result                                                                                | Artifact                                   |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 默认主体    | 单元契约                       | `EARTH_RIVER_STROKE=0.87`，等于调整前悬停主体宽度                                     | `earthVisuals.test.ts`                     |
+| 默认光晕    | 单元契约                       | `EARTH_RIVER_GLOW_STROKE=2.03`，等于调整前悬停光晕宽度                                | `earthVisuals.test.ts`                     |
+| 悬停层级    | 单元契约                       | 主体 `1.305`、光晕 `3.045`                                                            | `earthVisuals.test.ts`                     |
+| 选中层级    | 单元契约                       | 主体 `1.653`、光晕 `3.857`                                                            | `earthVisuals.test.ts`                     |
+| 场景属性    | Playwright                     | `data-river-width=0.87`、`data-river-glow-width=2.03`                                 | `earth-layers.spec.ts`                     |
+| 视觉回归    | 浏览器截图                     | 河流主体和光晕更清晰，湖泊及其他图层不变                                              | `earth-surface-cloud-river-flow-start.png` |
+| 全量回归    | Prettier + Vitest + Playwright | Vitest `68/68`、Playwright `32 passed`；PWA `82` 项、`16,702.46KiB`；性能约 `60.7fps` | 测试日志                                   |
+
+### Known limitations
+
+- 河流宽度增加后，远景观感比原版本更突出。
+- 悬停和选中继续沿用统一倍率，不单独为不同河流设置宽度。
