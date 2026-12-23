@@ -941,3 +941,36 @@
 - 只展示精选的30条河流，不是50m数据中的全部359条河流。
 - 当前不自动连接 `MultiLineString`，避免出现不真实跨湖连线。
 - 仅本地提交，尚未推送远端。
+
+## Line2 river picking threshold patch
+
+- 状态：粗河流 snap 未生效问题已修复，本地验收通过
+- 日期：2026-12-23
+
+### 根因
+
+- 河流使用 `Line2` 粗线渲染。
+- `globe.gl` 的 `lineHoverPrecision` 只映射到 `raycaster.params.Line.threshold`。
+- `Line2` 读取独立的 `raycaster.params.Line2.threshold`，此前未设置，因此 snap 6 对粗河流无效。
+- 国家多边形继续参与拾取，导致光标稍偏离河流时命中并选中了国家。
+
+### 新增与改造
+
+- 使用 `pnpm patch` 固定 `three-render-objects@1.46.0`。
+- 在依赖的射线检测中将同一 `lineHoverPrecision` 同步写入 `raycaster.params.Line2.threshold`。
+- 补丁保存于 `patches/three-render-objects@1.46.0.patch`，并由 `package.json` 与 `pnpm-lock.yaml` 固定。
+- 新增依赖补丁契约和 Line2 像素偏移 Raycaster 测试。
+- 新增真实 WebGL 场景：中国选中状态下，在黄河旁 3px 点击仍优先选择黄河。
+
+### 验证
+
+- Prettier、TypeScript、生产构建和 PWA 通过。
+- Vitest：`72/72` 通过。
+- Playwright：`33 passed`。
+- 初始场景约 `60.7fps`，风场场景约 `61.3fps`。
+- PWA：`82` 项，约 `16,855.67KiB`，离线通过。
+
+### 已知限制
+
+- 补丁绑定当前 `three-render-objects@1.46.0`，升级时必须复核。
+- 仅本地提交，尚未推送远端。

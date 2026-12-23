@@ -1,6 +1,9 @@
 import { geoContains } from 'd3-geo';
 import type { GlobeMethods } from 'react-globe.gl';
 import * as THREE from 'three';
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { describe, expect, it } from 'vitest';
 import cityLightData from '../../../public/earth/city-lights.json';
 import scienceLayersData from '../../../public/earth/science-layers.json';
@@ -156,6 +159,7 @@ describe('cloud and water path rendering', () => {
     const raycaster = new THREE.Raycaster();
     raycaster.ray.origin.set(5.5, 0, 10);
     raycaster.ray.direction.set(0, 0, -1);
+    raycaster.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
 
     raycaster.params.Line.threshold = EARTH_WATER_PATH_HOVER_PRECISION;
     expect(raycaster.intersectObject(line)).toHaveLength(1);
@@ -165,6 +169,31 @@ describe('cloud and water path rendering', () => {
 
     line.geometry.dispose();
     (line.material as THREE.Material).dispose();
+  });
+
+  it('uses the same snap threshold for Line2 fat-line picking', () => {
+    const geometry = new LineGeometry();
+    geometry.setPositions([0, -10, 0, 0, 10, 0]);
+    const material = new LineMaterial({ linewidth: 1, resolution: new THREE.Vector2(1180, 628) });
+    const line = new Line2(geometry, material);
+    line.computeLineDistances();
+
+    const camera = new THREE.PerspectiveCamera(50, 1180 / 628, 0.1, 100);
+    camera.position.set(0, 0, 10);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    const raycaster = new THREE.Raycaster();
+    raycaster.camera = camera;
+    raycaster.setFromCamera(new THREE.Vector2((3 * 2) / 1180, 0), camera);
+
+    raycaster.params.Line2 = { threshold: EARTH_WATER_PATH_HOVER_PRECISION };
+    expect(raycaster.intersectObject(line)).toHaveLength(1);
+
+    raycaster.params.Line2 = { threshold: 0.35 };
+    expect(raycaster.intersectObject(line)).toHaveLength(0);
+
+    geometry.dispose();
+    material.dispose();
   });
 
   it('advances the sun through one complete simulated day cycle', () => {

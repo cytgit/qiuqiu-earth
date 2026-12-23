@@ -470,3 +470,94 @@ test('webgl lakes take priority over countries and blank globe clicks clear sele
   await expect(globe).toHaveAttribute('data-country-selected', '');
   expect(pageErrors).toEqual([]);
 });
+
+test('webgl fat river lines snap over a selected country', async ({ page }) => {
+  test.skip(Boolean(process.env.CI), 'GPU-backed Line2 picking is covered by local browser acceptance.');
+
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'earth-spin:science-layers:v2',
+      JSON.stringify({
+        dayNight: true,
+        atmosphere: true,
+        clouds: true,
+        currents: true,
+        rivers: true,
+        wind: false,
+        cityLights: true,
+      }),
+    );
+  });
+
+  await page.goto('/');
+  await enterEarth(page);
+  await page.waitForFunction(() => document.querySelectorAll('optgroup[label="河流"] option').length === 30);
+
+  const globe = page.getByTestId('earth-globe');
+  const canvas = globe.locator('canvas');
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  const centerX = box.x + box.width / 2;
+  const centerY = box.y + box.height / 2;
+  await page.mouse.move(centerX, centerY);
+  await page.mouse.down();
+  await page.mouse.move(centerX - 380, centerY, { steps: 20 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  await page.mouse.wheel(0, -500);
+  await page.waitForTimeout(400);
+
+  await page.getByRole('combobox', { name: '选择国家或水体' }).selectOption({ label: '中国' });
+  await expect(globe).not.toHaveAttribute('data-country-selected', '');
+
+  let riverPoint: { px: number; py: number; key: string } | null = null;
+  outer: for (const y of [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5]) {
+    for (let x = 0.45; x <= 0.8; x += 0.004) {
+      const px = box.x + box.width * x;
+      const py = box.y + box.height * y;
+      const topTag = await page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName ?? null, {
+        px,
+        py,
+      });
+      if (topTag !== 'CANVAS') continue;
+      await page.mouse.move(px, py);
+      await page.waitForTimeout(10);
+      const waterKey = await globe.getAttribute('data-water-hovered');
+      if (
+        waterKey === 'river:黄河' ||
+        waterKey === 'river:长江' ||
+        waterKey === 'river:湄公河' ||
+        waterKey === 'river:布拉马普特拉河'
+      ) {
+        riverPoint = { px, py, key: waterKey };
+        break outer;
+      }
+    }
+  }
+
+  expect(riverPoint).not.toBeNull();
+  if (!riverPoint) return;
+  for (const [offsetX, offsetY] of [
+    [3, 0],
+    [-3, 0],
+    [0, 3],
+    [0, -3],
+  ]) {
+    await page.mouse.move(riverPoint.px + offsetX, riverPoint.py + offsetY);
+    await page.waitForTimeout(60);
+    if ((await globe.getAttribute('data-water-hovered')) === riverPoint.key) {
+      await page.mouse.click(riverPoint.px + offsetX, riverPoint.py + offsetY);
+      break;
+    }
+  }
+
+  await expect(globe).toHaveAttribute('data-water-selected', riverPoint.key);
+  await expect(globe).toHaveAttribute('data-country-selected', '');
+  await expect(globe).toHaveAttribute('data-water-hover-rotation', 'paused');
+  expect(pageErrors).toEqual([]);
+});

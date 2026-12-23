@@ -589,3 +589,23 @@
 - 30条之外的河流仍不会显示。
 - 50m分段保持独立路径，当前不连接 MultiLineString，避免跨越水库或地形的错误连线。
 - 中文名称来自项目映射，不使用 Natural Earth 自动音译。
+
+## Line2 river picking threshold patch addendum
+
+- Date: 2026-12-23.
+- Scope: 修复粗河流使用 `Line2` 时 `lineHoverPrecision` 未作用的问题。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement  | Method                         | Result                                                                                           | Artifact                                                  |
+| ------------ | ------------------------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| 根因确认     | 依赖源码检查                   | `three-render-objects` 只设置 `params.Line.threshold`；`Line2` 读取独立 `params.Line2.threshold` | `three-render-objects.mjs`                                |
+| 依赖补丁     | pnpm patch                     | 将 `lineHoverPrecision` 同时应用到 `raycaster.params.Line2.threshold`                            | `patches/three-render-objects@1.46.0.patch`               |
+| 补丁复现     | frozen lockfile                | `pnpm install --frozen-lockfile --offline` 通过                                                  | `package.json`、`pnpm-lock.yaml`                          |
+| Line2 契约   | Vitest                         | 3px偏移在阈值6时命中，0.35阈值不命中                                                             | `earthVisuals.test.ts`、`threeRenderObjectsPatch.test.ts` |
+| 国家冲突场景 | 真实 WebGL                     | 中国已选中时，鼠标在黄河旁3px仍命中黄河；点击后国家选择清空                                      | `earth-explorer.spec.ts`                                  |
+| 全量回归     | Prettier + Vitest + Playwright | Vitest `72/72`、Playwright `33 passed`；PWA `82` 项、`16,855.67KiB`；性能约 `60.7/61.3fps`       | 测试日志                                                  |
+
+### Known limitations
+
+- 补丁绑定 `three-render-objects@1.46.0`，升级依赖时必须重新核对或移除补丁。
+- `Line2.threshold` 以屏幕像素附加到线宽，与普通 `Line.threshold` 的世界单位语义不同。

@@ -82,3 +82,11 @@
 - [x] 为科罗拉多河、内格罗河增加地理边界并按单条 LineString 过滤。
 - [x] 数据契约覆盖尼罗河完整纬度范围、叶尼塞河/莱茵河上游和同名异河排除。
 - [x] 完成截图、全量回归并更新文档。
+
+### 追加修复：Line2 河流拾取阈值
+
+- [x] 确认 `lineHoverPrecision` 原先只作用于普通 `Line`，未作用于 `Line2`。
+- [x] 通过 `pnpm patch` 为 `three-render-objects@1.46.0` 同步设置 `Line2.threshold`。
+- [x] 补充补丁文件契约和 Line2 Raycaster 偏移测试。
+- [x] 真实 WebGL 验证选中中国后，在黄河旁 3px 仍优先选中黄河。
+- [x] 完成全量回归并更新文档。

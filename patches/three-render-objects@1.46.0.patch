@@ -1,0 +1,12 @@
+diff --git a/dist/three-render-objects.mjs b/dist/three-render-objects.mjs
+index fb053ec2ab3aada0e19946a06d1db42e43a6e3fb..5a41beb7f34db5122a3a06b7631bbcae1835b576 100644
+--- a/dist/three-render-objects.mjs
++++ b/dist/three-render-objects.mjs
+@@ -357,6 +357,7 @@ var threeRenderObjects = Kapsule({
+       const relCoords = new three.Vector2(x / state.width * 2 - 1, -(y / state.height) * 2 + 1);
+       const raycaster = new three.Raycaster();
+       raycaster.params.Line.threshold = state.lineHoverPrecision; // set linePrecision
++      raycaster.params.Line2 = { threshold: state.lineHoverPrecision }; // apply the same snap to fat lines
+       raycaster.params.Points.threshold = state.pointsHoverPrecision; // set pointsPrecision
+       raycaster.setFromCamera(relCoords, state.camera);
+       return raycaster.intersectObjects(state.objects, true);
