@@ -10,12 +10,15 @@ import scienceLayersData from '../../../public/earth/science-layers.json';
 import { countryPolygons } from '../../content/countries';
 import {
   cityLightSeed,
+  createAtmosphereMaterial,
   createCityLightsPoints,
   createCloudMaterial,
   createWindParticleSystem,
   EARTH_DAY_CYCLE_MS,
   EARTH_RIVER_GLOW_STROKE,
   EARTH_RIVER_STROKE,
+  EARTH_TERMINATOR_END,
+  EARTH_TERMINATOR_START,
   EARTH_WATER_PATH_HOVER_PRECISION,
   earthSunDirection,
   getEarthPathColor,
@@ -98,6 +101,7 @@ describe('city light rendering', () => {
     expect(geometry.getAttribute('aSize').getX(0)).toBeLessThan(2.5);
     expect(material.vertexShader).toContain('breathDepth');
     expect(material.vertexShader).toContain('breathWave');
+    expect(material.vertexShader).toContain(`smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END},`);
     expect(material.vertexShader).toContain('max(1.50, aSize');
     expect(material.vertexShader).not.toContain('Math.random');
     expect(material.fragmentShader).not.toContain('satellite');
@@ -108,6 +112,27 @@ describe('city light rendering', () => {
     geometry.dispose();
     cloudTexture.dispose();
     material.dispose();
+  });
+});
+
+describe('atmosphere rendering', () => {
+  it('uses the shared terminator without a global time wave', () => {
+    const inner = createAtmosphereMaterial(false);
+    const outer = createAtmosphereMaterial(true);
+    const sharedTerminator = `smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, sunDot)`;
+
+    for (const material of [inner, outer]) {
+      expect(material.uniforms.time).toBeUndefined();
+      expect(material.fragmentShader).not.toContain('uniform float time');
+      expect(material.fragmentShader).not.toContain('time *');
+      expect(material.fragmentShader).not.toContain('float waves');
+      expect(material.fragmentShader).toContain(sharedTerminator);
+      expect(material.fragmentShader).toContain('float dither');
+      expect(material.fragmentShader).toContain('alpha = clamp(alpha + dither');
+    }
+
+    inner.dispose();
+    outer.dispose();
   });
 });
 
@@ -226,6 +251,9 @@ describe('cloud and water path rendering', () => {
     expect(material.fragmentShader).not.toContain('cloudSample');
     expect(material.fragmentShader).toContain('float cloud = texture2D(cloudMap, vUv).r');
     expect(material.fragmentShader).toContain('float polarFade');
+    expect(material.fragmentShader).toContain(
+      `smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, dot(normalize(vWorldNormal), normalize(sunDirection)))`,
+    );
     expect(material.fragmentShader).not.toContain('float phase0');
     expect(material.fragmentShader).not.toContain('float phase1');
     expect(material.fragmentShader).toContain('float breathing');

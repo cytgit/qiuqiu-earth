@@ -31,6 +31,8 @@ import {
   EARTH_DAY_CYCLE_MS,
   EARTH_RIVER_GLOW_STROKE,
   EARTH_RIVER_STROKE,
+  EARTH_TERMINATOR_END,
+  EARTH_TERMINATOR_START,
   EARTH_WATER_PATH_HOVER_PRECISION,
   getEarthPathColor,
   getEarthPathMotion,
@@ -62,6 +64,11 @@ type HotspotDatum = KnowledgeSpot & { location: NonNullable<KnowledgeSpot['locat
 
 const baseLandColors = ['rgba(28, 78, 72, 0.045)', 'rgba(36, 89, 82, 0.04)', 'rgba(23, 70, 65, 0.05)'];
 type SurfaceLayerKind = 'atmosphereLow' | 'atmosphereHigh' | 'cloud';
+export const EARTH_SURFACE_LAYER_RENDER_ORDER: Record<SurfaceLayerKind, number> = {
+  atmosphereHigh: 1,
+  cloud: 2,
+  atmosphereLow: 3,
+};
 type EarthWaterKind = 'river' | 'lake';
 type EarthWaterSelection = { key: string; name: string; kind: EarthWaterKind };
 type CountryOrLakePolygon = CountryPolygon & {
@@ -247,7 +254,7 @@ export function EarthGlobe({
             normalSample.xy *= 0.22;
             vec3 normal = normalize(mat3(tangent, bitangent, geometryNormal) * normalSample);
             float sunDot = dot(normal, lightingDirection);
-            float daylight = mix(1.0, smoothstep(-0.14, 0.22, sunDot), dayNight);
+            float daylight = mix(1.0, smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, sunDot), dayNight);
             float softDaylight = mix(1.0, smoothstep(-0.18, 0.78, sunDot), dayNight);
             vec3 dayColor = texture2D(dayMap, vUv).rgb * (0.62 + 0.68 * softDaylight);
             dayColor += vec3(0.008, 0.012, 0.017) * daylight;
@@ -378,8 +385,6 @@ export function EarthGlobe({
       atmosphereHighMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
       cloudMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
 
-      atmosphereLowMaterial.uniforms.time.value = reducedMotion ? 0 : now;
-      atmosphereHighMaterial.uniforms.time.value = reducedMotion ? 0 : now;
       atmosphereLowMaterial.uniforms.intensity.value = amounts.atmosphere;
       atmosphereHighMaterial.uniforms.intensity.value = amounts.atmosphere;
       atmosphereLowMaterial.uniforms.dayNight.value = amounts.dayNight;
@@ -464,7 +469,7 @@ export function EarthGlobe({
             ? atmosphereHighMaterial
             : cloudMaterial;
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 64, 64), material);
-      mesh.renderOrder = kind === 'atmosphereHigh' ? 1 : kind === 'atmosphereLow' ? 2 : 3;
+      mesh.renderOrder = EARTH_SURFACE_LAYER_RENDER_ORDER[kind];
       mesh.raycast = () => undefined;
       const active = kind.startsWith('atmosphere') ? layerStateRef.current.atmosphere : layerStateRef.current.clouds;
       mesh.visible = active;
@@ -750,6 +755,8 @@ export function EarthGlobe({
       ref={containerRef}
       data-testid="earth-globe"
       data-atmosphere={layers.atmosphere ? 'on' : 'off'}
+      data-atmosphere-lighting="shared-terminator"
+      data-atmosphere-layer-order="high-cloud-low"
       data-clouds={layers.clouds ? 'on' : 'off'}
       data-cloud-render="single-layer"
       data-cloud-anchor="globe-surface"

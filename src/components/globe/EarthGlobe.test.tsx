@@ -1,7 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { CountryDatum } from '../../content/countries';
-import { EarthGlobe, getEarthWaterSelectionFromPath, shouldAutoRotateEarth } from './EarthGlobe';
+import {
+  EARTH_SURFACE_LAYER_RENDER_ORDER,
+  EarthGlobe,
+  getEarthWaterSelectionFromPath,
+  shouldAutoRotateEarth,
+} from './EarthGlobe';
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -17,6 +22,29 @@ beforeAll(() => {
 });
 
 describe('EarthGlobe country selection', () => {
+  it('renders the high atmosphere behind clouds and the inner atmosphere in front', () => {
+    expect(EARTH_SURFACE_LAYER_RENDER_ORDER).toEqual({
+      atmosphereHigh: 1,
+      cloud: 2,
+      atmosphereLow: 3,
+    });
+
+    render(
+      <EarthGlobe
+        spots={[]}
+        onSelectSpot={() => undefined}
+        onEnterCountry={() => undefined}
+        focusSpot={null}
+        autoRotate={false}
+        soundOn={false}
+      />,
+    );
+
+    const globe = screen.getByTestId('earth-globe');
+    expect(globe).toHaveAttribute('data-atmosphere-lighting', 'shared-terminator');
+    expect(globe).toHaveAttribute('data-atmosphere-layer-order', 'high-cloud-low');
+  });
+
   it('selects a country, exposes its highlight and keeps the country entry action', () => {
     const onEnterCountry = vi.fn<(country: CountryDatum) => void>();
 

@@ -14,6 +14,8 @@ export const EARTH_DAY_CYCLE_MS = 50_000;
 export const EARTH_WATER_PATH_HOVER_PRECISION = 6;
 export const EARTH_RIVER_STROKE = 0.87;
 export const EARTH_RIVER_GLOW_STROKE = 2.03;
+export const EARTH_TERMINATOR_START = -0.14;
+export const EARTH_TERMINATOR_END = 0.22;
 const earthSunAxis = new THREE.Vector3(0, 1, 0);
 
 export function getEarthSunDirectionAt(elapsedMs: number, target = new THREE.Vector3()): THREE.Vector3 {
@@ -26,7 +28,6 @@ export function createAtmosphereMaterial(outer = false) {
   return new THREE.ShaderMaterial({
     uniforms: {
       sunDirection: { value: earthSunDirection.clone() },
-      time: { value: 0 },
       intensity: { value: 0 },
       dayNight: { value: 1 },
     },
@@ -42,7 +43,6 @@ export function createAtmosphereMaterial(outer = false) {
     `,
     fragmentShader: `
       uniform vec3 sunDirection;
-      uniform float time;
       uniform float intensity;
       uniform float dayNight;
       varying vec3 vWorldNormal;
@@ -56,16 +56,17 @@ export function createAtmosphereMaterial(outer = false) {
         float mu = dot(viewDir, sunDir);
         float rayleigh = 0.75 * (1.0 + mu * mu);
         float sunDot = dot(normal, sunDir);
-        float sunSideDirectional = smoothstep(-0.4, 0.9, sunDot);
+        float sunSideDirectional = smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, sunDot);
         float sunSide = mix(0.76, sunSideDirectional, dayNight);
         float twilight = (1.0 - smoothstep(0.0, 0.38, abs(sunDot))) * dayNight;
-        float waves = 0.96 + 0.04 * sin(vWorldPosition.y * 0.07 + time * 0.00022);
         vec3 deepBlue = vec3(0.045, 0.20, 0.47);
         vec3 cyan = vec3(0.16, 0.62, 0.95);
         vec3 sunset = vec3(1.0, 0.46, 0.20);
         vec3 color = mix(deepBlue, cyan, sunSide * 0.78 + forward * 0.35);
         color = mix(color, sunset, twilight * sunSide * ${outer ? '0.30' : '0.52'});
-        float alpha = rim * (${outer ? '0.19' : '0.34'} + sunSide * ${outer ? '0.24' : '0.48'}) * rayleigh * waves * intensity;
+        float alpha = rim * (${outer ? '0.19' : '0.34'} + sunSide * ${outer ? '0.24' : '0.48'}) * rayleigh * intensity;
+        float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+        alpha = clamp(alpha + dither * 0.008 * intensity, 0.0, 1.0);
         gl_FragColor = vec4(color, alpha);
       }
     `,
@@ -114,7 +115,7 @@ export function createCloudMaterial(texture: THREE.Texture) {
         cloud = smoothstep(0.035, 0.82, cloud);
         float polarFade = smoothstep(0.015, 0.075, min(vUv.y, 1.0 - vUv.y));
         float breathing = 0.985 + 0.015 * sin(time * 0.00032 + 1.7);
-        float sunSide = smoothstep(-0.34, 0.6, dot(normalize(vWorldNormal), normalize(sunDirection)));
+        float sunSide = smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, dot(normalize(vWorldNormal), normalize(sunDirection)));
         float silverLining =
           pow(max(dot(normalize(cameraPosition - vWorldPosition), normalize(sunDirection)), 0.0), 10.0) * dayNight;
         float neutralLight = mix(0.68, sunSide, dayNight);
@@ -529,7 +530,7 @@ export function createCityLightsPoints(points: EarthCityLight[], globe: GlobeMet
       varying float vAlpha;
       void main() {
         vec3 normal = normalize(mat3(modelMatrix) * position);
-        float night = (1.0 - smoothstep(-0.14, 0.2, dot(normal, normalize(sunDirection)))) * dayNight;
+        float night = (1.0 - smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, dot(normal, normalize(sunDirection)))) * dayNight;
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         float breathDepth = mix(0.012, 0.072, smoothstep(0.52, 0.92, aSeed));
         float breathWave = 0.5 + 0.5 * sin(time * (0.0009 + aSeed * 0.00055) + aPhase);
