@@ -116,23 +116,27 @@ describe('city light rendering', () => {
 });
 
 describe('atmosphere rendering', () => {
-  it('uses the shared terminator without a global time wave', () => {
-    const inner = createAtmosphereMaterial(false);
-    const outer = createAtmosphereMaterial(true);
-    const sharedTerminator = `smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, sunDot)`;
+  it('renders one raymarched Rayleigh/Mie atmosphere with premultiplied alpha', () => {
+    const material = createAtmosphereMaterial();
 
-    for (const material of [inner, outer]) {
-      expect(material.uniforms.time).toBeUndefined();
-      expect(material.fragmentShader).not.toContain('uniform float time');
-      expect(material.fragmentShader).not.toContain('time *');
-      expect(material.fragmentShader).not.toContain('float waves');
-      expect(material.fragmentShader).toContain(sharedTerminator);
-      expect(material.fragmentShader).toContain('float dither');
-      expect(material.fragmentShader).toContain('alpha = clamp(alpha + dither');
-    }
+    expect(material.uniforms.time).toBeUndefined();
+    expect(material.uniforms.planetRadius.value).toBe(100);
+    expect(material.uniforms.atmosphereRadius.value).toBeCloseTo(107.5);
+    expect(material.blending).toBe(THREE.NormalBlending);
+    expect(material.premultipliedAlpha).toBe(true);
+    expect(material.side).toBe(THREE.FrontSide);
+    expect(material.depthWrite).toBe(false);
+    expect(material.fragmentShader).toContain('const int PRIMARY_STEPS = 8');
+    expect(material.fragmentShader).toContain('const int LIGHT_STEPS = 4');
+    expect(material.fragmentShader).toContain('vec2 intersectSphere');
+    expect(material.fragmentShader).toContain('float rayleighPhase');
+    expect(material.fragmentShader).toContain('float miePhase');
+    expect(material.fragmentShader).toContain('float atmosphereDensity');
+    expect(material.fragmentShader).toContain('gl_FragColor = vec4(color * alpha, alpha)');
+    expect(material.fragmentShader).not.toContain('uniform float time');
+    expect(material.fragmentShader).not.toContain('float waves');
 
-    inner.dispose();
-    outer.dispose();
+    material.dispose();
   });
 });
 

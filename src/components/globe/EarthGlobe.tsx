@@ -28,6 +28,7 @@ import {
   createCloudMaterial,
   createFlowParticleSystem,
   createWindParticleSystem,
+  EARTH_ATMOSPHERE_SCALE,
   EARTH_DAY_CYCLE_MS,
   EARTH_RIVER_GLOW_STROKE,
   EARTH_RIVER_STROKE,
@@ -63,11 +64,10 @@ type EarthGlobeProps = {
 type HotspotDatum = KnowledgeSpot & { location: NonNullable<KnowledgeSpot['location']> };
 
 const baseLandColors = ['rgba(28, 78, 72, 0.045)', 'rgba(36, 89, 82, 0.04)', 'rgba(23, 70, 65, 0.05)'];
-type SurfaceLayerKind = 'atmosphereLow' | 'atmosphereHigh' | 'cloud';
+type SurfaceLayerKind = 'atmosphere' | 'cloud';
 export const EARTH_SURFACE_LAYER_RENDER_ORDER: Record<SurfaceLayerKind, number> = {
-  atmosphereHigh: 1,
-  cloud: 2,
-  atmosphereLow: 3,
+  cloud: 1,
+  atmosphere: 2,
 };
 type EarthWaterKind = 'river' | 'lake';
 type EarthWaterSelection = { key: string; name: string; kind: EarthWaterKind };
@@ -76,11 +76,7 @@ type CountryOrLakePolygon = CountryPolygon & {
   __waterId?: string;
   __waterName?: string;
 };
-const customLayerData: Array<{ kind: SurfaceLayerKind }> = [
-  { kind: 'atmosphereHigh' },
-  { kind: 'atmosphereLow' },
-  { kind: 'cloud' },
-];
+const customLayerData: Array<{ kind: SurfaceLayerKind }> = [{ kind: 'cloud' }, { kind: 'atmosphere' }];
 
 function getWaterKey(kind: EarthWaterKind, name: string) {
   return `${kind}:${name}`;
@@ -280,8 +276,7 @@ export function EarthGlobe({
     [globeTextures],
   );
 
-  const atmosphereLowMaterial = useMemo(() => createAtmosphereMaterial(false), []);
-  const atmosphereHighMaterial = useMemo(() => createAtmosphereMaterial(true), []);
+  const atmosphereMaterial = useMemo(() => createAtmosphereMaterial(), []);
   const cloudMaterial = useMemo(() => createCloudMaterial(globeTextures.clouds), [globeTextures.clouds]);
 
   const layerObjectsRef = useRef(new Map<SurfaceLayerKind, THREE.Object3D>());
@@ -337,11 +332,10 @@ export function EarthGlobe({
   useEffect(
     () => () => {
       globeMaterial.dispose();
-      atmosphereLowMaterial.dispose();
-      atmosphereHighMaterial.dispose();
+      atmosphereMaterial.dispose();
       cloudMaterial.dispose();
     },
-    [atmosphereHighMaterial, atmosphereLowMaterial, cloudMaterial, globeMaterial],
+    [atmosphereMaterial, cloudMaterial, globeMaterial],
   );
 
   useEffect(
@@ -381,25 +375,20 @@ export function EarthGlobe({
         simulatedSunDirectionRef.current,
       );
       globeMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
-      atmosphereLowMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
-      atmosphereHighMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
+      atmosphereMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
       cloudMaterial.uniforms.sunDirection.value.copy(simulatedSunDirection);
 
-      atmosphereLowMaterial.uniforms.intensity.value = amounts.atmosphere;
-      atmosphereHighMaterial.uniforms.intensity.value = amounts.atmosphere;
-      atmosphereLowMaterial.uniforms.dayNight.value = amounts.dayNight;
-      atmosphereHighMaterial.uniforms.dayNight.value = amounts.dayNight;
+      atmosphereMaterial.uniforms.intensity.value = amounts.atmosphere;
+      atmosphereMaterial.uniforms.dayNight.value = amounts.dayNight;
       cloudMaterial.uniforms.time.value = reducedMotion ? 0 : now;
       cloudMaterial.uniforms.opacity.value = amounts.clouds;
       cloudMaterial.uniforms.dayNight.value = amounts.dayNight;
       globeMaterial.uniforms.cloudOpacity.value = amounts.clouds;
       globeMaterial.uniforms.dayNight.value = amounts.dayNight;
 
-      const atmosphereLow = layerObjectsRef.current.get('atmosphereLow');
-      const atmosphereHigh = layerObjectsRef.current.get('atmosphereHigh');
+      const atmosphere = layerObjectsRef.current.get('atmosphere');
       const cloud = layerObjectsRef.current.get('cloud');
-      if (atmosphereLow) atmosphereLow.visible = amounts.atmosphere > 0.004;
-      if (atmosphereHigh) atmosphereHigh.visible = amounts.atmosphere > 0.004;
+      if (atmosphere) atmosphere.visible = amounts.atmosphere > 0.004;
       if (cloud) cloud.visible = amounts.clouds > 0.004;
 
       const globe = globeRef.current;
@@ -431,7 +420,7 @@ export function EarthGlobe({
     };
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
-  }, [atmosphereHighMaterial, atmosphereLowMaterial, cloudMaterial, globeMaterial]);
+  }, [atmosphereMaterial, cloudMaterial, globeMaterial]);
 
   useEffect(() => {
     const globe = globeRef.current;
@@ -462,30 +451,31 @@ export function EarthGlobe({
   const createCustomLayerObject = useCallback(
     (rawItem: object) => {
       const kind = (rawItem as { kind: SurfaceLayerKind }).kind;
-      const material =
-        kind === 'atmosphereLow'
-          ? atmosphereLowMaterial
-          : kind === 'atmosphereHigh'
-            ? atmosphereHighMaterial
-            : cloudMaterial;
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 64, 64), material);
+      const material = kind === 'atmosphere' ? atmosphereMaterial : cloudMaterial;
+      const geometry = new THREE.SphereGeometry(100, kind === 'atmosphere' ? 128 : 64, kind === 'atmosphere' ? 64 : 64);
+      const mesh = new THREE.Mesh(geometry, material);
       mesh.renderOrder = EARTH_SURFACE_LAYER_RENDER_ORDER[kind];
       mesh.raycast = () => undefined;
-      const active = kind.startsWith('atmosphere') ? layerStateRef.current.atmosphere : layerStateRef.current.clouds;
+      const active = kind === 'atmosphere' ? layerStateRef.current.atmosphere : layerStateRef.current.clouds;
       mesh.visible = active;
       layerObjectsRef.current.set(kind, mesh);
       return mesh;
     },
-    [atmosphereHighMaterial, atmosphereLowMaterial, cloudMaterial],
+    [atmosphereMaterial, cloudMaterial],
   );
 
   const updateCustomLayerObject = useCallback((object: object, rawItem: object) => {
     const kind = (rawItem as { kind: SurfaceLayerKind }).kind;
     const mesh = object as THREE.Mesh;
     const radius = globeRef.current?.getGlobeRadius() ?? 100;
-    const scale = kind === 'atmosphereHigh' ? 1.075 : kind === 'atmosphereLow' ? 1.018 : 1.016;
+    const scale = kind === 'atmosphere' ? EARTH_ATMOSPHERE_SCALE : 1.016;
     mesh.scale.setScalar((radius * scale) / 100);
     mesh.position.set(0, 0, 0);
+    if (kind === 'atmosphere') {
+      const material = mesh.material as THREE.ShaderMaterial;
+      material.uniforms.planetRadius.value = radius;
+      material.uniforms.atmosphereRadius.value = radius * EARTH_ATMOSPHERE_SCALE;
+    }
   }, []);
 
   useEffect(() => {
@@ -756,7 +746,9 @@ export function EarthGlobe({
       data-testid="earth-globe"
       data-atmosphere={layers.atmosphere ? 'on' : 'off'}
       data-atmosphere-lighting="shared-terminator"
-      data-atmosphere-layer-order="high-cloud-low"
+      data-atmosphere-render="single-volume"
+      data-atmosphere-scattering="rayleigh-mie"
+      data-atmosphere-layer-order="cloud-then-atmosphere"
       data-clouds={layers.clouds ? 'on' : 'off'}
       data-cloud-render="single-layer"
       data-cloud-anchor="globe-surface"

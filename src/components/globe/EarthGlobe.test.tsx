@@ -22,11 +22,10 @@ beforeAll(() => {
 });
 
 describe('EarthGlobe country selection', () => {
-  it('renders the high atmosphere behind clouds and the inner atmosphere in front', () => {
+  it('renders one atmosphere volume after the cloud layer', () => {
     expect(EARTH_SURFACE_LAYER_RENDER_ORDER).toEqual({
-      atmosphereHigh: 1,
-      cloud: 2,
-      atmosphereLow: 3,
+      cloud: 1,
+      atmosphere: 2,
     });
 
     render(
@@ -42,7 +41,9 @@ describe('EarthGlobe country selection', () => {
 
     const globe = screen.getByTestId('earth-globe');
     expect(globe).toHaveAttribute('data-atmosphere-lighting', 'shared-terminator');
-    expect(globe).toHaveAttribute('data-atmosphere-layer-order', 'high-cloud-low');
+    expect(globe).toHaveAttribute('data-atmosphere-render', 'single-volume');
+    expect(globe).toHaveAttribute('data-atmosphere-scattering', 'rayleigh-mie');
+    expect(globe).toHaveAttribute('data-atmosphere-layer-order', 'cloud-then-atmosphere');
   });
 
   it('selects a country, exposes its highlight and keeps the country entry action', () => {

@@ -16,6 +16,7 @@ export const EARTH_RIVER_STROKE = 0.87;
 export const EARTH_RIVER_GLOW_STROKE = 2.03;
 export const EARTH_TERMINATOR_START = -0.14;
 export const EARTH_TERMINATOR_END = 0.22;
+export const EARTH_ATMOSPHERE_SCALE = 1.075;
 const earthSunAxis = new THREE.Vector3(0, 1, 0);
 
 export function getEarthSunDirectionAt(elapsedMs: number, target = new THREE.Vector3()): THREE.Vector3 {
@@ -24,20 +25,22 @@ export function getEarthSunDirectionAt(elapsedMs: number, target = new THREE.Vec
   return target.copy(earthSunDirection).applyAxisAngle(earthSunAxis, angle).normalize();
 }
 
-export function createAtmosphereMaterial(outer = false) {
+export function createAtmosphereMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
       sunDirection: { value: earthSunDirection.clone() },
       intensity: { value: 0 },
       dayNight: { value: 1 },
+      planetRadius: { value: 100 },
+      atmosphereRadius: { value: 100 * EARTH_ATMOSPHERE_SCALE },
     },
     vertexShader: `
-      varying vec3 vWorldNormal;
       varying vec3 vWorldPosition;
+      varying vec3 vWorldCenter;
       void main() {
-        vWorldNormal = normalize(mat3(modelMatrix) * normal);
         vec4 worldPosition = modelMatrix * vec4(position, 1.0);
         vWorldPosition = worldPosition.xyz;
+        vWorldCenter = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
         gl_Position = projectionMatrix * viewMatrix * worldPosition;
       }
     `,
@@ -45,34 +48,129 @@ export function createAtmosphereMaterial(outer = false) {
       uniform vec3 sunDirection;
       uniform float intensity;
       uniform float dayNight;
-      varying vec3 vWorldNormal;
+      uniform float planetRadius;
+      uniform float atmosphereRadius;
       varying vec3 vWorldPosition;
+      varying vec3 vWorldCenter;
+
+      const int PRIMARY_STEPS = 8;
+      const int LIGHT_STEPS = 4;
+      const float PI = 3.14159265359;
+
+      vec2 intersectSphere(vec3 origin, vec3 direction, vec3 center, float radius) {
+        vec3 offset = origin - center;
+        float b = dot(offset, direction);
+        float c = dot(offset, offset) - radius * radius;
+        float discriminant = b * b - c;
+        if (discriminant < 0.0) return vec2(-1.0);
+        float root = sqrt(discriminant);
+        return vec2(-b - root, -b + root);
+      }
+
+      float rayleighPhase(float mu) {
+        return (3.0 / (16.0 * PI)) * (1.0 + mu * mu);
+      }
+
+      float miePhase(float mu, float g) {
+        float g2 = g * g;
+        float numerator = (1.0 - g2) * (1.0 + mu * mu);
+        float denominator = (2.0 + g2) * pow(1.0 + g2 - 2.0 * g * mu, 1.5);
+        return (3.0 / (8.0 * PI)) * numerator / denominator;
+      }
+
+      float atmosphereDensity(vec3 position, vec3 center, float scaleHeight) {
+        float height = max(length(position - center) - planetRadius, 0.0);
+        return exp(-height / scaleHeight);
+      }
+
       void main() {
-        vec3 normal = normalize(vWorldNormal);
+        vec3 rayOrigin = cameraPosition;
+        vec3 rayDirection = normalize(vWorldPosition - rayOrigin);
+        vec3 planetCenter = vWorldCenter;
         vec3 sunDir = normalize(sunDirection);
-        vec3 viewDir = normalize(cameraPosition - vWorldPosition);
-        float rim = pow(1.0 - abs(dot(viewDir, normal)), ${outer ? '1.45' : '2.05'});
-        float forward = pow(max(dot(viewDir, -sunDir), 0.0), 2.2);
-        float mu = dot(viewDir, sunDir);
-        float rayleigh = 0.75 * (1.0 + mu * mu);
-        float sunDot = dot(normal, sunDir);
-        float sunSideDirectional = smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, sunDot);
-        float sunSide = mix(0.76, sunSideDirectional, dayNight);
-        float twilight = (1.0 - smoothstep(0.0, 0.38, abs(sunDot))) * dayNight;
-        vec3 deepBlue = vec3(0.045, 0.20, 0.47);
-        vec3 cyan = vec3(0.16, 0.62, 0.95);
-        vec3 sunset = vec3(1.0, 0.46, 0.20);
-        vec3 color = mix(deepBlue, cyan, sunSide * 0.78 + forward * 0.35);
-        color = mix(color, sunset, twilight * sunSide * ${outer ? '0.30' : '0.52'});
-        float alpha = rim * (${outer ? '0.19' : '0.34'} + sunSide * ${outer ? '0.24' : '0.48'}) * rayleigh * intensity;
+
+        vec2 atmosphereHit = intersectSphere(rayOrigin, rayDirection, planetCenter, atmosphereRadius);
+        if (atmosphereHit.y <= 0.0) discard;
+
+        float marchStart = max(atmosphereHit.x, 0.0);
+        float marchEnd = atmosphereHit.y;
+        vec2 planetHit = intersectSphere(rayOrigin, rayDirection, planetCenter, planetRadius);
+        if (planetHit.x > marchStart) marchEnd = min(marchEnd, planetHit.x);
+
+        float segmentLength = (marchEnd - marchStart) / float(PRIMARY_STEPS);
+        if (segmentLength <= 0.0) discard;
+
+        float atmosphereThickness = atmosphereRadius - planetRadius;
+        float scaleHeight = atmosphereThickness * 0.16;
+        float mu = dot(-rayDirection, sunDir);
+        float phaseR = rayleighPhase(mu);
+        float phaseM = miePhase(mu, 0.76);
+        vec3 betaR = vec3(0.0058, 0.0135, 0.0331);
+        float betaM = 0.0075;
+
+        vec3 opticalDepthR = vec3(0.0);
+        float opticalDepthM = 0.0;
+        vec3 rayleighScattering = vec3(0.0);
+        float mieScattering = 0.0;
+        vec3 airglowScattering = vec3(0.0);
+        vec3 twilightScattering = vec3(0.0);
+
+        for (int primaryStep = 0; primaryStep < PRIMARY_STEPS; primaryStep++) {
+          float sampleDistance = marchStart + (float(primaryStep) + 0.5) * segmentLength;
+          vec3 samplePosition = rayOrigin + rayDirection * sampleDistance;
+          float density = atmosphereDensity(samplePosition, planetCenter, scaleHeight);
+          float densityLength = density * segmentLength;
+
+          opticalDepthR += betaR * densityLength;
+          opticalDepthM += betaM * densityLength;
+          vec3 transmittanceToCamera = exp(-(opticalDepthR + vec3(opticalDepthM)));
+
+          vec2 lightAtmosphereHit = intersectSphere(samplePosition, sunDir, planetCenter, atmosphereRadius);
+          float lightDistance = max(lightAtmosphereHit.y, 0.0);
+          float lightStepLength = lightDistance / float(LIGHT_STEPS);
+          vec3 lightOpticalDepthR = vec3(0.0);
+          float lightOpticalDepthM = 0.0;
+
+          for (int lightStep = 0; lightStep < LIGHT_STEPS; lightStep++) {
+            vec3 lightPosition = samplePosition + sunDir * ((float(lightStep) + 0.5) * lightStepLength);
+            float lightDensityLength =
+              atmosphereDensity(lightPosition, planetCenter, scaleHeight) * lightStepLength;
+            lightOpticalDepthR += betaR * lightDensityLength;
+            lightOpticalDepthM += betaM * lightDensityLength;
+          }
+
+          float groundHit = intersectSphere(samplePosition, sunDir, planetCenter, planetRadius).x;
+          float sunVisibility = groundHit > 0.0 ? 0.0 : 1.0;
+          vec3 sunTransmittance = exp(-(lightOpticalDepthR + vec3(lightOpticalDepthM)));
+          vec3 sunlight = mix(vec3(1.0), sunTransmittance * sunVisibility, dayNight);
+
+          rayleighScattering += transmittanceToCamera * sunlight * densityLength;
+          mieScattering += dot(transmittanceToCamera * sunlight, vec3(1.0 / 3.0)) * densityLength;
+          float sunFacing = dot(normalize(samplePosition - planetCenter), sunDir);
+          float nightSide = 1.0 - smoothstep(-0.18, 0.18, sunFacing);
+          airglowScattering += transmittanceToCamera * nightSide * densityLength;
+          float twilight = (1.0 - smoothstep(0.0, 0.3, abs(sunFacing))) * dayNight;
+          twilightScattering += transmittanceToCamera * twilight * densityLength;
+        }
+
+        vec3 extinction = opticalDepthR + vec3(opticalDepthM);
+        vec3 transmittance = exp(-extinction);
+        vec3 scattering =
+          (rayleighScattering * betaR * phaseR + vec3(betaM * mieScattering * phaseM)) * 24.0 +
+          airglowScattering * vec3(0.0025, 0.008, 0.022) * dayNight +
+          twilightScattering * vec3(0.016, 0.004, 0.0008);
+        float alpha = (1.0 - transmittance.b) * 0.88;
         float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-        alpha = clamp(alpha + dither * 0.008 * intensity, 0.0, 1.0);
-        gl_FragColor = vec4(color, alpha);
+        alpha = clamp(alpha * intensity + dither * 0.004 * intensity, 0.0, 0.78);
+        vec3 color = scattering / max(alpha, 0.002);
+        color = color / (1.0 + color * 0.35);
+        gl_FragColor = vec4(color * alpha, alpha);
       }
     `,
     transparent: true,
-    blending: THREE.AdditiveBlending,
-    side: THREE.BackSide,
+    blending: THREE.NormalBlending,
+    premultipliedAlpha: true,
+    side: THREE.FrontSide,
     depthWrite: false,
   });
 }
