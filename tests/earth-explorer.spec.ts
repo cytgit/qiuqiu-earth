@@ -239,6 +239,7 @@ test('water picker highlights and speaks rivers without adding a selection card'
 
   const globe = page.getByTestId('earth-globe');
   const picker = page.getByRole('combobox', { name: '选择国家或水体' });
+  await expect(picker.locator('optgroup[label="河流"] option')).toHaveCount(30);
   await expect(picker.locator('optgroup[label="河流"] option', { hasText: '尼罗河' })).toHaveCount(1);
   await picker.selectOption({ label: '尼罗河' });
 

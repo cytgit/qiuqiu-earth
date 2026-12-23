@@ -566,3 +566,25 @@
 
 - 河流宽度增加后，远景观感比原版本更突出。
 - 悬停和选中继续沿用统一倍率，不单独为不同河流设置宽度。
+
+## Curated thirty rivers addendum
+
+- Date: 2026-12-23.
+- Scope: 从 Natural Earth 1:50m 中挑选30条代表性河流，补齐黄河，排除 Lake Centerline。
+- Deployment: 项目规则限定为本地交付，未线上部署，未推送远端。
+
+| Requirement | Method                         | Result                                                                                | Artifact                                      |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 数据源      | 生成脚本                       | `featurecla=River`，使用50m河流源；湖泊仍为110m                                       | `prepare_earth_layers.py`                     |
+| 河流范围    | 数据契约                       | 30个唯一名称、156条线段、6,703个坐标点，包含黄河                                      | `earthScience.test.ts`、`science-layers.json` |
+| 别名合并    | 生成脚本                       | `Yellow + Huang → 黄河`、`Amur → 黑龙江`，重复线段去重                                | `prepare_earth_layers.py`                     |
+| 水体选择    | Playwright                     | 河流下拉包含30项，尼罗河等名称可正常选择和高亮                                        | `earth-explorer.spec.ts`                      |
+| 数据元信息  | JSON 契约                      | `version=3`、`featureClass=River`、`selection=curated-30`                             | `science-layers.json`                         |
+| 视觉回归    | Playwright 截图                | 河流数量增加但当前视角仍清晰，无横向溢出                                              | `earth-surface-cloud-river-flow-start.png`    |
+| 全量回归    | Prettier + Vitest + Playwright | Vitest `69/69`、Playwright `32 passed`；PWA `82` 项、`16,831.91KiB`；性能约 `61.3fps` | 测试日志                                      |
+
+### Known limitations
+
+- 30条之外的河流仍不会显示。
+- 50m分段保持独立路径，不进行会跨越湖泊或地形的强制拼接。
+- 中文名称来自项目映射，不使用 Natural Earth 自动音译。

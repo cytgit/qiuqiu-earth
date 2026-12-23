@@ -110,7 +110,7 @@ describe('wind sampling contract', () => {
   it('retains the legacy streamline fixture independently from the particle grid', () => {
     const wind = scienceLayersData.wind;
     const grid = wind.grid;
-    expect(scienceLayersData.version).toBe(2);
+    expect(scienceLayersData.version).toBe(3);
     const expectedPoints = grid.nx * grid.ny;
 
     expect(wind.sampleDate).toBe('2014-01-31');
@@ -127,6 +127,18 @@ describe('wind sampling contract', () => {
     expect(grid.v[0]).toBe(75);
     expect(grid.u.every(Number.isInteger)).toBe(true);
     expect(grid.v.every(Number.isInteger)).toBe(true);
+  });
+
+  it('ships a curated set of 30 Natural Earth 50m rivers including the Yellow River', () => {
+    const riverNames = [...new Set(scienceLayersData.rivers.paths.map((path) => path.name))];
+    expect(scienceLayersData.rivers.source).toBe('Natural Earth 1:50m public domain');
+    expect(scienceLayersData.rivers.featureClass).toBe('River');
+    expect(scienceLayersData.rivers.selection).toBe('curated-30');
+    expect(riverNames).toHaveLength(30);
+    expect(riverNames).toContain('黄河');
+    expect(scienceLayersData.rivers.paths.length).toBeGreaterThanOrEqual(30);
+    expect(scienceLayersData.rivers.paths.every((path) => path.points.length >= 2)).toBe(true);
+    expect(scienceLayersData.rivers.paths.every((path) => path.points.every((point) => point[2] === 0.008))).toBe(true);
   });
 
   it('bilinearly samples the grid and wraps longitude at the seam', () => {

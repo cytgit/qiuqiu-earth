@@ -76,7 +76,7 @@ export type EarthScienceData = {
   wind: { sampleDate: string; source: string; grid: EarthWindVectorGrid; paths: RawEarthPath[] };
   windSource: EarthWindSnapshot;
   visualWind: EarthVisualWindField;
-  rivers: { source: string; paths: RawEarthPath[] };
+  rivers: { source: string; featureClass?: string; selection?: string; paths: RawEarthPath[] };
   lakes: { source: string; paths: RawEarthPath[]; polygons?: object[] };
   cityLights?: { source: string; sampleDate: string; points: EarthCityLight[] };
 };

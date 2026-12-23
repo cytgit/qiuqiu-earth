@@ -2,7 +2,7 @@
 
 Sources:
 - OSCAR surface-current sample and GFS wind sample from cambecc/earth (MIT).
-- Rivers and lakes from Natural Earth 1:110m (public domain).
+- Rivers from a curated Natural Earth 1:50m selection and lakes from 1:110m (public domain).
 
 The app never fetches these services at runtime. Output is deterministic JSON
 stored under public/earth/ and loaded only when a layer is enabled.
@@ -22,8 +22,41 @@ UA = "EarthSpinLayerBuilder/1.0 (local educational project)"
 
 OSCAR_URL = "https://raw.githubusercontent.com/cambecc/earth/master/public/data/oscar/20140131-surface-currents-oscar-0.33.json"
 GFS_URL = "https://raw.githubusercontent.com/cambecc/earth/master/public/data/weather/current/current-wind-surface-level-gfs-1.0.json"
-RIVERS_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_rivers_lake_centerlines.geojson"
+RIVERS_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_rivers_lake_centerlines.geojson"
 LAKES_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_lakes.geojson"
+
+RIVER_SELECTION = [
+    ("长江", ("Yangtze",)),
+    ("黄河", ("Yellow", "Huang")),
+    ("湄公河", ("Mekong",)),
+    ("布拉马普特拉河", ("Brahmaputra",)),
+    ("恒河", ("Ganges",)),
+    ("印度河", ("Indus",)),
+    ("鄂毕河", ("Ob",)),
+    ("叶尼塞河", ("Yenisey",)),
+    ("勒拿河", ("Lena",)),
+    ("黑龙江", ("Amur",)),
+    ("伏尔加河", ("Volga",)),
+    ("多瑙河", ("Danube",)),
+    ("莱茵河", ("Rhine",)),
+    ("尼罗河", ("Nile",)),
+    ("刚果河", ("Congo",)),
+    ("尼日尔河", ("Niger",)),
+    ("赞比西河", ("Zambezi",)),
+    ("奥兰治河", ("Orange",)),
+    ("密西西比河", ("Mississippi",)),
+    ("密苏里河", ("Missouri",)),
+    ("马更些河", ("Mackenzie",)),
+    ("育空河", ("Yukon",)),
+    ("科罗拉多河", ("Colorado",)),
+    ("哥伦比亚河", ("Columbia",)),
+    ("亚马逊河", ("Amazonas",)),
+    ("巴拉那河", ("Paraná",)),
+    ("奥里诺科河", ("Orinoco",)),
+    ("内格罗河", ("Negro",)),
+    ("墨累河", ("Murray",)),
+    ("达令河", ("Darling",)),
+]
 
 CURRENT_SEEDS = [
     ("gulf-stream", "墨西哥湾暖流", (20, 45, -85, -45), "warm", 220),
@@ -223,21 +256,43 @@ def make_wind_layers(sample) -> list[dict]:
 
 
 def extract_line_paths(geojson: dict) -> list[dict]:
-    result = []
+    selection_by_source_name = {
+        source_name: display_name for display_name, source_names in RIVER_SELECTION for source_name in source_names
+    }
+    features_by_name: dict[str, list[dict]] = {}
     for feature in geojson["features"]:
-        geometry = feature["geometry"]
         props = feature["properties"]
-        name = props.get("name_zh") or props.get("name_en") or props.get("name") or "河流"
-        lines = []
-        if geometry["type"] == "LineString":
-            lines = [geometry["coordinates"]]
-        elif geometry["type"] == "MultiLineString":
-            lines = geometry["coordinates"]
-        for line in lines:
-            if len(line) < 2:
-                continue
-            points = [[round(float(lat), 3), round(float(lon), 3), 0.008] for lon, lat in line]
-            result.append({"id": f"river-{len(result)}", "name": name, "points": points})
+        if props.get("featurecla") != "River":
+            continue
+        source_name = props.get("name_en") or props.get("name")
+        if source_name in selection_by_source_name:
+            features_by_name.setdefault(source_name, []).append(feature)
+
+    result = []
+    seen_lines: set[tuple[tuple[float, float], ...]] = set()
+    for display_name, source_names in RIVER_SELECTION:
+        for source_name in source_names:
+            for feature in features_by_name.get(source_name, []):
+                geometry = feature["geometry"]
+                if geometry["type"] == "LineString":
+                    lines = [geometry["coordinates"]]
+                elif geometry["type"] == "MultiLineString":
+                    lines = geometry["coordinates"]
+                else:
+                    continue
+                for line in lines:
+                    if len(line) < 2:
+                        continue
+                    line_key = tuple((round(float(lon), 5), round(float(lat), 5)) for lon, lat in line)
+                    if line_key in seen_lines:
+                        continue
+                    seen_lines.add(line_key)
+                    points = [[round(float(lat), 3), round(float(lon), 3), 0.008] for lon, lat in line]
+                    result.append({"id": f"river-{len(result)}", "name": display_name, "points": points})
+
+    missing = [name for name, aliases in RIVER_SELECTION if not any(alias in features_by_name for alias in aliases)]
+    if missing:
+        raise ValueError(f"Missing selected rivers from Natural Earth 50m: {', '.join(missing)}")
     return result
 
 
@@ -300,7 +355,7 @@ def main() -> None:
     lake_polygons = extract_lake_polygons(lakes_source)
 
     payload = {
-        "version": 2,
+        "version": 3,
         "currents": {
             "sampleDate": currents_source[0]["header"]["refTime"][:10],
             "source": "OSCAR surface currents, via cambecc/earth (MIT)",
@@ -312,7 +367,12 @@ def main() -> None:
             "grid": wind_grid,
             "paths": winds,
         },
-        "rivers": {"source": "Natural Earth 1:110m public domain", "paths": rivers},
+        "rivers": {
+            "source": "Natural Earth 1:50m public domain",
+            "featureClass": "River",
+            "selection": "curated-30",
+            "paths": rivers,
+        },
         "lakes": {"source": "Natural Earth 1:110m public domain", "paths": lakes, "polygons": lake_polygons},
     }
     write_json(OUT / "science-layers.json", payload)
