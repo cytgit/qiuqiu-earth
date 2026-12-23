@@ -86,3 +86,36 @@ test('wind vector particles keep the earth scene smooth', async ({ page }) => {
     expect(fps).toBeGreaterThanOrEqual(30);
   }
 });
+
+test('caps atmosphere raytracing density on high-DPI screens', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 1180, height: 820 },
+    deviceScaleFactor: 2,
+  });
+
+  try {
+    const page = await context.newPage();
+    await page.goto('/');
+    const skip = page.getByRole('button', { name: '跳过引导' });
+    if (await skip.isVisible()) await skip.click();
+    await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
+
+    const canvas = page.locator('.earth-globe canvas').first();
+    await expect(canvas).toBeVisible();
+    await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-atmosphere-dpr-cap', '1.5');
+
+    const density = await canvas.evaluate((element) => {
+      const canvasElement = element as HTMLCanvasElement;
+      return {
+        devicePixelRatio: window.devicePixelRatio,
+        renderRatio: canvasElement.width / canvasElement.clientWidth,
+      };
+    });
+
+    expect(density.devicePixelRatio).toBe(2);
+    expect(density.renderRatio).toBeGreaterThan(1.4);
+    expect(density.renderRatio).toBeLessThanOrEqual(1.51);
+  } finally {
+    await context.close();
+  }
+});

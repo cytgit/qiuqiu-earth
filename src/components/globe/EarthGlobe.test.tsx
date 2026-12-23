@@ -43,6 +43,8 @@ describe('EarthGlobe country selection', () => {
     expect(globe).toHaveAttribute('data-atmosphere-lighting', 'shared-terminator');
     expect(globe).toHaveAttribute('data-atmosphere-render', 'single-volume');
     expect(globe).toHaveAttribute('data-atmosphere-scattering', 'rayleigh-mie');
+    expect(globe).toHaveAttribute('data-atmosphere-sampling', 'adaptive-6-8');
+    expect(globe).toHaveAttribute('data-atmosphere-dpr-cap', '1.5');
     expect(globe).toHaveAttribute('data-atmosphere-layer-order', 'cloud-then-atmosphere');
   });
 

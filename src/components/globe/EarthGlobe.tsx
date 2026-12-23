@@ -28,6 +28,7 @@ import {
   createCloudMaterial,
   createFlowParticleSystem,
   createWindParticleSystem,
+  EARTH_ATMOSPHERE_MAX_DPR,
   EARTH_ATMOSPHERE_SCALE,
   EARTH_DAY_CYCLE_MS,
   EARTH_RIVER_GLOW_STROKE,
@@ -483,8 +484,10 @@ export function EarthGlobe({
     if (!globeReady || !globe) return;
     const composer = globe.postProcessingComposer();
     const renderer = globe.renderer();
+    const previousPixelRatio = renderer.getPixelRatio();
     const previousToneMapping = renderer.toneMapping;
     const previousExposure = renderer.toneMappingExposure;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, EARTH_ATMOSPHERE_MAX_DPR));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     const bloom = new UnrealBloomPass(
@@ -501,6 +504,7 @@ export function EarthGlobe({
       composer.removePass(bloom);
       output.dispose();
       bloom.dispose();
+      renderer.setPixelRatio(previousPixelRatio);
       renderer.toneMapping = previousToneMapping;
       renderer.toneMappingExposure = previousExposure;
     };
@@ -748,6 +752,8 @@ export function EarthGlobe({
       data-atmosphere-lighting="shared-terminator"
       data-atmosphere-render="single-volume"
       data-atmosphere-scattering="rayleigh-mie"
+      data-atmosphere-sampling="adaptive-6-8"
+      data-atmosphere-dpr-cap={EARTH_ATMOSPHERE_MAX_DPR}
       data-atmosphere-layer-order="cloud-then-atmosphere"
       data-clouds={layers.clouds ? 'on' : 'off'}
       data-cloud-render="single-layer"

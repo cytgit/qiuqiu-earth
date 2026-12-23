@@ -14,6 +14,7 @@ import {
   createCityLightsPoints,
   createCloudMaterial,
   createWindParticleSystem,
+  EARTH_ATMOSPHERE_MAX_DPR,
   EARTH_DAY_CYCLE_MS,
   EARTH_RIVER_GLOW_STROKE,
   EARTH_RIVER_STROKE,
@@ -126,8 +127,13 @@ describe('atmosphere rendering', () => {
     expect(material.premultipliedAlpha).toBe(true);
     expect(material.side).toBe(THREE.FrontSide);
     expect(material.depthWrite).toBe(false);
-    expect(material.fragmentShader).toContain('const int PRIMARY_STEPS = 8');
+    expect(EARTH_ATMOSPHERE_MAX_DPR).toBe(1.5);
+    expect(material.fragmentShader).toContain('const int MIN_PRIMARY_STEPS = 6');
+    expect(material.fragmentShader).toContain('const int MAX_PRIMARY_STEPS = 8');
     expect(material.fragmentShader).toContain('const int LIGHT_STEPS = 4');
+    expect(material.fragmentShader).toContain('int primarySteps');
+    expect(material.fragmentShader).toContain('float limbRatio');
+    expect(material.fragmentShader).toContain('float sampleJitter');
     expect(material.fragmentShader).toContain('vec2 intersectSphere');
     expect(material.fragmentShader).toContain('float rayleighPhase');
     expect(material.fragmentShader).toContain('float miePhase');

@@ -17,6 +17,7 @@ export const EARTH_RIVER_GLOW_STROKE = 2.03;
 export const EARTH_TERMINATOR_START = -0.14;
 export const EARTH_TERMINATOR_END = 0.22;
 export const EARTH_ATMOSPHERE_SCALE = 1.075;
+export const EARTH_ATMOSPHERE_MAX_DPR = 1.5;
 const earthSunAxis = new THREE.Vector3(0, 1, 0);
 
 export function getEarthSunDirectionAt(elapsedMs: number, target = new THREE.Vector3()): THREE.Vector3 {
@@ -53,7 +54,8 @@ export function createAtmosphereMaterial() {
       varying vec3 vWorldPosition;
       varying vec3 vWorldCenter;
 
-      const int PRIMARY_STEPS = 8;
+      const int MIN_PRIMARY_STEPS = 6;
+      const int MAX_PRIMARY_STEPS = 8;
       const int LIGHT_STEPS = 4;
       const float PI = 3.14159265359;
 
@@ -97,7 +99,11 @@ export function createAtmosphereMaterial() {
         vec2 planetHit = intersectSphere(rayOrigin, rayDirection, planetCenter, planetRadius);
         if (planetHit.x > marchStart) marchEnd = min(marchEnd, planetHit.x);
 
-        float segmentLength = (marchEnd - marchStart) / float(PRIMARY_STEPS);
+        vec3 rayOffset = rayOrigin - planetCenter;
+        float rayImpact = length(rayOffset - rayDirection * dot(rayOffset, rayDirection));
+        float limbRatio = clamp(rayImpact / atmosphereRadius, 0.0, 1.0);
+        int primarySteps = limbRatio > 0.35 ? MAX_PRIMARY_STEPS : MIN_PRIMARY_STEPS;
+        float segmentLength = (marchEnd - marchStart) / float(primarySteps);
         if (segmentLength <= 0.0) discard;
 
         float atmosphereThickness = atmosphereRadius - planetRadius;
@@ -114,9 +120,13 @@ export function createAtmosphereMaterial() {
         float mieScattering = 0.0;
         vec3 airglowScattering = vec3(0.0);
         vec3 twilightScattering = vec3(0.0);
+        float pixelNoise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        float sampleJitter = pixelNoise - 0.5;
 
-        for (int primaryStep = 0; primaryStep < PRIMARY_STEPS; primaryStep++) {
-          float sampleDistance = marchStart + (float(primaryStep) + 0.5) * segmentLength;
+        for (int primaryStep = 0; primaryStep < MAX_PRIMARY_STEPS; primaryStep++) {
+          if (primaryStep >= primarySteps) break;
+          float sampleOffset = clamp(float(primaryStep) + 0.5 + sampleJitter, 0.02, 0.98);
+          float sampleDistance = marchStart + sampleOffset * segmentLength;
           vec3 samplePosition = rayOrigin + rayDirection * sampleDistance;
           float density = atmosphereDensity(samplePosition, planetCenter, scaleHeight);
           float densityLength = density * segmentLength;
@@ -160,7 +170,7 @@ export function createAtmosphereMaterial() {
           airglowScattering * vec3(0.0025, 0.008, 0.022) * dayNight +
           twilightScattering * vec3(0.016, 0.004, 0.0008);
         float alpha = (1.0 - transmittance.b) * 0.88;
-        float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+        float dither = pixelNoise - 0.5;
         alpha = clamp(alpha * intensity + dither * 0.004 * intensity, 0.0, 0.78);
         vec3 color = scattering / max(alpha, 0.002);
         color = color / (1.0 + color * 0.35);
