@@ -138,6 +138,10 @@ describe('atmosphere rendering', () => {
     expect(material.fragmentShader).toContain('float rayleighPhase');
     expect(material.fragmentShader).toContain('float miePhase');
     expect(material.fragmentShader).toContain('float atmosphereDensity');
+    expect(material.fragmentShader).toContain('float betaM = 0.0048');
+    expect(material.fragmentShader).toContain('vec3 rayleighContribution = rayleighScattering * betaR * phaseR * 26.0');
+    expect(material.fragmentShader).toContain('vec3 mieContribution = vec3(betaM * mieScattering * phaseM * 10.0)');
+    expect(material.fragmentShader).toContain('0.0, 0.62)');
     expect(material.fragmentShader).toContain(
       `smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, sunFacing)`,
     );

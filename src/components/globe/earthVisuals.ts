@@ -112,7 +112,7 @@ export function createAtmosphereMaterial() {
         float phaseR = rayleighPhase(mu);
         float phaseM = miePhase(mu, 0.76);
         vec3 betaR = vec3(0.0058, 0.0135, 0.0331);
-        float betaM = 0.0075;
+        float betaM = 0.0048;
 
         vec3 opticalDepthR = vec3(0.0);
         float opticalDepthM = 0.0;
@@ -164,13 +164,16 @@ export function createAtmosphereMaterial() {
 
         vec3 extinction = opticalDepthR + vec3(opticalDepthM);
         vec3 transmittance = exp(-extinction);
+        vec3 rayleighContribution = rayleighScattering * betaR * phaseR * 26.0;
+        vec3 mieContribution = vec3(betaM * mieScattering * phaseM * 10.0);
         vec3 scattering =
-          (rayleighScattering * betaR * phaseR + vec3(betaM * mieScattering * phaseM)) * 24.0 +
+          rayleighContribution +
+          mieContribution +
           airglowScattering * vec3(0.0025, 0.008, 0.022) * dayNight +
           twilightScattering * vec3(0.016, 0.004, 0.0008);
         float alpha = (1.0 - transmittance.b) * 0.88;
         float dither = pixelNoise - 0.5;
-        alpha = clamp(alpha * intensity + dither * 0.004 * intensity, 0.0, 0.78);
+        alpha = clamp(alpha * intensity + dither * 0.004 * intensity, 0.0, 0.62);
         vec3 color = scattering / max(alpha, 0.002);
         color = color / (1.0 + color * 0.35);
         gl_FragColor = vec4(color * alpha, alpha);
