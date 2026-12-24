@@ -13,7 +13,8 @@ export const earthSunDirection = new THREE.Vector3(-0.95, 0.18, 0.32).normalize(
 export const EARTH_DAY_CYCLE_MS = 50_000;
 export const EARTH_WATER_PATH_HOVER_PRECISION = 6;
 export const EARTH_RIVER_STROKE = 0.87;
-export const EARTH_RIVER_GLOW_STROKE = 2.03;
+export const EARTH_RIVER_GLOW_STROKE = 1.82;
+export const EARTH_LAKE_STROKE_COLOR = 'rgba(105, 197, 222, 0.78)';
 export const EARTH_TERMINATOR_START = -0.14;
 export const EARTH_TERMINATOR_END = 0.22;
 export const EARTH_ATMOSPHERE_SCALE = 1.075;
@@ -268,13 +269,13 @@ export function getEarthPathColor(
         : ['rgba(92, 197, 250, 0.38)', 'rgba(167, 232, 255, 1)', 'rgba(238, 252, 255, 0.88)'];
     }
     return glow
-      ? 'rgba(56, 146, 255, 0.22)'
-      : ['rgba(38, 116, 220, 0.3)', 'rgba(92, 190, 255, 1)', 'rgba(230, 249, 255, 0.82)'];
+      ? 'rgba(40, 112, 178, 0.14)'
+      : ['rgba(18, 67, 120, 0.46)', 'rgba(44, 133, 196, 0.96)', 'rgba(129, 202, 235, 0.86)'];
   }
   if (path.layer === 'lakes') {
     if (interaction === 'selected') return 'rgba(205, 250, 255, 0.98)';
     if (interaction === 'hovered') return 'rgba(151, 235, 250, 0.92)';
-    return 'rgba(100, 216, 201, 0.72)';
+    return 'rgba(58, 146, 177, 0.58)';
   }
   if (glow) return 'rgba(56, 146, 255, 0.22)';
   return ['rgba(38, 116, 220, 0.3)', 'rgba(92, 190, 255, 1)', 'rgba(230, 249, 255, 0.82)'];
@@ -306,7 +307,7 @@ export function getEarthPathMotion(path: EarthPathDatum, reducedMotion = false):
   if (path.layer === 'lakes') {
     return { stroke: 0.34, dashLength: 1, dashGap: 0, animationTime: 0 };
   }
-  return { stroke: EARTH_RIVER_STROKE, dashLength: 0.18, dashGap: 0.12, animationTime: reducedMotion ? 0 : 8400 };
+  return { stroke: EARTH_RIVER_STROKE, dashLength: 0.24, dashGap: 0.16, animationTime: reducedMotion ? 0 : 8400 };
 }
 
 export function getEarthPathStrokeWidth(

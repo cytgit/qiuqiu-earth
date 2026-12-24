@@ -16,6 +16,7 @@ import {
   createWindParticleSystem,
   EARTH_ATMOSPHERE_MAX_DPR,
   EARTH_DAY_CYCLE_MS,
+  EARTH_LAKE_STROKE_COLOR,
   EARTH_RIVER_GLOW_STROKE,
   EARTH_RIVER_STROKE,
   EARTH_TERMINATOR_END,
@@ -297,9 +298,10 @@ describe('cloud and water path rendering', () => {
     const lake = getEarthPathColor({ id: 'lake-0', layer: 'lakes', points: [] });
     const warmCurrent = getEarthPathColor({ id: 'gulf-stream', layer: 'currents', kind: 'warm', points: [] });
 
-    expect(river).toEqual(['rgba(38, 116, 220, 0.3)', 'rgba(92, 190, 255, 1)', 'rgba(230, 249, 255, 0.82)']);
-    expect(riverGlow).toBe('rgba(56, 146, 255, 0.22)');
-    expect(lake).toBe('rgba(100, 216, 201, 0.72)');
+    expect(river).toEqual(['rgba(18, 67, 120, 0.46)', 'rgba(44, 133, 196, 0.96)', 'rgba(129, 202, 235, 0.86)']);
+    expect(riverGlow).toBe('rgba(40, 112, 178, 0.14)');
+    expect(lake).toBe('rgba(58, 146, 177, 0.58)');
+    expect(EARTH_LAKE_STROKE_COLOR).toBe('rgba(105, 197, 222, 0.78)');
     expect(warmCurrent).toEqual(['rgba(255, 210, 160, 0.28)', 'rgba(255, 131, 104, 1)', 'rgba(255, 232, 184, 0.78)']);
     expect(getEarthPathColor({ id: 'river-0', layer: 'rivers', points: [] }, 'hovered')).toEqual([
       'rgba(92, 197, 250, 0.38)',
@@ -314,14 +316,14 @@ describe('cloud and water path rendering', () => {
     const riverGlowPath = { id: 'river-0-glow', layer: 'rivers' as const, points: [] };
     const riverMotion = getEarthPathMotion(riverPath);
     expect(EARTH_RIVER_STROKE).toBe(0.87);
-    expect(EARTH_RIVER_GLOW_STROKE).toBe(2.03);
-    expect(riverMotion).toEqual({ stroke: 0.87, dashLength: 0.18, dashGap: 0.12, animationTime: 8400 });
+    expect(EARTH_RIVER_GLOW_STROKE).toBe(1.82);
+    expect(riverMotion).toEqual({ stroke: 0.87, dashLength: 0.24, dashGap: 0.16, animationTime: 8400 });
     expect(getEarthPathStrokeWidth(riverPath)).toBe(0.87);
     expect(getEarthPathStrokeWidth(riverPath, 'hovered')).toBeCloseTo(1.305, 6);
     expect(getEarthPathStrokeWidth(riverPath, 'selected')).toBeCloseTo(1.653, 6);
-    expect(getEarthPathStrokeWidth(riverGlowPath)).toBe(2.03);
-    expect(getEarthPathStrokeWidth(riverGlowPath, 'hovered')).toBeCloseTo(3.045, 6);
-    expect(getEarthPathStrokeWidth(riverGlowPath, 'selected')).toBeCloseTo(3.857, 6);
+    expect(getEarthPathStrokeWidth(riverGlowPath)).toBe(1.82);
+    expect(getEarthPathStrokeWidth(riverGlowPath, 'hovered')).toBeCloseTo(2.73, 6);
+    expect(getEarthPathStrokeWidth(riverGlowPath, 'selected')).toBeCloseTo(3.458, 6);
     expect(getEarthPathMotion({ id: 'river-0', layer: 'rivers', points: [] }, true).animationTime).toBe(0);
   });
 });

@@ -39,7 +39,7 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await page.getByTestId('earth-layer-toggle-dayNight').click();
   await expect(globe).toHaveAttribute('data-rivers', 'on');
   await expect(globe).toHaveAttribute('data-river-width', '0.87');
-  await expect(globe).toHaveAttribute('data-river-glow-width', '2.03');
+  await expect(globe).toHaveAttribute('data-river-glow-width', '1.82');
   await expect(globe).toHaveAttribute('data-wind', 'on');
   await expect(globe).toHaveAttribute('data-wind-render', 'visual-cloud-vector-grid');
   await expect(globe).toHaveAttribute('data-wind-background-lines', 'hidden');

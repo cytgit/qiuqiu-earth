@@ -28,6 +28,7 @@ import {
   createCloudMaterial,
   createFlowParticleSystem,
   createWindParticleSystem,
+  EARTH_LAKE_STROKE_COLOR,
   EARTH_ATMOSPHERE_MAX_DPR,
   EARTH_ATMOSPHERE_SCALE,
   EARTH_DAY_CYCLE_MS,
@@ -696,7 +697,7 @@ export function EarthGlobe({
       const waterId = (polygon as CountryOrLakePolygon).__waterId;
       if (waterId && waterId === selectedWater?.key) return '#DFFBFF';
       if (waterId && waterId === hoveredWaterKey) return '#8EE7FF';
-      return '#79f1ee';
+      return EARTH_LAKE_STROKE_COLOR;
     }
     const country = getCountryForPolygon(polygon);
     if (country?.id === selectedCountryId) return '#C4FFF0';
