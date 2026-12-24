@@ -138,6 +138,13 @@ describe('atmosphere rendering', () => {
     expect(material.fragmentShader).toContain('float rayleighPhase');
     expect(material.fragmentShader).toContain('float miePhase');
     expect(material.fragmentShader).toContain('float atmosphereDensity');
+    expect(material.fragmentShader).toContain(
+      `smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, sunFacing)`,
+    );
+    expect(material.fragmentShader).toContain(
+      'float twilight = sunVisibility * (1.0 - smoothstep(0.22, 0.55, sunFacing)) * dayNight;',
+    );
+    expect(material.fragmentShader).not.toContain('groundHit > 0.0');
     expect(material.fragmentShader).toContain('gl_FragColor = vec4(color * alpha, alpha)');
     expect(material.fragmentShader).not.toContain('uniform float time');
     expect(material.fragmentShader).not.toContain('float waves');

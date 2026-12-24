@@ -149,17 +149,16 @@ export function createAtmosphereMaterial() {
             lightOpticalDepthM += betaM * lightDensityLength;
           }
 
-          float groundHit = intersectSphere(samplePosition, sunDir, planetCenter, planetRadius).x;
-          float sunVisibility = groundHit > 0.0 ? 0.0 : 1.0;
+          float sunFacing = dot(normalize(samplePosition - planetCenter), sunDir);
+          float sunVisibility = smoothstep(${EARTH_TERMINATOR_START}, ${EARTH_TERMINATOR_END}, sunFacing);
           vec3 sunTransmittance = exp(-(lightOpticalDepthR + vec3(lightOpticalDepthM)));
           vec3 sunlight = mix(vec3(1.0), sunTransmittance * sunVisibility, dayNight);
 
           rayleighScattering += transmittanceToCamera * sunlight * densityLength;
           mieScattering += dot(transmittanceToCamera * sunlight, vec3(1.0 / 3.0)) * densityLength;
-          float sunFacing = dot(normalize(samplePosition - planetCenter), sunDir);
           float nightSide = 1.0 - smoothstep(-0.18, 0.18, sunFacing);
           airglowScattering += transmittanceToCamera * nightSide * densityLength;
-          float twilight = (1.0 - smoothstep(0.0, 0.3, abs(sunFacing))) * dayNight;
+          float twilight = sunVisibility * (1.0 - smoothstep(0.22, 0.55, sunFacing)) * dayNight;
           twilightScattering += transmittanceToCamera * twilight * densityLength;
         }
 
