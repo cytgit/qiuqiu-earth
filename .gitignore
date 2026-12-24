@@ -12,6 +12,7 @@ coverage/
 playwright-report/
 test-results/
 output/
+.cache/
 experiments/nasa-cloud/
 docs/superpowers/
 docs/delivery/screenshots/

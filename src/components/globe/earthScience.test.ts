@@ -14,7 +14,7 @@ const earthScienceData = {
   ...scienceLayersData,
   windSource: gfsWindSnapshotData,
   visualWind: visualWindData,
-} as EarthScienceData;
+} as unknown as EarthScienceData;
 
 describe('earth science attribution contract', () => {
   it('shows attribution only for enabled visible layers', () => {
@@ -47,6 +47,11 @@ describe('earth science attribution contract', () => {
       wind: true,
     });
     expect(allAttributions.map((item) => item.id)).toEqual(['currents', 'clouds', 'rivers', 'wind']);
+    expect(allAttributions[2].text).toBe('河流与湖泊 · HydroRIVERS / HydroLAKES · HydroSHEDS');
+    expect(allAttributions[2].link).toEqual({
+      label: 'HydroSHEDS License',
+      url: 'https://www.hydrosheds.org/page/license',
+    });
     expect(allAttributions.at(-1)?.link).toEqual({
       label: 'Weather data by Open-Meteo.com',
       url: 'https://open-meteo.com/',
@@ -110,7 +115,7 @@ describe('wind sampling contract', () => {
   it('retains the legacy streamline fixture independently from the particle grid', () => {
     const wind = scienceLayersData.wind;
     const grid = wind.grid;
-    expect(scienceLayersData.version).toBe(3);
+    expect(scienceLayersData.version).toBe(4);
     const expectedPoints = grid.nx * grid.ny;
 
     expect(wind.sampleDate).toBe('2014-01-31');
@@ -129,16 +134,46 @@ describe('wind sampling contract', () => {
     expect(grid.v.every(Number.isInteger)).toBe(true);
   });
 
-  it('ships a curated set of 30 Natural Earth 50m rivers including the Yellow River', () => {
+  it('ships 30 downstream-verified HydroRIVERS main stems including the Yellow River', () => {
     const riverNames = [...new Set(scienceLayersData.rivers.paths.map((path) => path.name))];
-    expect(scienceLayersData.rivers.source).toBe('Natural Earth 1:50m public domain');
-    expect(scienceLayersData.rivers.featureClasses).toEqual(['Lake Centerline', 'River']);
-    expect(scienceLayersData.rivers.selection).toBe('curated-30');
+    expect(scienceLayersData.rivers.source).toBe('HydroRIVERS v10 · HydroSHEDS');
+    expect(scienceLayersData.rivers.featureClasses).toEqual(['River']);
+    expect(scienceLayersData.rivers.selection).toBe('curated-30-main-stem-downstream-verified');
+    expect(scienceLayersData.rivers.licenseUrl).toBe('https://www.hydrosheds.org/page/license');
     expect(riverNames).toHaveLength(30);
     expect(riverNames).toContain('黄河');
-    expect(scienceLayersData.rivers.paths.length).toBeGreaterThanOrEqual(30);
+    expect(scienceLayersData.rivers.paths).toHaveLength(30);
     expect(scienceLayersData.rivers.paths.every((path) => path.points.length >= 2)).toBe(true);
     expect(scienceLayersData.rivers.paths.every((path) => path.points.every((point) => point[2] === 0.008))).toBe(true);
+    expect(scienceLayersData.rivers.paths.every((path) => path.flowDirection === 'downstream')).toBe(true);
+    expect(scienceLayersData.rivers.paths.every((path) => path.source === 'hydrorivers')).toBe(true);
+    expect(scienceLayersData.rivers.paths.every((path) => (path.sourceReachCount ?? 0) > 0)).toBe(true);
+    expect(scienceLayersData.rivers.paths.every((path) => Number.isInteger(path.flowBridgeCount))).toBe(true);
+  });
+
+  it('keeps representative river paths ordered from upstream toward their outlets', () => {
+    const river = (name: string) => scienceLayersData.rivers.paths.find((path) => path.name === name)!;
+
+    const nile = river('尼罗河');
+    expect(nile.points.at(-1)![0]).toBeGreaterThan(nile.points[0][0]);
+    expect(nile.points.at(-1)![0]).toBeGreaterThan(31);
+
+    const amazon = river('亚马逊河');
+    expect(amazon.points.at(-1)![1]).toBeGreaterThan(amazon.points[0][1]);
+
+    const yangtze = river('长江');
+    expect(yangtze.points.at(-1)![1]).toBeGreaterThan(yangtze.points[0][1]);
+
+    const murray = river('墨累河');
+    expect(murray.points.at(-1)![1]).toBeLessThan(murray.points[0][1]);
+  });
+
+  it('ships 24 HydroLAKES shoreline polygons', () => {
+    expect(scienceLayersData.lakes.source).toBe('HydroLAKES v10 · HydroSHEDS');
+    expect(scienceLayersData.lakes.paths).toHaveLength(24);
+    expect(scienceLayersData.lakes.paths.every((path) => path.source === 'hydrolakes')).toBe(true);
+    expect(scienceLayersData.lakes.paths.every((path) => path.points.length >= 4)).toBe(true);
+    expect(scienceLayersData.lakes.paths.every((path) => path.points.every((point) => point[2] === 0.006))).toBe(true);
   });
 
   it('maps major river aliases without leaking same-name rivers from other regions', () => {
@@ -153,7 +188,7 @@ describe('wind sampling contract', () => {
     };
 
     const nile = rangeFor('尼罗河');
-    expect(nile.minLat).toBeLessThan(0);
+    expect(nile.minLat).toBeLessThan(12);
     expect(nile.maxLat).toBeGreaterThan(31);
     expect(rangeFor('长江').maxLat).toBeGreaterThan(34);
     expect(rangeFor('叶尼塞河').minLat).toBeLessThan(52);

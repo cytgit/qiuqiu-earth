@@ -231,12 +231,12 @@ test('country and water picker is absent while source attribution remains condit
 
   const globe = page.getByTestId('earth-globe');
   await expect(page.getByRole('combobox', { name: '选择国家或水体' })).toHaveCount(0);
-  await expect(page.getByText('河流与湖泊 · Made with Natural Earth')).toBeVisible();
+  await expect(page.getByText('河流与湖泊 · HydroRIVERS / HydroLAKES · HydroSHEDS')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toHaveCount(0);
 
   await page.getByTestId('earth-layer-toggle-rivers').click();
   await expect(globe).toHaveAttribute('data-rivers', 'off');
-  await expect(page.getByText('河流与湖泊 · Made with Natural Earth')).toHaveCount(0);
+  await expect(page.getByText('河流与湖泊 · HydroRIVERS / HydroLAKES · HydroSHEDS')).toHaveCount(0);
 });
 
 test('webgl country polygons are directly selectable on the globe', async ({ page }) => {
@@ -343,8 +343,8 @@ test('webgl lakes take priority over countries and expose stable selection state
   if (!box) return;
 
   let lakeClickPoint: { x: number; y: number; name: string; key: string } | null = null;
-  outer: for (let y = 0.08; y <= 0.3; y += 0.004) {
-    for (let x = 0.48; x <= 0.66; x += 0.004) {
+  outer: for (let y = 0.14; y <= 0.62; y += 0.008) {
+    for (let x = 0.32; x <= 0.74; x += 0.008) {
       const px = box.x + box.width * x;
       const py = box.y + box.height * y;
       await page.mouse.move(px, py);

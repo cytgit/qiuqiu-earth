@@ -9,6 +9,15 @@ export type EarthPathDatum = {
   points: EarthPathPoint[];
   kind?: 'warm' | 'cold';
   layer: 'currents' | 'rivers' | 'lakes' | 'wind';
+  source?: 'hydrorivers' | 'hydrolakes';
+  flowDirection?: 'downstream';
+  sourceIds?: number[];
+  sourceReachCount?: number;
+  flowBridgeCount?: number;
+  lengthKm?: number;
+  averageDischargeCms?: number;
+  strahlerOrder?: number;
+  areaKm2?: number;
 };
 
 type RawEarthPath = {
@@ -76,8 +85,21 @@ export type EarthScienceData = {
   wind: { sampleDate: string; source: string; grid: EarthWindVectorGrid; paths: RawEarthPath[] };
   windSource: EarthWindSnapshot;
   visualWind: EarthVisualWindField;
-  rivers: { source: string; featureClasses?: string[]; selection?: string; paths: RawEarthPath[] };
-  lakes: { source: string; paths: RawEarthPath[]; polygons?: object[] };
+  rivers: {
+    source: string;
+    sourceUrl?: string;
+    licenseUrl?: string;
+    featureClasses?: string[];
+    selection?: string;
+    paths: RawEarthPath[];
+  };
+  lakes: {
+    source: string;
+    sourceUrl?: string;
+    licenseUrl?: string;
+    paths: RawEarthPath[];
+    polygons?: object[];
+  };
   cityLights?: { source: string; sampleDate: string; points: EarthCityLight[] };
 };
 
@@ -103,7 +125,11 @@ export function getEarthScienceAttributions(
     });
   }
   if (layers.rivers) {
-    attributions.push({ id: 'rivers', text: '河流与湖泊 · Made with Natural Earth' });
+    attributions.push({
+      id: 'rivers',
+      text: '河流与湖泊 · HydroRIVERS / HydroLAKES · HydroSHEDS',
+      link: { label: 'HydroSHEDS License', url: data.rivers.licenseUrl ?? data.rivers.sourceUrl ?? '' },
+    });
   }
   if (layers.wind) {
     attributions.push({

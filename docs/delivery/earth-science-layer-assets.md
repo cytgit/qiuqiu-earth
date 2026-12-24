@@ -17,13 +17,13 @@
 
 ## 科学流线
 
-| 文件                     | 数据来源                                                                                                   | 许可证/使用边界                                    |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `science-layers.json`    | [cambecc/earth](https://github.com/cambecc/earth) 中的 OSCAR 表层洋流样例与 NCEP GFS 10m 风场样例          | 仓库 MIT；页面标注教学样例日期，不代表实时数据     |
-| 同文件河流路径           | [Natural Earth 1:50m rivers](https://www.naturalearthdata.com/downloads/50m-physical-vectors/)             | 公有领域；30条代表性河流，含River与Lake Centerline |
-| 同文件湖泊路径与多边形   | [Natural Earth 1:110m physical vectors](https://www.naturalearthdata.com/downloads/110m-physical-vectors/) | 公有领域                                           |
-| `gfs-wind-snapshot.json` | 同一 NOAA GFS `10m + 850/700/500 hPa` 风场快照，经 [Open-Meteo](https://open-meteo.com/) 获取              | CC BY 4.0；署名 `Weather data by Open-Meteo.com`   |
-| `visual-wind-field.json` | 项目从本地静态云图结构张量生成的视觉风向场，GFS `700hPa` 仅用于方向符号和弱纹理回退                        | 项目生成；仅作视觉示意，不是真实风观测             |
+| 文件                     | 数据来源                                                                                          | 许可证/使用边界                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `science-layers.json`    | [cambecc/earth](https://github.com/cambecc/earth) 中的 OSCAR 表层洋流样例与 NCEP GFS 10m 风场样例 | 仓库 MIT；页面标注教学样例日期，不代表实时数据   |
+| 同文件河流路径           | [HydroRIVERS v10 / HydroSHEDS](https://www.hydrosheds.org/products/hydrorivers)                   | 30条代表性主槽，按NEXT_DOWN拓扑校验下游方向      |
+| 同文件湖泊路径与多边形   | [HydroLAKES v10 / HydroSHEDS](https://www.hydrosheds.org/products/hydrolakes)                     | 24个代表性湖泊，面轮廓简化后随应用离线打包       |
+| `gfs-wind-snapshot.json` | 同一 NOAA GFS `10m + 850/700/500 hPa` 风场快照，经 [Open-Meteo](https://open-meteo.com/) 获取     | CC BY 4.0；署名 `Weather data by Open-Meteo.com` |
+| `visual-wind-field.json` | 项目从本地静态云图结构张量生成的视觉风向场，GFS `700hPa` 仅用于方向符号和弱纹理回退               | 项目生成；仅作视觉示意，不是真实风观测           |
 
 `science-layers.json` 的洋流与背景流线样例日期为 `2014-01-31`，仅用于展示洋流和背景方向线的空间形态，不作为实时预报或精确科考数据。
 
@@ -94,6 +94,6 @@ swift scripts/extract_city_lights.swift
 - 风场粒子：NOAA GFS via Open-Meteo，统一快照 `2026-12-16T10:00`。
 - 云层：Solar System Scope 本地自然云图，随地球自转。
 - 历史背景流线数据：NCEP GFS 10m wind，样例经 `cambecc/earth` 预处理；当前不渲染。
-- 河流与湖泊：Made with Natural Earth；河流来自1:50m精选集，湖泊来自1:110m。
+- 河流与湖泊：HydroRIVERS v10 / HydroLAKES v10，来源 HydroSHEDS；页面显示许可链接。
 - 昼夜纹理继续使用项目现有 `earth-2k.jpg` 与 `earth-night-2k.jpg`，详细来源见 `space-assets.md`。
 - 界面来源文案随图层开关显隐；风场关闭时，不显示 GFS 日期与 Open-Meteo 署名。

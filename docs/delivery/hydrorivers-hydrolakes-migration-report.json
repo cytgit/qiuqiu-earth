@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-12-24T11:18:06.322Z",
+  "rivers": {
+    "names": 30,
+    "paths": 30,
+    "points": 9798,
+    "allDownstream": true
+  },
+  "lakes": {
+    "names": 24,
+    "paths": 24,
+    "points": 7542,
+    "polygons": 24
+  },
+  "sources": {
+    "rivers": "https://www.hydrosheds.org/products/hydrorivers",
+    "lakes": "https://www.hydrosheds.org/products/hydrolakes",
+    "license": "https://www.hydrosheds.org/page/license"
+  }
+}
