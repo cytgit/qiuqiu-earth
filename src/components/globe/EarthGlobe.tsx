@@ -28,6 +28,10 @@ import {
   createCloudMaterial,
   createOceanCurrentParticleSystem,
   createWindParticleSystem,
+  EARTH_ATMOSPHERE_LAYER_RENDER_ORDER,
+  EARTH_CLOUD_ALTITUDE,
+  EARTH_CLOUD_LAYER_RENDER_ORDER,
+  EARTH_CURRENT_ALTITUDE,
   EARTH_LAKE_STROKE_COLOR,
   EARTH_ATMOSPHERE_MAX_DPR,
   EARTH_ATMOSPHERE_SCALE,
@@ -36,6 +40,7 @@ import {
   EARTH_RIVER_STROKE,
   EARTH_TERMINATOR_END,
   EARTH_TERMINATOR_START,
+  EARTH_WIND_ALTITUDE,
   EARTH_WATER_PATH_HOVER_PRECISION,
   getEarthPathColor,
   getEarthPathMotion,
@@ -68,8 +73,8 @@ type HotspotDatum = KnowledgeSpot & { location: NonNullable<KnowledgeSpot['locat
 const baseLandColors = ['rgba(28, 78, 72, 0.045)', 'rgba(36, 89, 82, 0.04)', 'rgba(23, 70, 65, 0.05)'];
 type SurfaceLayerKind = 'atmosphere' | 'cloud';
 export const EARTH_SURFACE_LAYER_RENDER_ORDER: Record<SurfaceLayerKind, number> = {
-  cloud: 1,
-  atmosphere: 2,
+  cloud: EARTH_CLOUD_LAYER_RENDER_ORDER,
+  atmosphere: EARTH_ATMOSPHERE_LAYER_RENDER_ORDER,
 };
 type EarthWaterKind = 'river' | 'lake';
 type EarthWaterSelection = { key: string; name: string; kind: EarthWaterKind };
@@ -476,7 +481,7 @@ export function EarthGlobe({
     const kind = (rawItem as { kind: SurfaceLayerKind }).kind;
     const mesh = object as THREE.Mesh;
     const radius = globeRef.current?.getGlobeRadius() ?? 100;
-    const scale = kind === 'atmosphere' ? EARTH_ATMOSPHERE_SCALE : 1.016;
+    const scale = kind === 'atmosphere' ? EARTH_ATMOSPHERE_SCALE : 1 + EARTH_CLOUD_ALTITUDE;
     mesh.scale.setScalar((radius * scale) / 100);
     mesh.position.set(0, 0, 0);
     if (kind === 'atmosphere') {
@@ -784,6 +789,7 @@ export function EarthGlobe({
       data-currents-source={scienceData?.oceanCurrents.model ?? 'GLORYS12V1'}
       data-currents-grid={scienceData ? `${scienceData.oceanCurrents.resolutionDegrees}deg` : 'unavailable'}
       data-currents-source-date={scienceData?.oceanCurrents.sampleDate ?? 'unavailable'}
+      data-current-altitude={EARTH_CURRENT_ALTITUDE}
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
       data-river-width={EARTH_RIVER_STROKE}
@@ -808,6 +814,8 @@ export function EarthGlobe({
           ? `${scienceData.windSource.surface10m.grid.nx}x${scienceData.windSource.surface10m.grid.ny}`
           : 'unavailable'
       }
+      data-wind-altitude={EARTH_WIND_ALTITUDE}
+      data-cloud-altitude={EARTH_CLOUD_ALTITUDE}
       data-city-lights={layers.cityLights ? 'on' : 'off'}
       data-day-night={layers.dayNight ? 'on' : 'off'}
       data-day-night-cycle={`${EARTH_DAY_CYCLE_MS / 1000}s`}

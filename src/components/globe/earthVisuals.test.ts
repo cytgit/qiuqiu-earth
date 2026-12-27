@@ -16,12 +16,17 @@ import {
   createOceanCurrentParticleSystem,
   createWindParticleSystem,
   EARTH_ATMOSPHERE_MAX_DPR,
+  EARTH_CLOUD_LAYER_RENDER_ORDER,
+  EARTH_CLOUD_ALTITUDE,
+  EARTH_CURRENT_ALTITUDE,
   EARTH_DAY_CYCLE_MS,
   EARTH_LAKE_STROKE_COLOR,
   EARTH_RIVER_GLOW_STROKE,
   EARTH_RIVER_STROKE,
   EARTH_TERMINATOR_END,
   EARTH_TERMINATOR_START,
+  EARTH_FLOW_FIELD_RENDER_ORDER,
+  EARTH_WIND_ALTITUDE,
   EARTH_WATER_PATH_HOVER_PRECISION,
   earthSunDirection,
   getEarthPathColor,
@@ -161,6 +166,15 @@ describe('atmosphere rendering', () => {
 });
 
 describe('GFS wind particle rendering', () => {
+  it('keeps wind below clouds and above the surface-current overlay', () => {
+    expect(EARTH_CURRENT_ALTITUDE).toBe(0.013);
+    expect(EARTH_WIND_ALTITUDE).toBe(0.014);
+    expect(EARTH_CLOUD_ALTITUDE).toBe(0.016);
+    expect(EARTH_CURRENT_ALTITUDE).toBeLessThan(EARTH_WIND_ALTITUDE);
+    expect(EARTH_WIND_ALTITUDE).toBeLessThan(EARTH_CLOUD_ALTITUDE);
+    expect(EARTH_FLOW_FIELD_RENDER_ORDER.heads).toBeLessThan(EARTH_CLOUD_LAYER_RENDER_ORDER);
+  });
+
   it('interpolates trail longitudes across the antimeridian without a long detour', () => {
     expect(interpolateFlowTrailPoint([0, 179], [0, -179], 0.75)[1]).toBeCloseTo(-179.5, 5);
     expect(interpolateFlowTrailPoint([0, -179], [0, 179], 0.75)[1]).toBeCloseTo(179.5, 5);

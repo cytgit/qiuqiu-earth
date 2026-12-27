@@ -18,6 +18,12 @@ export const EARTH_TERMINATOR_START = -0.14;
 export const EARTH_TERMINATOR_END = 0.22;
 export const EARTH_ATMOSPHERE_SCALE = 1.075;
 export const EARTH_ATMOSPHERE_MAX_DPR = 1.5;
+export const EARTH_CURRENT_ALTITUDE = 0.013;
+export const EARTH_WIND_ALTITUDE = 0.014;
+export const EARTH_CLOUD_ALTITUDE = 0.016;
+export const EARTH_CLOUD_LAYER_RENDER_ORDER = 1;
+export const EARTH_ATMOSPHERE_LAYER_RENDER_ORDER = 2;
+export const EARTH_FLOW_FIELD_RENDER_ORDER = { field: 0.2, trails: 0.3, heads: 0.4 } as const;
 const earthSunAxis = new THREE.Vector3(0, 1, 0);
 
 export function getEarthSunDirectionAt(elapsedMs: number, target = new THREE.Vector3()): THREE.Vector3 {
@@ -361,7 +367,7 @@ export type FlowFieldParticleSystem = WindParticleSystem | OceanCurrentParticleS
 
 const WIND_CONFIG: FlowFieldConfig = {
   particleCount: 1_800,
-  altitude: 0.018,
+  altitude: EARTH_WIND_ALTITUDE,
   trailSegments: 6,
   trailSampleSeconds: 0.95,
   fieldSeedCount: 900,
@@ -376,7 +382,7 @@ const WIND_CONFIG: FlowFieldConfig = {
 };
 const CURRENT_CONFIG: FlowFieldConfig = {
   particleCount: 2_000,
-  altitude: 0.014,
+  altitude: EARTH_CURRENT_ALTITUDE,
   trailSegments: 6,
   trailSampleSeconds: 8,
   fieldSeedCount: 1_200,
@@ -651,7 +657,7 @@ function createFlowFieldParticleSystem(
   const trailMaterial = createFlowTrailMaterial();
   const fieldTrails = new THREE.LineSegments(createFlowFieldTrails(mode, grid, globe, config), trailMaterial);
   fieldTrails.frustumCulled = false;
-  fieldTrails.renderOrder = 3;
+  fieldTrails.renderOrder = EARTH_FLOW_FIELD_RENDER_ORDER.field;
   fieldTrails.raycast = () => undefined;
 
   for (let index = 0; index < particleCount; index += 1) {
@@ -734,11 +740,11 @@ function createFlowFieldParticleSystem(
 
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
-  points.renderOrder = 5;
+  points.renderOrder = EARTH_FLOW_FIELD_RENDER_ORDER.heads;
   points.raycast = () => undefined;
   const trails = new THREE.LineSegments(trailGeometry, trailMaterial);
   trails.frustumCulled = false;
-  trails.renderOrder = 4;
+  trails.renderOrder = EARTH_FLOW_FIELD_RENDER_ORDER.trails;
   trails.raycast = () => undefined;
   const object = new THREE.Group();
   object.add(fieldTrails, trails, points);
