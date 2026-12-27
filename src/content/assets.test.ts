@@ -63,6 +63,7 @@ describe('Earth science layer assets', () => {
     expect(existsSync(resolve('public/earth/science-layers.json'))).toBe(true);
     expect(existsSync(resolve('public/earth/city-lights.json'))).toBe(true);
     expect(existsSync(resolve('public/earth/gfs-wind-snapshot.json'))).toBe(true);
+    expect(existsSync(resolve('public/earth/ocean-currents.json'))).toBe(true);
     expect(existsSync(resolve('public/earth/visual-wind-field.json'))).toBe(true);
     expect(existsSync(resolve('public/textures/earth-day-2k.jpg'))).toBe(true);
     expect(existsSync(resolve('public/textures/earth-lights-2k.png'))).toBe(true);

@@ -13,6 +13,7 @@ import {
   createAtmosphereMaterial,
   createCityLightsPoints,
   createCloudMaterial,
+  createOceanCurrentParticleSystem,
   createWindParticleSystem,
   EARTH_ATMOSPHERE_MAX_DPR,
   EARTH_DAY_CYCLE_MS,
@@ -184,6 +185,13 @@ describe('GFS wind particle rendering', () => {
     expect(position.count).toBe(1);
     expect(speed.getX(0)).toBe(10);
     expect(system.material.vertexShader).toContain('attribute float aSpeed');
+    expect(system.trails).toBeInstanceOf(THREE.LineSegments);
+    expect(system.fieldTrails).toBeInstanceOf(THREE.LineSegments);
+    expect(system.histories).toHaveLength(1);
+    expect(system.histories[0]).toHaveLength(7);
+    expect(system.trails.geometry.getAttribute('position').count).toBe(12);
+    expect(system.fieldTrails.geometry.getAttribute('position').count).toBeGreaterThan(0);
+    expect(system.trailMaterial.fragmentShader).toContain('gl_FragColor = vec4(vColor, vAlpha)');
 
     const initialLng = position.getX(0);
     updateWindParticleSystem(system, globe, 0);
@@ -192,6 +200,54 @@ describe('GFS wind particle rendering', () => {
 
     system.points.geometry.dispose();
     system.material.dispose();
+  });
+});
+
+describe('CMEMS ocean-current rendering', () => {
+  it('uses the shared tapered trail renderer with warm/cold point colors', () => {
+    const grid = {
+      nx: 4,
+      ny: 4,
+      lon0: -180,
+      lat0: 90,
+      dx: 90,
+      dy: -60,
+      scale: 1000,
+      fillValue: -32767,
+      u: Array.from({ length: 16 }, (_, index) => (index % 2 === 0 ? -180 : 240)),
+      v: Array.from({ length: 16 }, () => 160),
+    };
+    const globe = {
+      getCoords: (lat: number, lng: number, altitude: number) => new THREE.Vector3(lng, lat, altitude),
+    } as unknown as GlobeMethods;
+    const values = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
+    let cursor = 0;
+    const system = createOceanCurrentParticleSystem(grid, globe, 1, () => values[cursor++ % values.length]);
+
+    expect(system.mode).toBe('current');
+    expect(system.object.children).toEqual([system.fieldTrails, system.trails, system.points]);
+    expect(system.histories[0]).toHaveLength(7);
+    expect(system.trails.geometry.getAttribute('position').count).toBe(12);
+    expect(system.points.geometry.getAttribute('color')).toBeInstanceOf(THREE.BufferAttribute);
+    expect(system.material.uniforms.speedNormalization.value).toBe(0.8);
+    expect(system.fieldTrails.geometry.getAttribute('position').count).toBeGreaterThan(0);
+
+    const currentPath = {
+      id: 'gulf-stream',
+      name: '墨西哥湾暖流',
+      kind: 'warm' as const,
+      layer: 'currents' as const,
+      points: [] as [number, number, number][],
+    };
+    expect(getEarthPathColor(currentPath, 'default')).toContain('0)');
+    expect(getEarthPathColor(currentPath, 'hovered')).not.toBe(getEarthPathColor(currentPath, 'default'));
+    expect(getEarthPathColor(currentPath, 'selected')).not.toBe(getEarthPathColor(currentPath, 'hovered'));
+
+    system.points.geometry.dispose();
+    system.trails.geometry.dispose();
+    system.fieldTrails.geometry.dispose();
+    system.material.dispose();
+    system.trailMaterial.dispose();
   });
 });
 
@@ -296,13 +352,16 @@ describe('cloud and water path rendering', () => {
     const river = getEarthPathColor({ id: 'river-0', layer: 'rivers', points: [] });
     const riverGlow = getEarthPathColor({ id: 'river-0-glow', layer: 'rivers', points: [] });
     const lake = getEarthPathColor({ id: 'lake-0', layer: 'lakes', points: [] });
-    const warmCurrent = getEarthPathColor({ id: 'gulf-stream', layer: 'currents', kind: 'warm', points: [] });
+    const warmCurrent = getEarthPathColor(
+      { id: 'gulf-stream', layer: 'currents', kind: 'warm', points: [] },
+      'selected',
+    );
 
     expect(river).toEqual(['rgba(18, 67, 120, 0.46)', 'rgba(44, 133, 196, 0.96)', 'rgba(129, 202, 235, 0.86)']);
     expect(riverGlow).toBe('rgba(40, 112, 178, 0.14)');
     expect(lake).toBe('rgba(58, 146, 177, 0.58)');
     expect(EARTH_LAKE_STROKE_COLOR).toBe('rgba(105, 197, 222, 0.78)');
-    expect(warmCurrent).toEqual(['rgba(255, 210, 160, 0.28)', 'rgba(255, 131, 104, 1)', 'rgba(255, 232, 184, 0.78)']);
+    expect(warmCurrent).toEqual(['rgba(255, 180, 118, 0.72)', 'rgba(255, 238, 207, 1)', 'rgba(255, 151, 112, 0.92)']);
     expect(getEarthPathColor({ id: 'river-0', layer: 'rivers', points: [] }, 'hovered')).toEqual([
       'rgba(92, 197, 250, 0.38)',
       'rgba(167, 232, 255, 1)',

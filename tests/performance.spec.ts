@@ -58,7 +58,7 @@ test('wind vector particles keep the earth scene smooth', async ({ page }) => {
   if (await skip.isVisible()) await skip.click();
   await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
   await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-wind', 'on');
-  await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-wind-render', 'visual-cloud-vector-grid');
+  await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-wind-render', 'trail-vector-field');
 
   const frames = await page.evaluate(
     () =>
@@ -80,6 +80,55 @@ test('wind vector particles keep the earth scene smooth', async ({ page }) => {
   const fps = frames / 1.5;
   console.log(`[performance] windGridFps=${fps.toFixed(1)}`);
   test.info().annotations.push({ type: 'performance', description: `windGridFps=${fps.toFixed(1)}` });
+  if (process.env.CI) {
+    expect(fps).toBeGreaterThan(0);
+  } else {
+    expect(fps).toBeGreaterThanOrEqual(30);
+  }
+});
+
+test('CMEMS current particles keep the earth scene smooth', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'earth-spin:science-layers:v2',
+      JSON.stringify({
+        dayNight: false,
+        atmosphere: false,
+        clouds: false,
+        currents: true,
+        rivers: false,
+        wind: false,
+        cityLights: false,
+      }),
+    );
+  });
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
+  await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
+  await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-currents-render', 'cmems-vector-field');
+  await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-currents-grid', '0.5deg');
+
+  const frames = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let count = 0;
+        const start = performance.now();
+        const tick = (time: number) => {
+          count += 1;
+          if (time - start >= 1500) {
+            resolve(count);
+            return;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+
+  const fps = frames / 1.5;
+  console.log(`[performance] currentGridFps=${fps.toFixed(1)}`);
+  test.info().annotations.push({ type: 'performance', description: `currentGridFps=${fps.toFixed(1)}` });
   if (process.env.CI) {
     expect(fps).toBeGreaterThan(0);
   } else {

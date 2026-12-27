@@ -35,6 +35,7 @@ export type EarthWindVectorGrid = {
   dx: number;
   dy: number;
   scale: number;
+  fillValue?: number;
   u: number[];
   v: number[];
 };
@@ -77,6 +78,27 @@ export type EarthVisualWindField = {
   };
 };
 
+export type EarthOceanCurrentSnapshot = {
+  version: number;
+  product: 'GLOBAL_MULTIYEAR_PHY_001_030';
+  model: 'GLORYS12V1';
+  sampleDate: string;
+  source: string;
+  license: string;
+  licenseUrl: string;
+  attribution: string;
+  attributionUrl: string;
+  resolutionDegrees: number;
+  grid: EarthWindVectorGrid;
+  stats: {
+    validCells: number;
+    coverage: number;
+    meanSpeed: number;
+    p95Speed: number;
+    maxSpeed: number;
+  };
+};
+
 export type EarthCityLight = { lat: number; lng: number; brightness: number };
 
 export type EarthScienceData = {
@@ -84,6 +106,7 @@ export type EarthScienceData = {
   currents: { sampleDate: string; source: string; paths: RawEarthPath[] };
   wind: { sampleDate: string; source: string; grid: EarthWindVectorGrid; paths: RawEarthPath[] };
   windSource: EarthWindSnapshot;
+  oceanCurrents?: EarthOceanCurrentSnapshot | null;
   visualWind: EarthVisualWindField;
   rivers: {
     source: string;
@@ -115,7 +138,16 @@ export function getEarthScienceAttributions(
 ): EarthScienceAttribution[] {
   const attributions: EarthScienceAttribution[] = [];
   if (layers.currents) {
-    attributions.push({ id: 'currents', text: `洋流教学数据 · ${data.currents.sampleDate}` });
+    const currents = data.oceanCurrents;
+    attributions.push(
+      currents
+        ? {
+            id: 'currents',
+            text: `实际洋流 · ${currents.model} ${currents.resolutionDegrees}° ${currents.sampleDate}`,
+            link: { label: currents.attribution, url: currents.attributionUrl },
+          }
+        : { id: 'currents', text: `洋流教学数据 · ${data.currents.sampleDate}` },
+    );
   }
   if (layers.clouds) {
     attributions.push({
@@ -134,7 +166,7 @@ export function getEarthScienceAttributions(
   if (layers.wind) {
     attributions.push({
       id: 'wind',
-      text: `视觉风向 · GFS 速度快照 ${data.windSource.sampleDate}`,
+      text: `实际风向 · GFS 10m 风场 ${data.windSource.sampleDate}`,
       link: { label: data.windSource.attribution, url: data.windSource.attributionUrl },
     });
   }
@@ -186,13 +218,40 @@ export function sampleWindGrid(grid: EarthWindVectorGrid, lat: number, lng: numb
   return { u, v, speed: Math.hypot(u, v) };
 }
 
-export function advanceWindParticle(
+export function sampleOceanCurrentGrid(grid: EarthWindVectorGrid, lat: number, lng: number): WindVectorSample {
+  const clampedLat = Math.max(-90, Math.min(90, lat));
+  const normalizedLng = ((((lng - grid.lon0) % 360) + 360) % 360) + grid.lon0;
+  const x = (normalizedLng - grid.lon0) / grid.dx;
+  const y = (clampedLat - grid.lat0) / grid.dy;
+  const x0 = Math.floor(x);
+  const y0 = Math.max(0, Math.min(grid.ny - 1, Math.floor(y)));
+  const y1 = Math.min(grid.ny - 1, y0 + 1);
+  const x1 = (x0 + 1) % grid.nx;
+  const wrappedX0 = ((x0 % grid.nx) + grid.nx) % grid.nx;
+  const fillValue = grid.fillValue ?? -32767;
+  const indices = [y0 * grid.nx + wrappedX0, y0 * grid.nx + x1, y1 * grid.nx + wrappedX0, y1 * grid.nx + x1];
+  let uTotal = 0;
+  let vTotal = 0;
+  let validCount = 0;
+  for (const index of indices) {
+    const rawU = grid.u[index];
+    const rawV = grid.v[index];
+    if (rawU === fillValue || rawV === fillValue) return { u: 0, v: 0, speed: 0 };
+    uTotal += rawU;
+    vTotal += rawV;
+    validCount += 1;
+  }
+  const u = uTotal / validCount / grid.scale;
+  const v = vTotal / validCount / grid.scale;
+  return { u, v, speed: Math.hypot(u, v) };
+}
+
+function advanceParticleFromSample(
   particle: WindParticleState,
-  grid: EarthWindVectorGrid,
+  sample: WindVectorSample,
   deltaSeconds: number,
-  timeScale = WIND_VISUAL_TIME_SCALE,
+  timeScale: number,
 ): WindParticleState & WindVectorSample {
-  const sample = sampleWindGrid(grid, particle.lat, particle.lng);
   const age = particle.age + deltaSeconds;
   if (sample.speed < 1e-6) {
     return { ...particle, age, ...sample };
@@ -207,6 +266,26 @@ export function advanceWindParticle(
   return { ...particle, age, lat, lng, ...sample };
 }
 
+export function advanceWindParticle(
+  particle: WindParticleState,
+  grid: EarthWindVectorGrid,
+  deltaSeconds: number,
+  timeScale = WIND_VISUAL_TIME_SCALE,
+): WindParticleState & WindVectorSample {
+  const sample = sampleWindGrid(grid, particle.lat, particle.lng);
+  return advanceParticleFromSample(particle, sample, deltaSeconds, timeScale);
+}
+
+export function advanceOceanCurrentParticle(
+  particle: WindParticleState,
+  grid: EarthWindVectorGrid,
+  deltaSeconds: number,
+  timeScale = 18_000,
+): WindParticleState & WindVectorSample {
+  const sample = sampleOceanCurrentGrid(grid, particle.lat, particle.lng);
+  return advanceParticleFromSample(particle, sample, deltaSeconds, timeScale);
+}
+
 let scienceDataPromise: Promise<EarthScienceData> | null = null;
 
 function loadScienceData(signal: AbortSignal): Promise<EarthScienceData> {
@@ -215,7 +294,8 @@ function loadScienceData(signal: AbortSignal): Promise<EarthScienceData> {
     fetch('/earth/city-lights.json'),
     fetch('/earth/gfs-wind-snapshot.json'),
     fetch('/earth/visual-wind-field.json'),
-  ]).then(async ([scienceResponse, cityResponse, windResponse, visualWindResponse]) => {
+    fetch('/earth/ocean-currents.json').catch(() => null),
+  ]).then(async ([scienceResponse, cityResponse, windResponse, visualWindResponse, oceanCurrentsResponse]) => {
     if (!scienceResponse.ok) throw new Error(`Earth science layer data failed: ${scienceResponse.status}`);
     if (!cityResponse.ok) throw new Error(`Earth city light data failed: ${cityResponse.status}`);
     if (!windResponse.ok) throw new Error(`Earth wind snapshot data failed: ${windResponse.status}`);
@@ -224,7 +304,9 @@ function loadScienceData(signal: AbortSignal): Promise<EarthScienceData> {
     const cityLights = (await cityResponse.json()) as NonNullable<EarthScienceData['cityLights']>;
     const windSource = (await windResponse.json()) as EarthWindSnapshot;
     const visualWind = (await visualWindResponse.json()) as EarthVisualWindField;
-    return { ...science, cityLights, windSource, visualWind };
+    const oceanCurrents =
+      oceanCurrentsResponse?.ok === true ? ((await oceanCurrentsResponse.json()) as EarthOceanCurrentSnapshot) : null;
+    return { ...science, cityLights, windSource, oceanCurrents, visualWind };
   });
   return scienceDataPromise.then((data) => {
     if (signal.aborted) throw new DOMException('Layer load aborted', 'AbortError');

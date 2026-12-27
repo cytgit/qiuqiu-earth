@@ -11,3 +11,5 @@ pnpm-lock.yaml
 docs/delivery/screenshots/
 docs/superpowers/
 public/earth/gfs-wind-snapshot.json
+
+public/earth/ocean-currents.json

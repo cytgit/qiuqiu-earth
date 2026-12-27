@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import type { GlobeMethods } from 'react-globe.gl';
-import { advanceWindParticle, sampleWindGrid } from './earthScience';
+import {
+  advanceOceanCurrentParticle,
+  advanceWindParticle,
+  sampleOceanCurrentGrid,
+  sampleWindGrid,
+} from './earthScience';
 import type {
   EarthCityLight,
   EarthPathDatum,
@@ -251,10 +256,26 @@ export function getEarthPathColor(
 ): string | string[] {
   const glow = path.id.endsWith('-glow');
   if (path.layer === 'currents') {
-    if (glow) return path.kind === 'warm' ? 'rgba(255, 118, 91, 0.2)' : 'rgba(79, 204, 239, 0.18)';
-    return path.kind === 'warm'
-      ? ['rgba(255, 210, 160, 0.28)', 'rgba(255, 131, 104, 1)', 'rgba(255, 232, 184, 0.78)']
-      : ['rgba(102, 190, 222, 0.24)', 'rgba(90, 211, 236, 0.98)', 'rgba(202, 250, 255, 0.68)'];
+    const warm = path.kind === 'warm';
+    if (interaction === 'selected') {
+      if (glow) return warm ? 'rgba(255, 127, 91, 0.42)' : 'rgba(75, 218, 244, 0.4)';
+      return warm
+        ? ['rgba(255, 180, 118, 0.72)', 'rgba(255, 238, 207, 1)', 'rgba(255, 151, 112, 0.92)']
+        : ['rgba(111, 218, 242, 0.72)', 'rgba(226, 255, 255, 1)', 'rgba(87, 206, 235, 0.92)'];
+    }
+    if (interaction === 'hovered') {
+      if (glow) return warm ? 'rgba(255, 127, 91, 0.24)' : 'rgba(75, 218, 244, 0.22)';
+      return warm
+        ? ['rgba(255, 147, 104, 0.42)', 'rgba(255, 220, 178, 0.94)', 'rgba(255, 126, 94, 0.64)']
+        : ['rgba(83, 203, 230, 0.38)', 'rgba(189, 249, 255, 0.92)', 'rgba(71, 187, 218, 0.62)'];
+    }
+    return glow
+      ? warm
+        ? 'rgba(255, 118, 91, 0)'
+        : 'rgba(79, 204, 239, 0)'
+      : warm
+        ? 'rgba(255, 138, 104, 0)'
+        : 'rgba(82, 205, 234, 0)';
   }
   if (path.layer === 'wind') return 'rgba(183, 245, 232, 0.4)';
   if (path.layer === 'rivers') {
@@ -316,7 +337,7 @@ export function getEarthPathStrokeWidth(
   reducedMotion = false,
 ): number {
   const baseStroke = getEarthPathMotion(path, reducedMotion).stroke;
-  if (path.layer !== 'rivers' && path.layer !== 'lakes') return baseStroke;
+  if (path.layer !== 'rivers' && path.layer !== 'lakes' && path.layer !== 'currents') return baseStroke;
   if (interaction === 'selected') return baseStroke * 1.9;
   if (interaction === 'hovered') return baseStroke * 1.5;
   return baseStroke;
@@ -437,65 +458,349 @@ export function updateFlowParticleSystem(system: FlowParticleSystem, globe: Glob
   system.points.geometry.attributes.position.needsUpdate = true;
 }
 
-export type WindParticleSystem = {
+export type FlowFieldMode = 'wind' | 'current';
+
+type FlowFieldConfig = {
+  particleCount: number;
+  altitude: number;
+  trailSegments: number;
+  trailSampleSeconds: number;
+  fieldSeedCount: number;
+  fieldSegments: number;
+  fieldStepSeconds: number;
+  timeScale: number;
+  minimumSpeed: number;
+  pointSizeMin: number;
+  pointSizeMax: number;
+  pointScale: number;
+  speedNormalization: number;
+};
+
+type FlowFieldParticleSystemBase = {
+  mode: FlowFieldMode;
+  object: THREE.Group;
   points: THREE.Points;
+  trails: THREE.LineSegments;
+  fieldTrails: THREE.LineSegments;
   material: THREE.ShaderMaterial;
+  trailMaterial: THREE.ShaderMaterial;
   seeds: WindParticleState[];
   positions: Float32Array;
+  colors: Float32Array;
+  trailPositions: Float32Array;
+  trailColors: Float32Array;
+  trailOpacities: Float32Array;
+  histories: Array<Array<[number, number]>>;
   grid: EarthWindVectorGrid;
   speeds: Float32Array;
   lastTime: number | null;
+  trailLastTime: number | null;
   random: () => number;
+  config: FlowFieldConfig;
 };
 
-const WIND_PARTICLE_COUNT = 1_400;
-const WIND_PARTICLE_ALTITUDE = 0.018;
+export type WindParticleSystem = FlowFieldParticleSystemBase & { mode: 'wind' };
+export type OceanCurrentParticleSystem = FlowFieldParticleSystemBase & { mode: 'current' };
+export type FlowFieldParticleSystem = WindParticleSystem | OceanCurrentParticleSystem;
 
-function createWindSeed(random: () => number): WindParticleState {
-  const lat = (Math.asin(2 * random() - 1) * 180) / Math.PI;
-  return {
-    lat: Math.max(-88, Math.min(88, lat)),
-    lng: random() * 360 - 180,
-    age: 0,
-    lifetime: 18 + random() * 28,
-    phase: random() * Math.PI * 2,
-  };
+const WIND_CONFIG: FlowFieldConfig = {
+  particleCount: 1_800,
+  altitude: 0.018,
+  trailSegments: 6,
+  trailSampleSeconds: 0.95,
+  fieldSeedCount: 900,
+  fieldSegments: 9,
+  fieldStepSeconds: 1.05,
+  timeScale: 10_800,
+  minimumSpeed: 0.03,
+  pointSizeMin: 1.0,
+  pointSizeMax: 1.45,
+  pointScale: 1,
+  speedNormalization: 22,
+};
+const CURRENT_CONFIG: FlowFieldConfig = {
+  particleCount: 2_000,
+  altitude: 0.014,
+  trailSegments: 6,
+  trailSampleSeconds: 8,
+  fieldSeedCount: 1_200,
+  fieldSegments: 9,
+  fieldStepSeconds: 10,
+  timeScale: 42_000,
+  minimumSpeed: 0.01,
+  pointSizeMin: 0.95,
+  pointSizeMax: 1.35,
+  pointScale: 1.24,
+  speedNormalization: 0.8,
+};
+const WIND_FIELD_GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+const WIND_SLOW_COLOR = new THREE.Color('#5cd1cc');
+const WIND_MEDIUM_COLOR = new THREE.Color('#b8f5e8');
+const WIND_FAST_COLOR = new THREE.Color('#f2ffff');
+const CURRENT_COLD_COLOR = new THREE.Color('#58d8e9');
+const CURRENT_WARM_COLOR = new THREE.Color('#ff9679');
+const CURRENT_FAST_COLOR = new THREE.Color('#fff1dc');
+
+function sampleFlowGrid(mode: FlowFieldMode, grid: EarthWindVectorGrid, lat: number, lng: number) {
+  return mode === 'current' ? sampleOceanCurrentGrid(grid, lat, lng) : sampleWindGrid(grid, lat, lng);
 }
 
-function writeWindPosition(positions: Float32Array, index: number, seed: WindParticleState, globe: GlobeMethods) {
-  const coords = globe.getCoords(seed.lat, seed.lng, WIND_PARTICLE_ALTITUDE);
-  positions[index * 3] = coords.x;
-  positions[index * 3 + 1] = coords.y;
-  positions[index * 3 + 2] = coords.z;
+function advanceFlowParticle(
+  mode: FlowFieldMode,
+  particle: WindParticleState,
+  grid: EarthWindVectorGrid,
+  deltaSeconds: number,
+  timeScale: number,
+) {
+  return mode === 'current'
+    ? advanceOceanCurrentParticle(particle, grid, deltaSeconds, timeScale)
+    : advanceWindParticle(particle, grid, deltaSeconds, timeScale);
 }
 
-export function createWindParticleSystem(
+function createFlowSeed(mode: FlowFieldMode, grid: EarthWindVectorGrid, random: () => number): WindParticleState {
+  let seed: WindParticleState = { lat: 0, lng: 0, age: 0, lifetime: 18, phase: 0 };
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const lat = (Math.asin(2 * random() - 1) * 180) / Math.PI;
+    seed = {
+      lat: Math.max(-88, Math.min(88, lat)),
+      lng: random() * 360 - 180,
+      age: 0,
+      lifetime: mode === 'current' ? 24 + random() * 34 : 18 + random() * 28,
+      phase: random() * Math.PI * 2,
+    };
+    if (sampleFlowGrid(mode, grid, seed.lat, seed.lng).speed >= (mode === 'current' ? 0.015 : 0.03)) break;
+  }
+  return seed;
+}
+
+function getWindColor(speed: number, target = new THREE.Color()) {
+  const mediumMix = THREE.MathUtils.smoothstep(speed, 2, 10);
+  const fastMix = THREE.MathUtils.smoothstep(speed, 10, 22);
+  return target.copy(WIND_SLOW_COLOR).lerp(WIND_MEDIUM_COLOR, mediumMix).lerp(WIND_FAST_COLOR, fastMix);
+}
+
+function getCurrentColor(lat: number, v: number, speed: number, target = new THREE.Color()) {
+  const hemisphere = lat < 0 ? -1 : 1;
+  const meridionalFraction = speed > 0.01 ? (v * hemisphere) / speed : 0;
+  const warmMix = THREE.MathUtils.smoothstep(meridionalFraction, 0.12, 0.55);
+  target.copy(CURRENT_COLD_COLOR).lerp(CURRENT_WARM_COLOR, warmMix);
+  return target.lerp(CURRENT_FAST_COLOR, Math.min(speed / 1.2, 1) * 0.16);
+}
+
+function getFlowColor(mode: FlowFieldMode, speed: number, lat: number, v: number, target = new THREE.Color()) {
+  return mode === 'current' ? getCurrentColor(lat, v, speed, target) : getWindColor(speed, target);
+}
+
+function writeFlowPosition(
+  system: FlowFieldParticleSystem,
+  index: number,
+  seed: WindParticleState,
+  globe: GlobeMethods,
+) {
+  const coords = globe.getCoords(seed.lat, seed.lng, system.config.altitude);
+  system.positions[index * 3] = coords.x;
+  system.positions[index * 3 + 1] = coords.y;
+  system.positions[index * 3 + 2] = coords.z;
+  getFlowColor(
+    system.mode,
+    system.speeds[index],
+    seed.lat,
+    sampleFlowGrid(system.mode, system.grid, seed.lat, seed.lng).v,
+  ).toArray(system.colors, index * 3);
+}
+
+function traceFlowHistory(
+  mode: FlowFieldMode,
+  seed: WindParticleState,
+  grid: EarthWindVectorGrid,
+  trailSegments: number,
+  sampleSeconds: number,
+  timeScale: number,
+): Array<[number, number]> {
+  const history: Array<[number, number]> = [];
+  let state = { ...seed, age: 0 };
+  for (let index = 0; index < trailSegments + 1; index += 1) {
+    history.unshift([state.lat, state.lng]);
+    state = advanceFlowParticle(mode, state, grid, -sampleSeconds, timeScale);
+  }
+  return history;
+}
+
+function writeFlowTrail(system: FlowFieldParticleSystem, index: number, globe: GlobeMethods) {
+  const history = system.histories[index];
+  const seed = system.seeds[index];
+  const speed = system.speeds[index];
+  const color = getFlowColor(
+    system.mode,
+    speed,
+    seed.lat,
+    sampleFlowGrid(system.mode, system.grid, seed.lat, seed.lng).v,
+  );
+  const speedBrightness = 0.7 + Math.min(speed / (system.mode === 'current' ? 0.8 : 24), 1) * 0.3;
+  for (let segment = 0; segment < system.config.trailSegments; segment += 1) {
+    const offset = (index * system.config.trailSegments + segment) * 2;
+    const [startLat, startLng] = history[segment];
+    const [endLat, endLng] = history[segment + 1];
+    const start = globe.getCoords(startLat, startLng, system.config.altitude);
+    const end = globe.getCoords(endLat, endLng, system.config.altitude);
+    system.trailPositions.set([start.x, start.y, start.z, end.x, end.y, end.z], offset * 3);
+    color.toArray(system.trailColors, offset * 3);
+    color.toArray(system.trailColors, (offset + 1) * 3);
+    const tailProgress = segment / system.config.trailSegments;
+    const headProgress = (segment + 1) / system.config.trailSegments;
+    const trailScale = system.mode === 'current' ? 1.55 : 1;
+    system.trailOpacities[offset] = (0.015 + tailProgress ** 1.7 * 0.48) * speedBrightness * trailScale;
+    system.trailOpacities[offset + 1] = (0.025 + headProgress ** 1.7 * 0.66) * speedBrightness * trailScale;
+  }
+}
+
+function createFlowTrailMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {},
+    vertexShader: `
+      attribute float aAlpha;
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        vColor = color;
+        vAlpha = aAlpha;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        gl_FragColor = vec4(vColor, vAlpha);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    vertexColors: true,
+  });
+}
+
+function createFlowFieldTrails(
+  mode: FlowFieldMode,
   grid: EarthWindVectorGrid,
   globe: GlobeMethods,
-  count = WIND_PARTICLE_COUNT,
-  random: () => number = Math.random,
-): WindParticleSystem {
+  config: FlowFieldConfig,
+) {
+  const seeds: WindParticleState[] = [];
+  if (mode === 'wind') {
+    const latitudeExtent = 0.975;
+    for (let index = 0; index < config.fieldSeedCount; index += 1) {
+      const z = -latitudeExtent + (2 * latitudeExtent * (index + 0.5)) / config.fieldSeedCount;
+      const lat = (Math.asin(z) * 180) / Math.PI;
+      const lng = (((((index * WIND_FIELD_GOLDEN_ANGLE * 180) / Math.PI + 180) % 360) + 360) % 360) - 180;
+      seeds.push({ lat, lng, age: 0, lifetime: 999, phase: 0 });
+    }
+  } else {
+    let candidate = 0;
+    while (seeds.length < config.fieldSeedCount && candidate < config.fieldSeedCount * 12) {
+      const seed = createFlowSeed(mode, grid, () => {
+        const value = Math.sin((candidate + 1) * 12.9898 + seeds.length * 78.233) * 43758.5453;
+        return value - Math.floor(value);
+      });
+      if (sampleFlowGrid(mode, grid, seed.lat, seed.lng).speed >= config.minimumSpeed) seeds.push(seed);
+      candidate += 1;
+    }
+  }
+
+  const positions = new Float32Array(seeds.length * config.fieldSegments * 2 * 3);
+  const colors = new Float32Array(seeds.length * config.fieldSegments * 2 * 3);
+  const alphas = new Float32Array(seeds.length * config.fieldSegments * 2);
+
+  for (let index = 0; index < seeds.length; index += 1) {
+    let state = seeds[index];
+    for (let segment = 0; segment < config.fieldSegments; segment += 1) {
+      const sample = sampleFlowGrid(mode, grid, state.lat, state.lng);
+      if (sample.speed < config.minimumSpeed) break;
+      const next = advanceFlowParticle(mode, state, grid, config.fieldStepSeconds, config.timeScale);
+      const start = globe.getCoords(state.lat, state.lng, config.altitude);
+      const end = globe.getCoords(next.lat, next.lng, config.altitude);
+      const offset = (index * config.fieldSegments + segment) * 2;
+      positions.set([start.x, start.y, start.z, end.x, end.y, end.z], offset * 3);
+      const color = getFlowColor(mode, sample.speed, state.lat, sample.v);
+      color.toArray(colors, offset * 3);
+      color.toArray(colors, (offset + 1) * 3);
+      const tailProgress = segment / config.fieldSegments;
+      const headProgress = (segment + 1) / config.fieldSegments;
+      const trailScale = mode === 'current' ? 2.15 : 1;
+      alphas[offset] = (0.022 + tailProgress ** 1.4 * 0.11) * trailScale;
+      alphas[offset + 1] = (0.034 + headProgress ** 1.4 * 0.15) * trailScale;
+      state = next;
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
+  return geometry;
+}
+
+function createFlowFieldParticleSystem(
+  mode: FlowFieldMode,
+  grid: EarthWindVectorGrid,
+  globe: GlobeMethods,
+  config: FlowFieldConfig,
+  count: number,
+  random: () => number,
+): FlowFieldParticleSystem {
   const particleCount = Math.max(1, count);
   const positions = new Float32Array(particleCount * 3);
+  const colors = new Float32Array(particleCount * 3);
+  const trailPositions = new Float32Array(particleCount * config.trailSegments * 2 * 3);
+  const trailColors = new Float32Array(particleCount * config.trailSegments * 2 * 3);
+  const trailOpacities = new Float32Array(particleCount * config.trailSegments * 2);
   const speeds = new Float32Array(particleCount);
   const sizes = new Float32Array(particleCount);
   const phases = new Float32Array(particleCount);
   const alphas = new Float32Array(particleCount);
   const seeds: WindParticleState[] = [];
+  const histories: Array<Array<[number, number]>> = [];
+
+  const trailGeometry = new THREE.BufferGeometry();
+  trailGeometry.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+  trailGeometry.setAttribute('color', new THREE.BufferAttribute(trailColors, 3));
+  trailGeometry.setAttribute('aAlpha', new THREE.BufferAttribute(trailOpacities, 1));
+
+  const trailMaterial = createFlowTrailMaterial();
+  const fieldTrails = new THREE.LineSegments(createFlowFieldTrails(mode, grid, globe, config), trailMaterial);
+  fieldTrails.frustumCulled = false;
+  fieldTrails.renderOrder = 3;
+  fieldTrails.raycast = () => undefined;
 
   for (let index = 0; index < particleCount; index += 1) {
-    const seed = createWindSeed(random);
-    const sample = sampleWindGrid(grid, seed.lat, seed.lng);
+    const seed = createFlowSeed(mode, grid, random);
+    const sample = sampleFlowGrid(mode, grid, seed.lat, seed.lng);
     seeds.push(seed);
     speeds[index] = sample.speed;
-    sizes[index] = 1.35 + random() * 0.85;
+    sizes[index] = config.pointSizeMin + random() * (config.pointSizeMax - config.pointSizeMin);
     phases[index] = seed.phase;
-    alphas[index] = 0.55 + random() * 0.35;
-    writeWindPosition(positions, index, seed, globe);
+    alphas[index] = 0.45 + random() * 0.3;
+    histories[index] = traceFlowHistory(
+      mode,
+      seed,
+      grid,
+      config.trailSegments,
+      config.trailSampleSeconds,
+      config.timeScale,
+    );
+    writeFlowPosition(
+      { mode, grid, seeds, speeds, positions, colors, config } as FlowFieldParticleSystem,
+      index,
+      seed,
+      globe,
+    );
   }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geometry.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
   geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
   geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
@@ -505,6 +810,8 @@ export function createWindParticleSystem(
     uniforms: {
       time: { value: 0 },
       opacity: { value: 0 },
+      pointScale: { value: config.pointScale },
+      speedNormalization: { value: config.speedNormalization },
     },
     vertexShader: `
       attribute float aSpeed;
@@ -513,19 +820,17 @@ export function createWindParticleSystem(
       attribute float aAlpha;
       uniform float time;
       uniform float opacity;
+      uniform float pointScale;
+      uniform float speedNormalization;
       varying vec3 vColor;
       varying float vAlpha;
       void main() {
-        float speedRatio = clamp(aSpeed / 24.0, 0.0, 1.0);
-        vec3 slowColor = vec3(0.36, 0.82, 0.80);
-        vec3 mediumColor = vec3(0.72, 0.96, 0.91);
-        vec3 fastColor = vec3(0.95, 1.0, 1.0);
-        vColor = mix(slowColor, mediumColor, smoothstep(0.0, 8.0, aSpeed));
-        vColor = mix(vColor, fastColor, smoothstep(10.0, 24.0, aSpeed));
+        float speedRatio = clamp(aSpeed / speedNormalization, 0.0, 1.0);
+        vColor = color;
         float shimmer = 0.92 + 0.08 * sin(time * 0.0011 + aPhase);
-        vAlpha = opacity * aAlpha * (0.42 + speedRatio * 0.58) * shimmer;
+        vAlpha = opacity * aAlpha * (0.30 + speedRatio * 0.50) * shimmer;
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = aSize * (0.82 + speedRatio * 0.36) * (300.0 / max(90.0, -mvPosition.z));
+        gl_PointSize = aSize * (0.82 + speedRatio * 0.36) * pointScale * (300.0 / max(90.0, -mvPosition.z));
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
@@ -536,45 +841,143 @@ export function createWindParticleSystem(
         float distanceToCenter = length(gl_PointCoord - vec2(0.5));
         if (distanceToCenter > 0.5) discard;
         float glow = pow(1.0 - distanceToCenter * 2.0, 2.2);
-        gl_FragColor = vec4(vColor * (0.82 + glow * 1.35), glow * vAlpha);
+        gl_FragColor = vec4(vColor * (0.55 + glow * 1.0), glow * vAlpha);
       }
     `,
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    vertexColors: true,
   });
 
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
   points.renderOrder = 5;
   points.raycast = () => undefined;
-  return { points, material, seeds, positions, speeds, lastTime: null, random, grid };
+  const trails = new THREE.LineSegments(trailGeometry, trailMaterial);
+  trails.frustumCulled = false;
+  trails.renderOrder = 4;
+  trails.raycast = () => undefined;
+  const object = new THREE.Group();
+  object.add(fieldTrails, trails, points);
+
+  const system = {
+    mode,
+    object,
+    points,
+    trails,
+    fieldTrails,
+    material,
+    trailMaterial,
+    seeds,
+    positions,
+    colors,
+    trailPositions,
+    trailColors,
+    trailOpacities,
+    histories,
+    speeds,
+    lastTime: null,
+    trailLastTime: null,
+    random,
+    grid,
+    config,
+  } as FlowFieldParticleSystem;
+  for (let index = 0; index < particleCount; index += 1) writeFlowTrail(system, index, globe);
+  return system;
 }
 
-export function updateWindParticleSystem(system: WindParticleSystem, globe: GlobeMethods, time: number) {
+export function createWindParticleSystem(
+  grid: EarthWindVectorGrid,
+  globe: GlobeMethods,
+  count = WIND_CONFIG.particleCount,
+  random: () => number = Math.random,
+): WindParticleSystem {
+  return createFlowFieldParticleSystem('wind', grid, globe, WIND_CONFIG, count, random) as WindParticleSystem;
+}
+
+export function createOceanCurrentParticleSystem(
+  grid: EarthWindVectorGrid,
+  globe: GlobeMethods,
+  count = CURRENT_CONFIG.particleCount,
+  random: () => number = Math.random,
+): OceanCurrentParticleSystem {
+  return createFlowFieldParticleSystem(
+    'current',
+    grid,
+    globe,
+    CURRENT_CONFIG,
+    count,
+    random,
+  ) as OceanCurrentParticleSystem;
+}
+
+export function updateFlowFieldParticleSystem(system: FlowFieldParticleSystem, globe: GlobeMethods, time: number) {
   if (system.lastTime === null) {
     system.lastTime = time;
+    system.trailLastTime = time;
     return;
   }
   const deltaSeconds = Math.max(0, Math.min(0.12, (time - system.lastTime) / 1000));
   system.lastTime = time;
   if (deltaSeconds === 0) return;
 
+  const updateTrails =
+    system.trailLastTime === null || time - system.trailLastTime >= system.config.trailSampleSeconds * 1000;
+  let trailsDirty = false;
+
   for (let index = 0; index < system.seeds.length; index += 1) {
     let seed = system.seeds[index];
-    const stepped = advanceWindParticle(seed, system.grid, deltaSeconds);
+    const stepped = advanceFlowParticle(system.mode, seed, system.grid, deltaSeconds, system.config.timeScale);
     seed = { lat: stepped.lat, lng: stepped.lng, age: stepped.age, lifetime: seed.lifetime, phase: seed.phase };
-    if (stepped.age >= seed.lifetime || stepped.speed < 0.03) {
-      seed = createWindSeed(system.random);
+    let reset = false;
+    if (stepped.age >= seed.lifetime || stepped.speed < system.config.minimumSpeed) {
+      seed = createFlowSeed(system.mode, system.grid, system.random);
+      system.histories[index] = traceFlowHistory(
+        system.mode,
+        seed,
+        system.grid,
+        system.config.trailSegments,
+        system.config.trailSampleSeconds,
+        system.config.timeScale,
+      );
+      reset = true;
     }
     system.seeds[index] = seed;
-    const sample = sampleWindGrid(system.grid, seed.lat, seed.lng);
+    const sample = sampleFlowGrid(system.mode, system.grid, seed.lat, seed.lng);
     system.speeds[index] = sample.speed;
-    writeWindPosition(system.positions, index, seed, globe);
+    writeFlowPosition(system, index, seed, globe);
+    if (reset || updateTrails) {
+      if (!reset) {
+        system.histories[index].shift();
+        system.histories[index].push([seed.lat, seed.lng]);
+      }
+      writeFlowTrail(system, index, globe);
+      trailsDirty = true;
+    }
   }
 
   system.points.geometry.attributes.position.needsUpdate = true;
+  system.points.geometry.attributes.color.needsUpdate = true;
   system.points.geometry.attributes.aSpeed.needsUpdate = true;
+  if (trailsDirty) {
+    system.trails.geometry.attributes.position.needsUpdate = true;
+    system.trails.geometry.attributes.color.needsUpdate = true;
+    system.trails.geometry.attributes.aAlpha.needsUpdate = true;
+  }
+  if (updateTrails) system.trailLastTime = time;
+}
+
+export function updateWindParticleSystem(system: WindParticleSystem, globe: GlobeMethods, time: number) {
+  updateFlowFieldParticleSystem(system, globe, time);
+}
+
+export function updateOceanCurrentParticleSystem(
+  system: OceanCurrentParticleSystem,
+  globe: GlobeMethods,
+  time: number,
+) {
+  updateFlowFieldParticleSystem(system, globe, time);
 }
 
 export function cityLightSeed(point: EarthCityLight): number {

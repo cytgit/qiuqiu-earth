@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import scienceLayersData from '../../../public/earth/science-layers.json';
 import gfsWindSnapshotData from '../../../public/earth/gfs-wind-snapshot.json';
+import oceanCurrentsData from '../../../public/earth/ocean-currents.json';
 import visualWindData from '../../../public/earth/visual-wind-field.json';
 import {
+  advanceOceanCurrentParticle,
   advanceWindParticle,
   getEarthScienceAttributions,
+  sampleOceanCurrentGrid,
   sampleWindGrid,
   type EarthScienceData,
   type EarthWindVectorGrid,
@@ -13,6 +16,7 @@ import {
 const earthScienceData = {
   ...scienceLayersData,
   windSource: gfsWindSnapshotData,
+  oceanCurrents: oceanCurrentsData,
   visualWind: visualWindData,
 } as unknown as EarthScienceData;
 
@@ -34,7 +38,11 @@ describe('earth science attribution contract', () => {
       wind: false,
     });
     expect(defaultAttributions.map((item) => item.id)).toEqual(['currents', 'clouds']);
-    expect(defaultAttributions[0].text).toBe('洋流教学数据 · 2014-01-31');
+    expect(defaultAttributions[0].text).toBe('实际洋流 · GLORYS12V1 0.5° 2026-10');
+    expect(defaultAttributions[0].link).toEqual({
+      label: 'E.U. Copernicus Marine Service Information (CMEMS)',
+      url: 'https://data.marine.copernicus.eu/product/GLOBAL_MULTIYEAR_PHY_001_030/description',
+    });
     expect(defaultAttributions[1].link).toEqual({
       label: 'Solar System Scope · CC BY 4.0',
       url: 'https://www.solarsystemscope.com/textures/',
@@ -56,6 +64,54 @@ describe('earth science attribution contract', () => {
       label: 'Weather data by Open-Meteo.com',
       url: 'https://open-meteo.com/',
     });
+  });
+});
+
+describe('CMEMS ocean-current snapshot contract', () => {
+  it('ships a 0.5 degree GLORYS12V1 surface-current grid with licence metadata', () => {
+    expect(oceanCurrentsData.product).toBe('GLOBAL_MULTIYEAR_PHY_001_030');
+    expect(oceanCurrentsData.model).toBe('GLORYS12V1');
+    expect(oceanCurrentsData.sampleDate).toBe('2026-10');
+    expect(oceanCurrentsData.resolutionDegrees).toBe(0.5);
+    expect(oceanCurrentsData.license).toContain('Copernicus Marine');
+    expect(oceanCurrentsData.grid.nx).toBe(720);
+    expect(oceanCurrentsData.grid.ny).toBe(340);
+    expect(oceanCurrentsData.grid.lon0).toBe(-179.75);
+    expect(oceanCurrentsData.grid.lat0).toBe(89.75);
+    expect(oceanCurrentsData.grid.dx).toBe(0.5);
+    expect(oceanCurrentsData.grid.dy).toBe(-0.5);
+    expect(oceanCurrentsData.grid.scale).toBe(1000);
+    expect(oceanCurrentsData.grid.fillValue).toBe(-32767);
+    expect(oceanCurrentsData.grid.u).toHaveLength(720 * 340);
+    expect(oceanCurrentsData.grid.v).toHaveLength(720 * 340);
+    expect(oceanCurrentsData.stats.validCells).toBeGreaterThan(170_000);
+    expect(oceanCurrentsData.stats.meanSpeed).toBeGreaterThan(0.1);
+    expect(oceanCurrentsData.stats.maxSpeed).toBeGreaterThan(1);
+  });
+
+  it('advances only through valid U/V ocean cells and stops at the land mask', () => {
+    const grid: EarthWindVectorGrid = {
+      nx: 2,
+      ny: 2,
+      lon0: 0,
+      lat0: 90,
+      dx: 180,
+      dy: -180,
+      scale: 1000,
+      fillValue: -32767,
+      u: [1000, 1000, 1000, 1000],
+      v: [0, 0, 0, 0],
+    };
+
+    const sample = sampleOceanCurrentGrid(grid, 45, 0);
+    expect(sample.u).toBe(1);
+    expect(sample.speed).toBe(1);
+
+    const step = advanceOceanCurrentParticle({ lat: 0, lng: 0, age: 0, lifetime: 100, phase: 0 }, grid, 1, 18_000);
+    expect(step.lng).toBeGreaterThan(0);
+
+    grid.u[0] = -32767;
+    expect(sampleOceanCurrentGrid(grid, 45, 0)).toEqual({ u: 0, v: 0, speed: 0 });
   });
 });
 

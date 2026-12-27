@@ -10,6 +10,7 @@ The MIT license in `LICENSE` applies to the original source code and original pr
 - NASA Moon and Earth reference material. NASA media usage guidelines apply. Source: <https://www.nasa.gov/nasa-brand-center/images-and-media/>.
 - NASA EOSDIS GIBS cloud products are retained only as an experimental, non-runtime data pipeline under `scripts/experiments/` and `experiments/`. The default application uses the bundled Solar System Scope cloud texture. Experimental data attribution when generated: `NASA EOSDIS GIBS / MODIS Aqua`. Source: <https://gibs.earthdata.nasa.gov/>. Usage guidelines: <https://www.nasa.gov/nasa-brand-center/images-and-media/>.
 - Unified GFS wind snapshot via Open-Meteo: `10m + 850/700/500 hPa`, snapshot time `2026-12-16T10:00`. Data license: CC BY 4.0. Attribution: `Weather data by Open-Meteo.com`. Source: <https://open-meteo.com/>; license: <https://open-meteo.com/en/licence>.
+- Copernicus Marine `GLOBAL_MULTIYEAR_PHY_001_030` / GLORYS12V1 surface currents, snapshot month `2026-10`, downsampled offline to a 0.5° vector grid and distributed under the Copernicus Marine Service Commitments and Licence. Attribution: `E.U. Copernicus Marine Service Information (CMEMS)`. Source: <https://data.marine.copernicus.eu/product/GLOBAL_MULTIYEAR_PHY_001_030/description>; license: <https://marine.copernicus.eu/user-corner/service-commitments-and-licence>.
 - Solar Wanderer code reference for the sun shader model. Source: <https://github.com/hyqzz/Solar-Wanderer>. License: MIT. The project uses an adapted implementation, not a direct runtime dependency.
 
 ## Wildlife photography and cutout assets
@@ -23,7 +24,7 @@ CC BY and CC BY-SA assets remain under their original licenses. The repository's
 
 ## Earth science sample data
 
-- OSCAR surface-current sample and NCEP GFS background-streamline sample, as prepared by [`cambecc/earth`](https://github.com/cambecc/earth). License: MIT. The bundled sample is dated 2014-01-31 and is used for educational visualization only; moving wind particles use the separate Open-Meteo snapshot above.
+- The legacy OSCAR surface-current and NCEP GFS background-streamline sample prepared by [`cambecc/earth`](https://github.com/cambecc/earth) remains in `science-layers.json` as fallback metadata and selection-only current labels. License: MIT. It is dated 2014-01-31 and is not the default current-flow rendering.
 - Rivers and lakes are derived from Natural Earth physical vectors. Public domain.
 
 ## Audio

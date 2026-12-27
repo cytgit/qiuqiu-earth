@@ -142,11 +142,11 @@ test('earth renders the bundled natural clouds and flowing blue rivers', async (
   await expect(globe).toHaveAttribute('data-rivers', 'on');
   await expect(globe).toHaveAttribute('data-river-motion', 'flowing');
   await expect(globe).toHaveAttribute('data-wind', 'on');
-  await expect(globe).toHaveAttribute('data-wind-render', 'visual-cloud-vector-grid');
+  await expect(globe).toHaveAttribute('data-wind-render', 'trail-vector-field');
   await expect(globe).toHaveAttribute('data-wind-background-lines', 'hidden');
-  await expect(globe).toHaveAttribute('data-wind-level', 'visual-cloud-tangent');
-  await expect(globe).toHaveAttribute('data-wind-source', 'cloud-texture-tangent');
-  await expect(globe).toHaveAttribute('data-wind-grid', '144x72');
+  await expect(globe).toHaveAttribute('data-wind-level', '10m');
+  await expect(globe).toHaveAttribute('data-wind-source', 'gfs-10m');
+  await expect(globe).toHaveAttribute('data-wind-grid', '36x18');
   await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toBeVisible();
   await page.waitForTimeout(900);
   await page.screenshot({
@@ -166,7 +166,7 @@ test('earth renders the bundled natural clouds and flowing blue rivers', async (
   await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-river-motion', 'static');
 });
 
-test('earth wind particles use the cloud-texture visual wind field', async ({ page }) => {
+test('earth wind particles use the GFS 10m trail field', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       'earth-spin:science-layers:v2',
@@ -186,13 +186,16 @@ test('earth wind particles use the cloud-texture visual wind field', async ({ pa
 
   const globe = page.getByTestId('earth-globe');
   await expect(globe).toHaveAttribute('data-wind', 'on');
-  await expect(globe).toHaveAttribute('data-wind-render', 'visual-cloud-vector-grid');
+  await expect(globe).toHaveAttribute('data-wind-render', 'trail-vector-field');
   await expect(globe).toHaveAttribute('data-wind-background-lines', 'hidden');
-  await expect(globe).toHaveAttribute('data-wind-level', 'visual-cloud-tangent');
-  await expect(globe).toHaveAttribute('data-wind-source', 'cloud-texture-tangent');
+  await expect(globe).toHaveAttribute('data-wind-level', '10m');
+  await expect(globe).toHaveAttribute('data-wind-source', 'gfs-10m');
   await expect(globe).toHaveAttribute('data-wind-motion', 'vector-advection');
   await expect(globe).toHaveAttribute('data-wind-source-date', '2026-12-16T10:00');
-  await expect(globe).toHaveAttribute('data-wind-grid', '144x72');
+  await expect(globe).toHaveAttribute('data-wind-grid', '36x18');
+  await expect(page.getByTestId('wind-speed-legend-slow')).toHaveText('≤5 m/s');
+  await expect(page.getByTestId('wind-speed-legend-medium')).toHaveText('5–10 m/s');
+  await expect(page.getByTestId('wind-speed-legend-fast')).toHaveText('>10 m/s');
   await page.waitForTimeout(900);
   await page.screenshot({
     path: 'output/playwright/screenshots/earth-wind-gfs-grid-start.png',
@@ -201,6 +204,41 @@ test('earth wind particles use the cloud-texture visual wind field', async ({ pa
   await page.waitForTimeout(1800);
   await page.screenshot({
     path: 'output/playwright/screenshots/earth-wind-gfs-grid-motion.png',
+    fullPage: true,
+  });
+});
+
+test('earth currents use the GLORYS12V1 surface vector field', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'earth-spin:science-layers:v2',
+      JSON.stringify({
+        dayNight: true,
+        atmosphere: true,
+        clouds: false,
+        currents: true,
+        rivers: false,
+        wind: false,
+        cityLights: false,
+      }),
+    );
+  });
+  await page.goto('/');
+  await enterEarth(page);
+
+  const globe = page.getByTestId('earth-globe');
+  await expect(globe).toHaveAttribute('data-currents', 'on');
+  await expect(globe).toHaveAttribute('data-currents-render', 'cmems-vector-field');
+  await expect(globe).toHaveAttribute('data-currents-source', 'GLORYS12V1');
+  await expect(globe).toHaveAttribute('data-currents-grid', '0.5deg');
+  await expect(globe).toHaveAttribute('data-currents-source-date', '2026-10');
+  await expect(globe).toHaveAttribute('data-current-path-visual', 'selection-only');
+  await expect(globe).toHaveAttribute('data-current-path-count', '12');
+  await expect(globe).toHaveAttribute('data-water-interaction', 'enabled');
+  await expect(page.getByRole('link', { name: 'E.U. Copernicus Marine Service Information (CMEMS)' })).toBeVisible();
+  await page.waitForTimeout(1400);
+  await page.screenshot({
+    path: 'output/playwright/screenshots/earth-currents-glorys-field.png',
     fullPage: true,
   });
 });

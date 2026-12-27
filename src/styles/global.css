@@ -4024,6 +4024,15 @@ button {
 .earth-layer-dock__legend .is-wind {
   color: #b7f5e8;
 }
+.earth-layer-dock__legend .is-wind-slow {
+  color: #5cd1cc;
+}
+.earth-layer-dock__legend .is-wind-medium {
+  color: #b8f5e8;
+}
+.earth-layer-dock__legend .is-wind-fast {
+  color: #f2ffff;
+}
 .earth-layer-dock__legend .is-city {
   color: #f4e8c1;
 }

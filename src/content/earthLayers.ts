@@ -38,7 +38,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
     id: 'currents',
     label: '洋流',
     shortLabel: '洋流',
-    description: '海水像一条条大河一样流动。橙色偏暖，青色偏冷。',
+    description: '来自 GLORYS12V1 的真实表层流场。暖色表示向极地流动的暖流，青色表示向赤道流动的寒流。',
     accent: '#eb826d',
   },
   {
@@ -52,7 +52,7 @@ export const earthLayerDefinitions: EarthLayerDefinition[] = [
     id: 'wind',
     label: '风场',
     shortLabel: '风场',
-    description: '粒子方向跟随云带切线，速度参考 GFS 700hPa；颜色越亮、粒子越大，表示风速越快。',
+    description: '来自 GFS 10m 风场的短拖尾流线；颜色越亮、拖尾越明显，表示风速越快。',
     accent: '#b7f5e8',
   },
   {

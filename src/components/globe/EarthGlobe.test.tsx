@@ -150,7 +150,7 @@ describe('EarthGlobe country selection', () => {
         layer: 'currents',
         points: [[0, 0, 0.01]],
       }),
-    ).toBeNull();
+    ).toEqual({ key: 'current:墨西哥湾暖流', name: '墨西哥湾暖流', kind: 'current' });
   });
 
   it('pauses automatic rotation while hovering or selecting a water feature', () => {

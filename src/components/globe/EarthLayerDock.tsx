@@ -83,7 +83,21 @@ export function EarthLayerDock({ layers, onToggle }: EarthLayerDockProps) {
         {layers.currents ? <span className="is-warm">暖流</span> : null}
         {layers.currents ? <span className="is-cold">寒流</span> : null}
         {layers.rivers ? <span className="is-water">河流湖泊</span> : null}
-        {layers.wind ? <span className="is-wind">亮度和粒子大小随风速变化</span> : null}
+        {layers.wind ? (
+          <span className="is-wind is-wind-slow" data-testid="wind-speed-legend-slow">
+            ≤5 m/s
+          </span>
+        ) : null}
+        {layers.wind ? (
+          <span className="is-wind is-wind-medium" data-testid="wind-speed-legend-medium">
+            5–10 m/s
+          </span>
+        ) : null}
+        {layers.wind ? (
+          <span className="is-wind is-wind-fast" data-testid="wind-speed-legend-fast">
+            &gt;10 m/s
+          </span>
+        ) : null}
         {!layers.dayNight ? <span className="is-day">均匀照明 · 城市灯光暂不显示</span> : null}
         {layers.dayNight && layers.cityLights ? <span className="is-city">城市灯光只在夜面</span> : null}
       </div>
