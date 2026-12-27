@@ -26,7 +26,6 @@ import {
   createAtmosphereMaterial,
   createCityLightsPoints,
   createCloudMaterial,
-  createFlowParticleSystem,
   createOceanCurrentParticleSystem,
   createWindParticleSystem,
   EARTH_LAKE_STROKE_COLOR,
@@ -43,11 +42,9 @@ import {
   getEarthPathStrokeWidth,
   getEarthSunDirectionAt,
   earthSunDirection,
-  updateFlowParticleSystem,
   updateOceanCurrentParticleSystem,
   updateWindParticleSystem,
   type EarthPathInteractionState,
-  type FlowParticleSystem,
   type OceanCurrentParticleSystem,
   type WindParticleSystem,
 } from './earthVisuals';
@@ -74,7 +71,7 @@ export const EARTH_SURFACE_LAYER_RENDER_ORDER: Record<SurfaceLayerKind, number> 
   cloud: 1,
   atmosphere: 2,
 };
-type EarthWaterKind = 'river' | 'lake' | 'current';
+type EarthWaterKind = 'river' | 'lake';
 type EarthWaterSelection = { key: string; name: string; kind: EarthWaterKind };
 type CountryOrLakePolygon = CountryPolygon & {
   __layer: 'country' | 'lake';
@@ -88,8 +85,8 @@ function getWaterKey(kind: EarthWaterKind, name: string) {
 }
 
 export function getEarthWaterSelectionFromPath(path: EarthPathDatum | null | undefined): EarthWaterSelection | null {
-  if (!path?.name || (path.layer !== 'rivers' && path.layer !== 'lakes' && path.layer !== 'currents')) return null;
-  const kind = path.layer === 'rivers' ? 'river' : path.layer === 'lakes' ? 'lake' : 'current';
+  if (!path?.name || (path.layer !== 'rivers' && path.layer !== 'lakes')) return null;
+  const kind = path.layer === 'rivers' ? 'river' : 'lake';
   return { key: getWaterKey(kind, path.name), name: path.name, kind };
 }
 
@@ -296,22 +293,13 @@ export function EarthGlobe({
     cityLights: layers.cityLights ? 1 : 0,
     dayNight: layers.dayNight ? 1 : 0,
   });
-  const flowSystemsRef = useRef<{
-    currents?: FlowParticleSystem | OceanCurrentParticleSystem;
-    wind?: WindParticleSystem;
-  }>({});
+  const flowSystemsRef = useRef<{ currents?: OceanCurrentParticleSystem; wind?: WindParticleSystem }>({});
   const cityLightSystemRef = useRef<ReturnType<typeof createCityLightsPoints> | null>(null);
   layerStateRef.current = layers;
 
   const sciencePaths = useMemo(() => {
     const paths: EarthPathDatum[] = [];
-    if (!showScienceLayers || (!layers.currents && !layers.rivers)) return paths;
-    if (layers.currents && scienceData) {
-      for (const path of scienceData.currents.paths) {
-        paths.push({ ...path, id: `${path.id}-glow`, layer: 'currents' as const });
-        paths.push({ ...path, layer: 'currents' as const });
-      }
-    }
+    if (!showScienceLayers || !layers.rivers) return paths;
     if (layers.rivers && scienceData) {
       for (const path of scienceData.rivers.paths) {
         paths.push({ ...path, id: `${path.id}-glow`, layer: 'rivers' as const });
@@ -320,7 +308,7 @@ export function EarthGlobe({
       paths.push(...scienceData.lakes.paths.map((path) => ({ ...path, layer: 'lakes' as const })));
     }
     return paths;
-  }, [layers.currents, layers.rivers, scienceData, showScienceLayers]);
+  }, [layers.rivers, scienceData, showScienceLayers]);
 
   const scienceAttributions = useMemo(
     () => (scienceData ? getEarthScienceAttributions(scienceData, layers) : []),
@@ -410,17 +398,10 @@ export function EarthGlobe({
         const currents = flowSystemsRef.current.currents;
         const wind = flowSystemsRef.current.wind;
         if (currents) {
-          if ('object' in currents) {
-            if (!reducedMotion) updateOceanCurrentParticleSystem(currents, globe, now);
-            currents.material.uniforms.time.value = reducedMotion ? 0 : now;
-            currents.material.uniforms.opacity.value = amounts.currents * 0.86;
-            currents.object.visible = amounts.currents > 0.004;
-          } else {
-            updateFlowParticleSystem(currents, globe, reducedMotion ? 0 : now);
-            currents.material.uniforms.time.value = reducedMotion ? 0 : now;
-            currents.material.uniforms.opacity.value = amounts.currents;
-            currents.points.visible = amounts.currents > 0.004;
-          }
+          if (!reducedMotion) updateOceanCurrentParticleSystem(currents, globe, now);
+          currents.material.uniforms.time.value = reducedMotion ? 0 : now;
+          currents.material.uniforms.opacity.value = amounts.currents * 0.86;
+          currents.object.visible = amounts.currents > 0.004;
         }
         if (wind) {
           if (!reducedMotion) updateWindParticleSystem(wind, globe, now);
@@ -449,29 +430,19 @@ export function EarthGlobe({
     const scene = globe.scene();
 
     if (!flowSystemsRef.current.currents) {
-      if (scienceData.oceanCurrents) {
-        const currents = createOceanCurrentParticleSystem(scienceData.oceanCurrents.grid, globe);
-        flowSystemsRef.current.currents = currents;
-        scene.add(currents.object);
-        containerRef.current?.setAttribute('data-current-particles', String(currents.seeds.length));
-        containerRef.current?.setAttribute(
-          'data-current-field-segments',
-          String(currents.fieldTrails.geometry.getAttribute('position').count / 2),
-        );
-        const fieldAlpha = currents.fieldTrails.geometry.getAttribute('aAlpha');
-        containerRef.current?.setAttribute(
-          'data-current-field-visible-segments',
-          String(Array.from(fieldAlpha.array).filter((value) => Number(value) > 0).length / 2),
-        );
-      } else {
-        const currents = createFlowParticleSystem(
-          scienceData.currents.paths.map((path) => ({ ...path, layer: 'currents' as const })),
-          'currents',
-          globe,
-        );
-        flowSystemsRef.current.currents = currents;
-        scene.add(currents.points);
-      }
+      const currents = createOceanCurrentParticleSystem(scienceData.oceanCurrents.grid, globe);
+      flowSystemsRef.current.currents = currents;
+      scene.add(currents.object);
+      containerRef.current?.setAttribute('data-current-particles', String(currents.seeds.length));
+      containerRef.current?.setAttribute(
+        'data-current-field-segments',
+        String(currents.fieldTrails.geometry.getAttribute('position').count / 2),
+      );
+      const fieldAlpha = currents.fieldTrails.geometry.getAttribute('aAlpha');
+      containerRef.current?.setAttribute(
+        'data-current-field-visible-segments',
+        String(Array.from(fieldAlpha.array).filter((value) => Number(value) > 0).length / 2),
+      );
     }
     if (!flowSystemsRef.current.wind) {
       const wind = createWindParticleSystem(scienceData.windSource.surface10m.grid, globe);
@@ -809,21 +780,15 @@ export function EarthGlobe({
       data-cloud-content="bundled-static"
       data-cloud-motion={reducedMotion ? 'static' : 'globe-rotation'}
       data-currents={layers.currents ? 'on' : 'off'}
-      data-currents-render={scienceData?.oceanCurrents ? 'cmems-vector-field' : 'legacy-path-field'}
-      data-currents-source={scienceData?.oceanCurrents?.model ?? 'legacy-teaching-paths'}
-      data-current-path-visual="selection-only"
-      data-current-path-count={scienceData?.currents.paths.length ?? 0}
-      data-currents-grid={
-        scienceData?.oceanCurrents ? `${scienceData.oceanCurrents.resolutionDegrees}deg` : 'unavailable'
-      }
-      data-currents-source-date={
-        scienceData?.oceanCurrents?.sampleDate ?? scienceData?.currents.sampleDate ?? 'unavailable'
-      }
+      data-currents-render="cmems-vector-field"
+      data-currents-source={scienceData?.oceanCurrents.model ?? 'GLORYS12V1'}
+      data-currents-grid={scienceData ? `${scienceData.oceanCurrents.resolutionDegrees}deg` : 'unavailable'}
+      data-currents-source-date={scienceData?.oceanCurrents.sampleDate ?? 'unavailable'}
       data-rivers={layers.rivers ? 'on' : 'off'}
       data-river-motion={layers.rivers && !reducedMotion ? 'flowing' : 'static'}
       data-river-width={EARTH_RIVER_STROKE}
       data-river-glow-width={EARTH_RIVER_GLOW_STROKE}
-      data-water-interaction={(layers.rivers || layers.currents) && enableCountrySelection ? 'enabled' : 'disabled'}
+      data-water-interaction={layers.rivers && enableCountrySelection ? 'enabled' : 'disabled'}
       data-water-snap={EARTH_WATER_PATH_HOVER_PRECISION}
       data-water-hovered={hoveredWaterKey ?? ''}
       data-water-hover-rotation={hoveredWaterKey ? 'paused' : 'running'}
@@ -891,12 +856,7 @@ export function EarthGlobe({
             pointerEventsFilter={(_object, data) => {
               if (!data || typeof data !== 'object') return true;
               const datum = data as { layer?: string; kind?: string };
-              return (
-                (!datum.layer && !datum.kind) ||
-                datum.layer === 'currents' ||
-                datum.layer === 'rivers' ||
-                datum.layer === 'lakes'
-              );
+              return (!datum.layer && !datum.kind) || datum.layer === 'rivers' || datum.layer === 'lakes';
             }}
             polygonsData={layeredPolygons}
             polygonAltitude={countryAltitude}

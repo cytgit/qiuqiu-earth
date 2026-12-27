@@ -24,7 +24,7 @@ CC BY and CC BY-SA assets remain under their original licenses. The repository's
 
 ## Earth science sample data
 
-- The legacy OSCAR surface-current and NCEP GFS background-streamline sample prepared by [`cambecc/earth`](https://github.com/cambecc/earth) remains in `science-layers.json` as fallback metadata and selection-only current labels. License: MIT. It is dated 2014-01-31 and is not the default current-flow rendering.
+- The historical NCEP GFS wind grid and streamline sample prepared by [`cambecc/earth`](https://github.com/cambecc/earth) remains in `science-layers.json`. License: MIT. The old OSCAR ocean-current teaching paths have been deleted.
 - Rivers and lakes are derived from Natural Earth physical vectors. Public domain.
 
 ## Audio

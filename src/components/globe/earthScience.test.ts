@@ -171,7 +171,8 @@ describe('wind sampling contract', () => {
   it('retains the legacy streamline fixture independently from the particle grid', () => {
     const wind = scienceLayersData.wind;
     const grid = wind.grid;
-    expect(scienceLayersData.version).toBe(4);
+    expect(scienceLayersData.version).toBe(5);
+    expect('currents' in scienceLayersData).toBe(false);
     const expectedPoints = grid.nx * grid.ny;
 
     expect(wind.sampleDate).toBe('2014-01-31');

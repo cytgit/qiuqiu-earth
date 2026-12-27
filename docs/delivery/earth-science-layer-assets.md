@@ -19,14 +19,14 @@
 
 | 文件                     | 数据来源                                                                                                                        | 许可证/使用边界                                                                                         |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `science-layers.json`    | [cambecc/earth](https://github.com/cambecc/earth) 中的 OSCAR 表层洋流样例与 NCEP GFS 10m 风场样例                               | 仓库 MIT；保留为回退数据与洋流交互标签，不作为默认真实流场                                              |
+| `science-layers.json`    | [cambecc/earth](https://github.com/cambecc/earth) 中的 NCEP GFS 10m 历史风场样例                                                | 仓库 MIT；仅保留历史风场网格和流线，不包含旧洋流教学路径                                                |
 | `ocean-currents.json`    | [Copernicus Marine GLORYS12V1](https://data.marine.copernicus.eu/product/GLOBAL_MULTIYEAR_PHY_001_030/description) 表层 `uo/vo` | CMEMS；`2026-10` 月快照，离线降采样至 `0.5°`，署名 `E.U. Copernicus Marine Service Information (CMEMS)` |
 | 同文件河流路径           | [HydroRIVERS v10 / HydroSHEDS](https://www.hydrosheds.org/products/hydrorivers)                                                 | 30条代表性主槽，按NEXT_DOWN拓扑校验下游方向                                                             |
 | 同文件湖泊路径与多边形   | [HydroLAKES v10 / HydroSHEDS](https://www.hydrosheds.org/products/hydrolakes)                                                   | 24个代表性湖泊，面轮廓简化后随应用离线打包                                                              |
 | `gfs-wind-snapshot.json` | 同一 NOAA GFS `10m + 850/700/500 hPa` 风场快照，经 [Open-Meteo](https://open-meteo.com/) 获取                                   | CC BY 4.0；署名 `Weather data by Open-Meteo.com`                                                        |
 | `visual-wind-field.json` | 项目从本地静态云图结构张量生成的视觉风向场，GFS `700hPa` 仅用于方向符号和弱纹理回退                                             | 项目生成；保留为历史/实验回退，不驱动当前 GFS 10m 风粒子                                                |
 
-默认洋流画面读取 `ocean-currents.json`：`GLORYS12V1` 表层 `uo/vo`，`2026-10` 月快照，离线降采样至 `0.5°`。`science-layers.json` 中 `2014-01-31` 的 12 条教学路径只作为不可见或极弱的交互热区，悬停/选中时才显示高亮，不得与真实流场同时作为常亮线条渲染。
+默认洋流画面只读取 `ocean-currents.json`：`GLORYS12V1` 表层 `uo/vo`，`2026-10` 月快照，离线降采样至 `0.5°`。2025 年前生成的 12 条旧洋流教学路径、点击/悬停和语音交互均已删除，`science-layers.json` 不再包含 `currents` 节点。
 
 该文件保留完整 `360 × 181` 历史 GFS 10m `U/V` 网格和 154 条流线：
 
@@ -105,7 +105,7 @@ swift scripts/extract_city_lights.swift
 - 洋流：Copernicus Marine `GLOBAL_MULTIYEAR_PHY_001_030` / GLORYS12V1，快照 `2026-10`，离线 `0.5°` 降采样。
 - 风场粒子：NOAA GFS via Open-Meteo，统一快照 `2026-12-16T10:00`，当前使用 `10m` 层。
 - 云层：Solar System Scope 本地自然云图，随地球自转。
-- 历史背景流线数据：NCEP GFS 10m wind，样例经 `cambecc/earth` 预处理；当前仅保留回退元数据/交互标签，不渲染常亮线条。
+- 历史背景流线数据：NCEP GFS 10m wind，样例经 `cambecc/earth` 预处理；当前仅保留历史风场网格和流线，不包含旧洋流数据或交互。
 - 河流与湖泊：HydroRIVERS v10 / HydroLAKES v10，来源 HydroSHEDS；页面显示许可链接。
 - 昼夜纹理继续使用项目现有 `earth-2k.jpg` 与 `earth-night-2k.jpg`，详细来源见 `space-assets.md`。
 - 界面来源文案随图层开关显隐；风场关闭时，不显示 GFS 日期与 Open-Meteo 署名。

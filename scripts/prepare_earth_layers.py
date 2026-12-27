@@ -1,7 +1,7 @@
 """Prepare compact, offline Earth science layer data.
 
 Sources:
-- OSCAR surface-current sample and GFS wind sample from cambecc/earth (MIT).
+- GFS wind sample from cambecc/earth (MIT).
 - Rivers from a curated Natural Earth 1:50m selection and lakes from 1:110m (public domain).
 
 The app never fetches these services at runtime. Output is deterministic JSON
@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public" / "earth"
 UA = "EarthSpinLayerBuilder/1.0 (local educational project)"
 
-OSCAR_URL = "https://raw.githubusercontent.com/cambecc/earth/master/public/data/oscar/20140131-surface-currents-oscar-0.33.json"
 GFS_URL = "https://raw.githubusercontent.com/cambecc/earth/master/public/data/weather/current/current-wind-surface-level-gfs-1.0.json"
 RIVERS_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_rivers_lake_centerlines.geojson"
 LAKES_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_lakes.geojson"
@@ -75,22 +74,6 @@ RIVER_BOUNDS = {
     "科罗拉多河": (30.0, 45.0, -120.0, -105.0),
     "内格罗河": (-5.0, 5.0, -72.0, -55.0),
 }
-
-CURRENT_SEEDS = [
-    ("gulf-stream", "墨西哥湾暖流", (20, 45, -85, -45), "warm", 220),
-    ("kuroshio", "黑潮", (15, 45, 118, 150), "warm", 100),
-    ("north-atlantic", "北大西洋暖流", (38, 62, -50, 5), "warm", 190),
-    ("california", "加利福尼亚寒流", (20, 50, -140, -115), "cold", 130),
-    ("peru", "秘鲁寒流", (-45, -10, -90, -75), "cold", 160),
-    ("benguela", "本格拉寒流", (-40, -10, 5, 20), "cold", 110),
-    ("agulhas", "厄加勒斯暖流", (-42, -20, 20, 50), "warm", 120),
-    ("east-australian", "东澳大利亚暖流", (-42, -15, 145, 165), "warm", 120),
-    ("brazil", "巴西暖流", (-42, -10, -60, -30), "warm", 210),
-    ("antarctic-circumpolar", "南极绕极流", (-65, -45, -170, 170), "cold", 220),
-    ("north-equatorial", "北赤道暖流", (5, 20, -170, -100), "warm", 150),
-    ("south-equatorial", "南赤道暖流", (-20, 0, -170, -100), "warm", 190),
-]
-
 
 def fetch_json(url: str) -> object:
     chunk_size = 512 * 1024
@@ -220,43 +203,6 @@ def trace_path(sample, lat: float, lon: float, step_deg: float, steps: int, sign
     return points
 
 
-def strongest_seed(sample, bounds: tuple[int, int, int, int]) -> tuple[float, float] | None:
-    south, north, west, east = bounds
-    best: tuple[float, float, float] | None = None
-    for lat in range(south, north + 1, 2):
-        for lon in range(west, east + 1, 2):
-            vector = sample(float(lat), float(lon))
-            if vector is None:
-                continue
-            speed = math.hypot(*vector)
-            if best is None or speed > best[0]:
-                best = (speed, float(lat), float(lon))
-    return None if best is None else (best[1], best[2])
-
-
-def make_current_layers(sample) -> list[dict]:
-    layers = []
-    for identifier, name, bounds, kind, forward_steps in CURRENT_SEEDS:
-        seed = strongest_seed(sample, bounds)
-        if seed is None:
-            continue
-        lat, lon = seed
-        forward = trace_path(sample, lat, lon, 0.28, forward_steps, 1.0, 0.025)
-        backward = trace_path(sample, lat, lon, 0.28, 45, -1.0, 0.025)
-        points = list(reversed(backward[1:])) + forward
-        if len(points) < 12:
-            continue
-        layers.append(
-            {
-                "id": identifier,
-                "name": name,
-                "kind": kind,
-                "points": points,
-            }
-        )
-    return layers
-
-
 def make_wind_layers(sample) -> list[dict]:
     layers = []
     index = 0
@@ -366,12 +312,10 @@ def write_json(path: Path, payload: object) -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    currents_source = fetch_json(OSCAR_URL)
     wind_source = fetch_json(GFS_URL)
     rivers_source = fetch_json(RIVERS_URL)
     lakes_source = fetch_json(LAKES_URL)
 
-    currents = make_current_layers(vector_sampler(currents_source))
     wind_sample = vector_sampler(wind_source)
     wind_grid = make_wind_grid(wind_source)
     winds = make_wind_layers(wind_sample)
@@ -380,12 +324,7 @@ def main() -> None:
     lake_polygons = extract_lake_polygons(lakes_source)
 
     payload = {
-        "version": 3,
-        "currents": {
-            "sampleDate": currents_source[0]["header"]["refTime"][:10],
-            "source": "OSCAR surface currents, via cambecc/earth (MIT)",
-            "paths": currents,
-        },
+        "version": 5,
         "wind": {
             "sampleDate": wind_source[0]["header"]["refTime"][:10],
             "source": "NCEP GFS 10m wind, via cambecc/earth (MIT)",
@@ -401,7 +340,7 @@ def main() -> None:
         "lakes": {"source": "Natural Earth 1:110m public domain", "paths": lakes, "polygons": lake_polygons},
     }
     write_json(OUT / "science-layers.json", payload)
-    print(f"currents={len(currents)} wind={len(winds)} rivers={len(rivers)} lakes={len(lakes)}")
+    print(f"wind={len(winds)} rivers={len(rivers)} lakes={len(lakes)}")
 
 
 if __name__ == "__main__":

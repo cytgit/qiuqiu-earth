@@ -232,9 +232,8 @@ test('earth currents use the GLORYS12V1 surface vector field', async ({ page }) 
   await expect(globe).toHaveAttribute('data-currents-source', 'GLORYS12V1');
   await expect(globe).toHaveAttribute('data-currents-grid', '0.5deg');
   await expect(globe).toHaveAttribute('data-currents-source-date', '2026-10');
-  await expect(globe).toHaveAttribute('data-current-path-visual', 'selection-only');
-  await expect(globe).toHaveAttribute('data-current-path-count', '12');
-  await expect(globe).toHaveAttribute('data-water-interaction', 'enabled');
+  await expect(globe).toHaveAttribute('data-water-interaction', 'disabled');
+  await expect(globe).not.toHaveAttribute('data-current-path-count');
   await expect(page.getByRole('link', { name: 'E.U. Copernicus Marine Service Information (CMEMS)' })).toBeVisible();
   await page.waitForTimeout(1400);
   await page.screenshot({

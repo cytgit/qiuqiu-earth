@@ -142,15 +142,6 @@ describe('EarthGlobe country selection', () => {
         points: [[51, 103, 0.006]],
       }),
     ).toEqual({ key: 'lake:贝加尔湖', name: '贝加尔湖', kind: 'lake' });
-
-    expect(
-      getEarthWaterSelectionFromPath({
-        id: 'current-0',
-        name: '墨西哥湾暖流',
-        layer: 'currents',
-        points: [[0, 0, 0.01]],
-      }),
-    ).toEqual({ key: 'current:墨西哥湾暖流', name: '墨西哥湾暖流', kind: 'current' });
   });
 
   it('pauses automatic rotation while hovering or selecting a water feature', () => {

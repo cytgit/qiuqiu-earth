@@ -7,8 +7,7 @@ export type EarthPathDatum = {
   id: string;
   name?: string;
   points: EarthPathPoint[];
-  kind?: 'warm' | 'cold';
-  layer: 'currents' | 'rivers' | 'lakes' | 'wind';
+  layer: 'rivers' | 'lakes' | 'wind';
   source?: 'hydrorivers' | 'hydrolakes';
   flowDirection?: 'downstream';
   sourceIds?: number[];
@@ -24,7 +23,6 @@ type RawEarthPath = {
   id: string;
   name?: string;
   points: EarthPathPoint[];
-  kind?: 'warm' | 'cold';
 };
 
 export type EarthWindVectorGrid = {
@@ -103,10 +101,9 @@ export type EarthCityLight = { lat: number; lng: number; brightness: number };
 
 export type EarthScienceData = {
   version: number;
-  currents: { sampleDate: string; source: string; paths: RawEarthPath[] };
   wind: { sampleDate: string; source: string; grid: EarthWindVectorGrid; paths: RawEarthPath[] };
   windSource: EarthWindSnapshot;
-  oceanCurrents?: EarthOceanCurrentSnapshot | null;
+  oceanCurrents: EarthOceanCurrentSnapshot;
   visualWind: EarthVisualWindField;
   rivers: {
     source: string;
@@ -139,15 +136,11 @@ export function getEarthScienceAttributions(
   const attributions: EarthScienceAttribution[] = [];
   if (layers.currents) {
     const currents = data.oceanCurrents;
-    attributions.push(
-      currents
-        ? {
-            id: 'currents',
-            text: `实际洋流 · ${currents.model} ${currents.resolutionDegrees}° ${currents.sampleDate}`,
-            link: { label: currents.attribution, url: currents.attributionUrl },
-          }
-        : { id: 'currents', text: `洋流教学数据 · ${data.currents.sampleDate}` },
-    );
+    attributions.push({
+      id: 'currents',
+      text: `实际洋流 · ${currents.model} ${currents.resolutionDegrees}° ${currents.sampleDate}`,
+      link: { label: currents.attribution, url: currents.attributionUrl },
+    });
   }
   if (layers.clouds) {
     attributions.push({
@@ -294,18 +287,18 @@ function loadScienceData(signal: AbortSignal): Promise<EarthScienceData> {
     fetch('/earth/city-lights.json'),
     fetch('/earth/gfs-wind-snapshot.json'),
     fetch('/earth/visual-wind-field.json'),
-    fetch('/earth/ocean-currents.json').catch(() => null),
+    fetch('/earth/ocean-currents.json'),
   ]).then(async ([scienceResponse, cityResponse, windResponse, visualWindResponse, oceanCurrentsResponse]) => {
     if (!scienceResponse.ok) throw new Error(`Earth science layer data failed: ${scienceResponse.status}`);
     if (!cityResponse.ok) throw new Error(`Earth city light data failed: ${cityResponse.status}`);
     if (!windResponse.ok) throw new Error(`Earth wind snapshot data failed: ${windResponse.status}`);
     if (!visualWindResponse.ok) throw new Error(`Earth visual wind field failed: ${visualWindResponse.status}`);
+    if (!oceanCurrentsResponse.ok) throw new Error(`Earth ocean current data failed: ${oceanCurrentsResponse.status}`);
     const science = (await scienceResponse.json()) as EarthScienceData;
     const cityLights = (await cityResponse.json()) as NonNullable<EarthScienceData['cityLights']>;
     const windSource = (await windResponse.json()) as EarthWindSnapshot;
     const visualWind = (await visualWindResponse.json()) as EarthVisualWindField;
-    const oceanCurrents =
-      oceanCurrentsResponse?.ok === true ? ((await oceanCurrentsResponse.json()) as EarthOceanCurrentSnapshot) : null;
+    const oceanCurrents = (await oceanCurrentsResponse.json()) as EarthOceanCurrentSnapshot;
     return { ...science, cityLights, windSource, oceanCurrents, visualWind };
   });
   return scienceDataPromise.then((data) => {

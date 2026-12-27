@@ -589,8 +589,7 @@ async function main() {
   if (lakes.length !== 24) throw new Error('HydroLAKES selection does not contain 24 lakes');
 
   const next = {
-    version: 4,
-    currents: source.currents,
+    version: 5,
     wind: source.wind,
     rivers: {
       source: 'HydroRIVERS v10 · HydroSHEDS',

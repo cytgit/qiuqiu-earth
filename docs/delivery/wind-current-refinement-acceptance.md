@@ -31,12 +31,11 @@
 - `prefers-reduced-motion` 下不推进粒子，保留静态流线。
 - 截图门禁通过：`output/playwright/screenshots/wind-trail-stage-h.png` 显示连续短拖尾，不再是孤立光点。
 
-## 洋流视觉与交互门禁
+## 洋流视觉门禁
 
 - 默认画面由 GLORYS12V1 向量场驱动，支持 U/V 推进、暖色向极地与青色向赤道的方向分类。
-- 原 12 条教学路径默认透明，只作为悬停/点击热区；悬停或选中时才显示高亮，避免与真实流场重叠。
-- 空球面或画布空白处点击会清除当前洋流高亮；对象点击不会被子级 globe click 立即清空。
-- 截图通过：`output/playwright/screenshots/currents-stage-05deg-b.png`、`output/playwright/screenshots/currents-hover-click-test.png`。
+- 原 12 条教学路径、点击/悬停热区和旧流线粒子回退已经删除。
+- 截图通过：`output/playwright/screenshots/currents-stage-05deg-b.png`。
 
 ## 本地验证
 
@@ -44,7 +43,7 @@
 | --------------- | ----------------------------------------------- |
 | TypeScript      | `pnpm check` 通过                               |
 | Vitest          | 22 个测试文件、79 项通过                        |
-| Playwright 回归 | 37 项通过（含风场、洋流、交互、响应式、性能）   |
+| Playwright 回归 | 通过（含风场、洋流、旧数据清理、响应式和性能）  |
 | 生产构建        | `pnpm build` 通过                               |
 | PWA 预缓存      | 83 项，约 19,571KiB（含新增洋流快照）           |
 | 初始加载资源    | Playwright 实测 2,684,000 bytes，低于 12MB 预算 |
@@ -61,4 +60,4 @@
 ## 回滚
 
 - 回滚目标：`d110835`。
-- 回滚后恢复原有 GFS 点状粒子与 2014 年教学洋流路径；`scripts/fetch_ocean_currents.py` 和 `public/earth/ocean-currents.json` 可单独移除。
+- 回滚后恢复提交 `7f6e325`；当前实现不保留旧洋流教学路径或交互回退。

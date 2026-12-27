@@ -33,8 +33,8 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await expect(globe).toHaveAttribute('data-currents-source', 'GLORYS12V1');
   await expect(globe).toHaveAttribute('data-currents-grid', '0.5deg');
   await expect(globe).toHaveAttribute('data-currents-source-date', '2026-10');
-  await expect(globe).toHaveAttribute('data-current-path-visual', 'selection-only');
-  await expect(globe).toHaveAttribute('data-current-path-count', '12');
+  await expect(globe).toHaveAttribute('data-water-interaction', 'disabled');
+  await expect(globe).not.toHaveAttribute('data-current-path-count');
   await expect(page.getByRole('link', { name: 'E.U. Copernicus Marine Service Information (CMEMS)' })).toBeVisible();
   await expect(globe).toHaveAttribute('data-rivers', 'off');
   await expect(globe).toHaveAttribute('data-wind', 'off');
@@ -104,50 +104,4 @@ test('city lights breathe slowly and stay static when reduced motion is requeste
   await enterEarth(page);
   await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-day-night-motion', 'static');
   await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-city-light-motion', 'static');
-});
-
-test('legacy ocean-current paths remain interactive without visible default lines', async ({ page }) => {
-  test.skip(Boolean(process.env.CI), 'WebGL path raycasting is covered by local browser acceptance.');
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      'earth-spin:science-layers:v2',
-      JSON.stringify({
-        dayNight: true,
-        atmosphere: true,
-        clouds: false,
-        currents: true,
-        rivers: false,
-        wind: false,
-        cityLights: false,
-      }),
-    );
-  });
-  await page.goto('/');
-  await enterEarth(page);
-
-  const globe = page.getByTestId('earth-globe');
-  await expect(globe).toHaveAttribute('data-current-path-visual', 'selection-only');
-  await expect(globe).toHaveAttribute('data-current-path-count', '12');
-  await page.waitForTimeout(600);
-
-  let hovered: string | null = null;
-  let hoverPoint: { x: number; y: number } | null = null;
-  for (let y = 160; y <= 300 && !hovered; y += 8) {
-    for (let x = 650; x <= 850; x += 8) {
-      await page.mouse.move(x, y);
-      hovered = await globe.getAttribute('data-water-hovered');
-      if (hovered) {
-        hoverPoint = { x, y };
-        break;
-      }
-    }
-  }
-  expect(hovered).toMatch(/^current:/);
-  expect(hoverPoint).not.toBeNull();
-
-  await page.mouse.click(hoverPoint!.x, hoverPoint!.y);
-  await expect(globe).toHaveAttribute('data-water-selected', hovered!);
-
-  await page.mouse.click(590, 410);
-  await expect(globe).toHaveAttribute('data-water-selected', '');
 });

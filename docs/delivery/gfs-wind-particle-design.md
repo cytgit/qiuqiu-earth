@@ -55,7 +55,7 @@
 | 极高纬度经度速度放大 | 粒子移动异常 | 使用 `cos(lat)` 缩放并限制极区  |
 | 数据过期             | 被误认为实时 | 页面保留样例日期和教学数据提示  |
 
-回退方式：恢复 `createFlowParticleSystem` 的旧风场路径粒子，并停止创建 `createWindParticleSystem`；无数据结构迁移。
+历史回退说明：旧 `createFlowParticleSystem` 已在旧洋流清理中移除；当前回退使用已提交的 GFS 快照与项目版本回滚。
 
 ## 验收
 
