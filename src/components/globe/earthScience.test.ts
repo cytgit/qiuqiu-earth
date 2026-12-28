@@ -113,6 +113,14 @@ describe('CMEMS ocean-current snapshot contract', () => {
     grid.u[0] = -32767;
     expect(sampleOceanCurrentGrid(grid, 45, 0)).toEqual({ u: 0, v: 0, speed: 0 });
   });
+
+  it('keeps land cells masked after latitude reorientation', () => {
+    const grid = oceanCurrentsData.grid as EarthWindVectorGrid;
+    expect(sampleOceanCurrentGrid(grid, 22, 78)).toEqual({ u: 0, v: 0, speed: 0 });
+    expect(sampleOceanCurrentGrid(grid, 28, 77)).toEqual({ u: 0, v: 0, speed: 0 });
+    expect(sampleOceanCurrentGrid(grid, 15, 65).speed).toBeGreaterThan(0);
+    expect(sampleOceanCurrentGrid(grid, 15, 88).speed).toBeGreaterThan(0);
+  });
 });
 
 describe('unified GFS wind snapshot contract', () => {

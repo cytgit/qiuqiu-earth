@@ -137,9 +137,12 @@ def build_grid(source: dict[str, np.ndarray | float], resolution: float) -> dict
     speeds: list[float] = []
 
     for row, center_lat in enumerate(latitude_centers):
-        source_row = int(math.floor((90 - center_lat) / SOURCE_RESOLUTION))
+        # CMEMS netCDF latitude coordinates are ascending (-80 → 90). Use the
+        # nearest actual coordinate instead of assuming a north-to-south grid.
+        source_row = int(np.abs(latitude - center_lat).argmin())
         rows = np.arange(source_row - half_window, source_row + half_window)
-        if rows.min() < 0 or rows.max() >= len(latitude):
+        rows = rows[(rows >= 0) & (rows < len(latitude))]
+        if rows.size == 0:
             continue
         for column, center_lon in enumerate(longitude_centers):
             source_column = int(math.floor((center_lon + 180) / SOURCE_RESOLUTION))
