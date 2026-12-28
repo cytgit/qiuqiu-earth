@@ -21,6 +21,10 @@ export const EARTH_ATMOSPHERE_MAX_DPR = 1.5;
 export const EARTH_CURRENT_ALTITUDE = 0.013;
 export const EARTH_WIND_ALTITUDE = 0.014;
 export const EARTH_CLOUD_ALTITUDE = 0.016;
+export const EARTH_CURRENT_MIN_SPEED = 0.05;
+export const EARTH_CURRENT_PARTICLE_COUNT = 2_400;
+export const EARTH_CURRENT_FIELD_SEED_COUNT = 1_600;
+export const EARTH_CURRENT_SEED_WEIGHT_REFERENCE = 0.65;
 export const EARTH_CLOUD_LAYER_RENDER_ORDER = 1;
 export const EARTH_ATMOSPHERE_LAYER_RENDER_ORDER = 2;
 export const EARTH_FLOW_FIELD_RENDER_ORDER = { field: 0.2, trails: 0.3, heads: 0.4 } as const;
@@ -381,15 +385,15 @@ const WIND_CONFIG: FlowFieldConfig = {
   speedNormalization: 22,
 };
 const CURRENT_CONFIG: FlowFieldConfig = {
-  particleCount: 2_000,
+  particleCount: EARTH_CURRENT_PARTICLE_COUNT,
   altitude: EARTH_CURRENT_ALTITUDE,
   trailSegments: 6,
   trailSampleSeconds: 8,
-  fieldSeedCount: 1_200,
-  fieldSegments: 9,
-  fieldStepSeconds: 10,
+  fieldSeedCount: EARTH_CURRENT_FIELD_SEED_COUNT,
+  fieldSegments: 12,
+  fieldStepSeconds: 11,
   timeScale: 42_000,
-  minimumSpeed: 0.01,
+  minimumSpeed: EARTH_CURRENT_MIN_SPEED,
   pointSizeMin: 0.95,
   pointSizeMax: 1.35,
   pointScale: 1.24,
@@ -399,8 +403,8 @@ const WIND_FIELD_GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const WIND_SLOW_COLOR = new THREE.Color('#5cd1cc');
 const WIND_MEDIUM_COLOR = new THREE.Color('#b8f5e8');
 const WIND_FAST_COLOR = new THREE.Color('#f2ffff');
-const CURRENT_COLD_COLOR = new THREE.Color('#58d8e9');
-const CURRENT_WARM_COLOR = new THREE.Color('#ff9679');
+const CURRENT_COLD_COLOR = new THREE.Color('#53d8eb');
+const CURRENT_WARM_COLOR = new THREE.Color('#ff896f');
 const CURRENT_FAST_COLOR = new THREE.Color('#fff1dc');
 
 function sampleFlowGrid(mode: FlowFieldMode, grid: EarthWindVectorGrid, lat: number, lng: number) {
@@ -419,9 +423,22 @@ function advanceFlowParticle(
     : advanceWindParticle(particle, grid, deltaSeconds, timeScale);
 }
 
+function createDeterministicRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+    return state / 4_294_967_296;
+  };
+}
+
+function getCurrentSeedWeight(speed: number) {
+  return Math.min(1, Math.max(0, speed / EARTH_CURRENT_SEED_WEIGHT_REFERENCE) ** 1.25);
+}
+
 function createFlowSeed(mode: FlowFieldMode, grid: EarthWindVectorGrid, random: () => number): WindParticleState {
   let seed: WindParticleState = { lat: 0, lng: 0, age: 0, lifetime: 18, phase: 0 };
-  for (let attempt = 0; attempt < 80; attempt += 1) {
+  const minimumSpeed = mode === 'current' ? EARTH_CURRENT_MIN_SPEED : 0.03;
+  for (let attempt = 0; attempt < 160; attempt += 1) {
     const lat = (Math.asin(2 * random() - 1) * 180) / Math.PI;
     seed = {
       lat: Math.max(-88, Math.min(88, lat)),
@@ -430,7 +447,9 @@ function createFlowSeed(mode: FlowFieldMode, grid: EarthWindVectorGrid, random: 
       lifetime: mode === 'current' ? 24 + random() * 34 : 18 + random() * 28,
       phase: random() * Math.PI * 2,
     };
-    if (sampleFlowGrid(mode, grid, seed.lat, seed.lng).speed >= (mode === 'current' ? 0.015 : 0.03)) break;
+    const speed = sampleFlowGrid(mode, grid, seed.lat, seed.lng).speed;
+    if (speed < minimumSpeed) continue;
+    if (mode === 'wind' || random() <= getCurrentSeedWeight(speed)) break;
   }
   return seed;
 }
@@ -516,7 +535,8 @@ function writeFlowTrail(
   const seed = system.seeds[index];
   const speed = system.speeds[index];
   const color = getFlowColor(system.mode, speed, seed.lat, system.vs[index]);
-  const speedBrightness = 0.7 + Math.min(speed / (system.mode === 'current' ? 0.8 : 24), 1) * 0.3;
+  const speedBrightness =
+    system.mode === 'current' ? 0.35 + Math.min(speed / 0.8, 1) ** 0.7 * 0.65 : 0.7 + Math.min(speed / 24, 1) * 0.3;
   const radius = (globe.getGlobeRadius?.() ?? 100) * (1 + system.config.altitude);
   for (let segment = 0; segment < system.config.trailSegments; segment += 1) {
     const offset = (index * system.config.trailSegments + segment) * 2;
@@ -583,11 +603,8 @@ function createFlowFieldTrails(
     }
   } else {
     let candidate = 0;
-    while (seeds.length < config.fieldSeedCount && candidate < config.fieldSeedCount * 12) {
-      const seed = createFlowSeed(mode, grid, () => {
-        const value = Math.sin((candidate + 1) * 12.9898 + seeds.length * 78.233) * 43758.5453;
-        return value - Math.floor(value);
-      });
+    while (seeds.length < config.fieldSeedCount && candidate < config.fieldSeedCount * 24) {
+      const seed = createFlowSeed(mode, grid, createDeterministicRandom(candidate + 1));
       if (sampleFlowGrid(mode, grid, seed.lat, seed.lng).speed >= config.minimumSpeed) seeds.push(seed);
       candidate += 1;
     }
@@ -613,8 +630,9 @@ function createFlowFieldTrails(
       const tailProgress = segment / config.fieldSegments;
       const headProgress = (segment + 1) / config.fieldSegments;
       const trailScale = mode === 'current' ? 2.15 : 1;
-      alphas[offset] = (0.022 + tailProgress ** 1.4 * 0.11) * trailScale;
-      alphas[offset + 1] = (0.034 + headProgress ** 1.4 * 0.15) * trailScale;
+      const speedBrightness = mode === 'current' ? 0.35 + Math.min(sample.speed / 0.8, 1) ** 0.7 * 0.65 : 1;
+      alphas[offset] = (0.022 + tailProgress ** 1.4 * 0.11) * trailScale * speedBrightness;
+      alphas[offset + 1] = (0.034 + headProgress ** 1.4 * 0.15) * trailScale * speedBrightness;
       state = next;
     }
   }
