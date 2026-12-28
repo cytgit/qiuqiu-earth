@@ -3,6 +3,7 @@ import type { GlobeMethods } from 'react-globe.gl';
 import {
   advanceOceanCurrentParticle,
   advanceWindParticle,
+  isOceanCurrentSegmentValid,
   sampleOceanCurrentGrid,
   sampleWindGrid,
 } from './earthScience';
@@ -359,6 +360,7 @@ type FlowFieldParticleSystemBase = {
   grid: EarthWindVectorGrid;
   speeds: Float32Array;
   vs: Float32Array;
+  trailValidity: Uint8Array;
   lastTime: number | null;
   trailLastTime: number | null;
   random: () => number;
@@ -540,8 +542,10 @@ function writeFlowTrail(
   const radius = (globe.getGlobeRadius?.() ?? 100) * (1 + system.config.altitude);
   for (let segment = 0; segment < system.config.trailSegments; segment += 1) {
     const offset = (index * system.config.trailSegments + segment) * 2;
+    const trailIndex = index * system.config.trailSegments + segment;
     const [startLat, startLng] = interpolateFlowTrailPoint(previous[segment], current[segment], progress);
     const [endLat, endLng] = interpolateFlowTrailPoint(previous[segment + 1], current[segment + 1], progress);
+    const valid = system.trailValidity[trailIndex] === 1;
     writeFlowCartesian(system.trailPositions, offset * 3, startLat, startLng, radius);
     writeFlowCartesian(system.trailPositions, offset * 3 + 3, endLat, endLng, radius);
     if (updateStyle) {
@@ -554,6 +558,10 @@ function writeFlowTrail(
     if (updateStyle) {
       system.trailOpacities[offset] = (0.015 + tailProgress ** 1.7 * 0.48) * speedBrightness * trailScale;
       system.trailOpacities[offset + 1] = (0.025 + headProgress ** 1.7 * 0.66) * speedBrightness * trailScale;
+    }
+    if (!valid) {
+      system.trailOpacities[offset] = 0;
+      system.trailOpacities[offset + 1] = 0;
     }
   }
 }
@@ -620,6 +628,9 @@ function createFlowFieldTrails(
       const sample = sampleFlowGrid(mode, grid, state.lat, state.lng);
       if (sample.speed < config.minimumSpeed) break;
       const next = advanceFlowParticle(mode, state, grid, config.fieldStepSeconds, config.timeScale);
+      if (mode === 'current' && !isOceanCurrentSegmentValid(grid, state.lat, state.lng, next.lat, next.lng)) {
+        break;
+      }
       const start = globe.getCoords(state.lat, state.lng, config.altitude);
       const end = globe.getCoords(next.lat, next.lng, config.altitude);
       const offset = (index * config.fieldSegments + segment) * 2;
@@ -658,6 +669,7 @@ function createFlowFieldParticleSystem(
   const trailPositions = new Float32Array(particleCount * config.trailSegments * 2 * 3);
   const trailColors = new Float32Array(particleCount * config.trailSegments * 2 * 3);
   const trailOpacities = new Float32Array(particleCount * config.trailSegments * 2);
+  const trailValidity = new Uint8Array(particleCount * config.trailSegments);
   const speeds = new Float32Array(particleCount);
   const vs = new Float32Array(particleCount);
   const sizes = new Float32Array(particleCount);
@@ -696,6 +708,12 @@ function createFlowFieldParticleSystem(
       config.timeScale,
     );
     previousHistories[index] = histories[index].map(([lat, lng]) => [lat, lng]);
+    for (let segment = 0; segment < config.trailSegments; segment += 1) {
+      const [startLat, startLng] = histories[index][segment];
+      const [endLat, endLng] = histories[index][segment + 1];
+      trailValidity[index * config.trailSegments + segment] =
+        mode === 'wind' || isOceanCurrentSegmentValid(grid, startLat, startLng, endLat, endLng) ? 1 : 0;
+    }
     writeFlowPosition(
       { mode, grid, seeds, speeds, vs, positions, colors, config } as FlowFieldParticleSystem,
       index,
@@ -785,6 +803,7 @@ function createFlowFieldParticleSystem(
     histories,
     speeds,
     vs,
+    trailValidity,
     lastTime: null,
     trailLastTime: null,
     random,
@@ -840,10 +859,11 @@ export function updateFlowFieldParticleSystem(system: FlowFieldParticleSystem, g
   for (let index = 0; index < system.seeds.length; index += 1) {
     let seed = system.seeds[index];
     const stepped = advanceFlowParticle(system.mode, seed, system.grid, deltaSeconds, system.config.timeScale);
-    seed = { lat: stepped.lat, lng: stepped.lng, age: stepped.age, lifetime: seed.lifetime, phase: seed.phase };
-    let reset = false;
-    if (stepped.age >= seed.lifetime || stepped.speed < system.config.minimumSpeed) {
+    let sample = sampleFlowGrid(system.mode, system.grid, stepped.lat, stepped.lng);
+    let reset = stepped.age >= seed.lifetime || sample.speed < system.config.minimumSpeed;
+    if (reset) {
       seed = createFlowSeed(system.mode, system.grid, system.random);
+      sample = sampleFlowGrid(system.mode, system.grid, seed.lat, seed.lng);
       system.histories[index] = traceFlowHistory(
         system.mode,
         seed,
@@ -853,16 +873,43 @@ export function updateFlowFieldParticleSystem(system: FlowFieldParticleSystem, g
         system.config.timeScale,
       );
       system.previousHistories[index] = system.histories[index].map(([lat, lng]) => [lat, lng]);
-      reset = true;
-    } else if (updateTrails) {
-      system.previousHistories[index] = system.histories[index].map(([lat, lng]) => [lat, lng]);
-      system.histories[index].shift();
-      system.histories[index].push([seed.lat, seed.lng]);
-      styleDirty = true;
+      const validityOffset = index * system.config.trailSegments;
+      for (let segment = 0; segment < system.config.trailSegments; segment += 1) {
+        system.trailValidity[validityOffset + segment] =
+          system.mode === 'wind' ||
+          isOceanCurrentSegmentValid(
+            system.grid,
+            system.histories[index][segment][0],
+            system.histories[index][segment][1],
+            system.histories[index][segment + 1][0],
+            system.histories[index][segment + 1][1],
+          )
+            ? 1
+            : 0;
+      }
+    } else {
+      seed = { lat: stepped.lat, lng: stepped.lng, age: stepped.age, lifetime: seed.lifetime, phase: seed.phase };
+      if (updateTrails) {
+        system.previousHistories[index] = system.histories[index].map(([lat, lng]) => [lat, lng]);
+        system.histories[index].shift();
+        system.histories[index].push([seed.lat, seed.lng]);
+        const validityOffset = index * system.config.trailSegments;
+        system.trailValidity.copyWithin(
+          validityOffset,
+          validityOffset + 1,
+          validityOffset + system.config.trailSegments,
+        );
+        const lastSegment = system.config.trailSegments - 1;
+        const start = system.histories[index][lastSegment];
+        system.trailValidity[validityOffset + lastSegment] =
+          system.mode === 'wind' || isOceanCurrentSegmentValid(system.grid, start[0], start[1], seed.lat, seed.lng)
+            ? 1
+            : 0;
+        styleDirty = true;
+      }
     }
 
     system.seeds[index] = seed;
-    const sample = sampleFlowGrid(system.mode, system.grid, seed.lat, seed.lng);
     system.speeds[index] = sample.speed;
     system.vs[index] = sample.v;
     const particleProgress = reset ? 0 : trailProgress;

@@ -7,6 +7,8 @@ import {
   advanceOceanCurrentParticle,
   advanceWindParticle,
   getEarthScienceAttributions,
+  isOceanCurrentGridPointValid,
+  isOceanCurrentSegmentValid,
   sampleOceanCurrentGrid,
   sampleWindGrid,
   type EarthScienceData,
@@ -116,6 +118,10 @@ describe('CMEMS ocean-current snapshot contract', () => {
 
   it('keeps land cells masked after latitude reorientation', () => {
     const grid = oceanCurrentsData.grid as EarthWindVectorGrid;
+    expect(isOceanCurrentGridPointValid(grid, 22, 78)).toBe(false);
+    expect(isOceanCurrentGridPointValid(grid, 15, 65)).toBe(true);
+    expect(isOceanCurrentSegmentValid(grid, 15, 65, 22, 78)).toBe(false);
+    expect(isOceanCurrentSegmentValid(grid, 10, 70, 15, 65)).toBe(true);
     expect(sampleOceanCurrentGrid(grid, 22, 78)).toEqual({ u: 0, v: 0, speed: 0 });
     expect(sampleOceanCurrentGrid(grid, 28, 77)).toEqual({ u: 0, v: 0, speed: 0 });
     expect(sampleOceanCurrentGrid(grid, 15, 65).speed).toBeGreaterThan(0);

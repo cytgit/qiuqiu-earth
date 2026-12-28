@@ -239,6 +239,34 @@ export function sampleOceanCurrentGrid(grid: EarthWindVectorGrid, lat: number, l
   return { u, v, speed: Math.hypot(u, v) };
 }
 
+export function isOceanCurrentGridPointValid(grid: EarthWindVectorGrid, lat: number, lng: number): boolean {
+  const clampedLat = Math.max(-90, Math.min(90, lat));
+  const normalizedLng = ((((lng - grid.lon0) % 360) + 360) % 360) + grid.lon0;
+  const x = Math.round((normalizedLng - grid.lon0) / grid.dx);
+  const y = Math.max(0, Math.min(grid.ny - 1, Math.round((clampedLat - grid.lat0) / grid.dy)));
+  const index = y * grid.nx + (((x % grid.nx) + grid.nx) % grid.nx);
+  const fillValue = grid.fillValue ?? -32767;
+  return grid.u[index] !== fillValue && grid.v[index] !== fillValue;
+}
+
+export function isOceanCurrentSegmentValid(
+  grid: EarthWindVectorGrid,
+  fromLat: number,
+  fromLng: number,
+  toLat: number,
+  toLng: number,
+): boolean {
+  const span = Math.max(Math.abs(toLat - fromLat), Math.abs(toLng - fromLng));
+  const steps = Math.max(2, Math.min(32, Math.ceil(span / 0.2)));
+  for (let index = 0; index <= steps; index += 1) {
+    const progress = index / steps;
+    const lat = fromLat + (toLat - fromLat) * progress;
+    const lng = fromLng + (toLng - fromLng) * progress;
+    if (!isOceanCurrentGridPointValid(grid, lat, lng)) return false;
+  }
+  return true;
+}
+
 function advanceParticleFromSample(
   particle: WindParticleState,
   sample: WindVectorSample,
