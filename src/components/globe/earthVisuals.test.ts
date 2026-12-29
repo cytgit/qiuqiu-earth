@@ -20,9 +20,16 @@ import {
   EARTH_CLOUD_ALTITUDE,
   EARTH_CURRENT_ALTITUDE,
   EARTH_CURRENT_FIELD_SEED_COUNT,
+  EARTH_CURRENT_FIELD_SEGMENTS,
+  EARTH_CURRENT_FIELD_STEP_SECONDS,
   EARTH_CURRENT_MIN_SPEED,
   EARTH_CURRENT_PARTICLE_COUNT,
   EARTH_CURRENT_EQUATOR_DENSITY_FACTOR,
+  EARTH_CURRENT_RESPAWN_FADE_SECONDS,
+  EARTH_CURRENT_TRAIL_FADE_IN_SECONDS,
+  EARTH_CURRENT_TRAIL_FADE_OUT_SECONDS,
+  EARTH_CURRENT_TRAIL_SAMPLE_SECONDS,
+  EARTH_CURRENT_TRAIL_SEGMENTS,
   EARTH_DAY_CYCLE_MS,
   EARTH_LAKE_STROKE_COLOR,
   EARTH_RIVER_GLOW_STROKE,
@@ -38,8 +45,11 @@ import {
   getEarthPathStrokeWidth,
   getEarthSunDirectionAt,
   getCurrentLatitudeDensityFactor,
+  getCurrentRespawnAlpha,
   getCurrentSeedWeight,
+  getCurrentTrailLifecycleAlpha,
   interpolateFlowTrailPoint,
+  updateOceanCurrentParticleSystem,
   updateWindParticleSystem,
 } from './earthVisuals';
 
@@ -274,7 +284,10 @@ describe('CMEMS ocean-current rendering', () => {
     } as unknown as GlobeMethods;
     const values = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
     let cursor = 0;
-    const system = createOceanCurrentParticleSystem(grid, globe, 1, () => values[cursor++ % values.length]);
+    const system = createOceanCurrentParticleSystem(grid, globe, {
+      count: 1,
+      random: () => values[cursor++ % values.length],
+    });
 
     expect(system.mode).toBe('current');
     expect(system.object.children).toEqual([system.fieldTrails, system.trails, system.points]);
@@ -283,6 +296,115 @@ describe('CMEMS ocean-current rendering', () => {
     expect(system.points.geometry.getAttribute('color')).toBeInstanceOf(THREE.BufferAttribute);
     expect(system.material.uniforms.speedNormalization.value).toBe(0.8);
     expect(system.fieldTrails.geometry.getAttribute('position').count).toBeGreaterThan(0);
+    expect(EARTH_CURRENT_TRAIL_SEGMENTS).toBe(6);
+    expect(EARTH_CURRENT_TRAIL_SAMPLE_SECONDS).toBe(8);
+    expect(EARTH_CURRENT_FIELD_SEGMENTS).toBe(12);
+    expect(EARTH_CURRENT_FIELD_STEP_SECONDS).toBe(11);
+
+    system.points.geometry.dispose();
+    system.trails.geometry.dispose();
+    system.fieldTrails.geometry.dispose();
+    system.material.dispose();
+    system.trailMaterial.dispose();
+  });
+
+  it('fades ocean current trails through their lifecycle without changing geometry density', () => {
+    expect(EARTH_CURRENT_TRAIL_FADE_IN_SECONDS).toBe(2.5);
+    expect(EARTH_CURRENT_TRAIL_FADE_OUT_SECONDS).toBe(5);
+    expect(EARTH_CURRENT_RESPAWN_FADE_SECONDS).toBe(0.75);
+    expect(getCurrentTrailLifecycleAlpha(-1, 30)).toBe(0);
+    expect(getCurrentTrailLifecycleAlpha(0, 30)).toBe(0);
+    expect(getCurrentTrailLifecycleAlpha(2.5, 30)).toBeCloseTo(1, 5);
+    expect(getCurrentTrailLifecycleAlpha(25, 30)).toBeCloseTo(1, 5);
+    expect(getCurrentTrailLifecycleAlpha(27.5, 30)).toBeGreaterThan(0);
+    expect(getCurrentTrailLifecycleAlpha(27.5, 30)).toBeLessThan(1);
+    expect(getCurrentTrailLifecycleAlpha(30, 30)).toBe(0);
+    expect(getCurrentRespawnAlpha(EARTH_CURRENT_RESPAWN_FADE_SECONDS)).toBe(1);
+    expect(getCurrentRespawnAlpha(EARTH_CURRENT_RESPAWN_FADE_SECONDS / 2)).toBeGreaterThan(0);
+    expect(getCurrentRespawnAlpha(EARTH_CURRENT_RESPAWN_FADE_SECONDS / 2)).toBeLessThan(1);
+    expect(getCurrentRespawnAlpha(0)).toBe(0);
+  });
+
+  it('keeps currents fully visible when lifecycle animation is disabled', () => {
+    const grid = {
+      nx: 4,
+      ny: 4,
+      lon0: -180,
+      lat0: 90,
+      dx: 90,
+      dy: -60,
+      scale: 1000,
+      fillValue: -32767,
+      u: Array.from({ length: 16 }, () => 160),
+      v: Array.from({ length: 16 }, () => 80),
+    };
+    const globe = {
+      getCoords: (lat: number, lng: number, altitude: number) => new THREE.Vector3(lng, lat, altitude),
+    } as unknown as GlobeMethods;
+    const system = createOceanCurrentParticleSystem(grid, globe, {
+      count: 1,
+      random: () => 0.35,
+      animateLifecycle: false,
+    });
+
+    expect((system.points.geometry.getAttribute('aAlpha') as THREE.BufferAttribute).getX(0)).toBeGreaterThan(0);
+    expect((system.trails.geometry.getAttribute('aAlpha') as THREE.BufferAttribute).getX(0)).toBeGreaterThan(0);
+
+    system.points.geometry.dispose();
+    system.trails.geometry.dispose();
+    system.fieldTrails.geometry.dispose();
+    system.material.dispose();
+    system.trailMaterial.dispose();
+  });
+
+  it('fades an invalid current particle before replacing its seed', () => {
+    const grid = {
+      nx: 4,
+      ny: 4,
+      lon0: -180,
+      lat0: 90,
+      dx: 90,
+      dy: -60,
+      scale: 1000,
+      fillValue: -32767,
+      u: Array.from({ length: 16 }, () => 160),
+      v: Array.from({ length: 16 }, () => 80),
+    };
+    const globe = {
+      getCoords: (lat: number, lng: number, altitude: number) => new THREE.Vector3(lng, lat, altitude),
+    } as unknown as GlobeMethods;
+    const system = createOceanCurrentParticleSystem(grid, globe, { count: 1, random: () => 0.35 });
+    const trailAlpha = system.trails.geometry.getAttribute('aAlpha') as THREE.BufferAttribute;
+    const pointAlpha = system.points.geometry.getAttribute('aAlpha') as THREE.BufferAttribute;
+
+    updateOceanCurrentParticleSystem(system, globe, 0);
+    updateOceanCurrentParticleSystem(system, globe, 16);
+    expect(pointAlpha.getX(0)).toBeGreaterThan(0);
+    const initialSeed = { ...system.seeds[0] };
+    system.seeds[0].age = 10;
+
+    grid.u.fill(grid.fillValue);
+    grid.v.fill(grid.fillValue);
+    updateOceanCurrentParticleSystem(system, globe, 32);
+    expect(system.respawnCountdown[0]).toBeCloseTo(EARTH_CURRENT_RESPAWN_FADE_SECONDS, 5);
+    const startFadeAlpha = trailAlpha.getX(0);
+
+    grid.u.fill(160);
+    grid.v.fill(80);
+    updateOceanCurrentParticleSystem(system, globe, 300);
+    expect(system.respawnCountdown[0]).toBeGreaterThan(0);
+    expect(trailAlpha.getX(0)).toBeLessThan(startFadeAlpha);
+    expect(system.seeds[0].lat).toBeCloseTo(initialSeed.lat, 6);
+    expect(system.seeds[0].lng).toBeCloseTo(initialSeed.lng, 6);
+
+    for (let time = 400; time <= 1000; time += 100) {
+      updateOceanCurrentParticleSystem(system, globe, time);
+    }
+    expect(system.respawnCountdown[0]).toBe(0);
+    expect(pointAlpha.getX(0)).toBe(0);
+
+    updateOceanCurrentParticleSystem(system, globe, 1100);
+    expect(pointAlpha.getX(0)).toBeGreaterThan(0);
 
     system.points.geometry.dispose();
     system.trails.geometry.dispose();

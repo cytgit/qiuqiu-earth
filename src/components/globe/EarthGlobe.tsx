@@ -435,7 +435,9 @@ export function EarthGlobe({
     const scene = globe.scene();
 
     if (!flowSystemsRef.current.currents) {
-      const currents = createOceanCurrentParticleSystem(scienceData.oceanCurrents.grid, globe);
+      const currents = createOceanCurrentParticleSystem(scienceData.oceanCurrents.grid, globe, {
+        animateLifecycle: !reducedMotion,
+      });
       flowSystemsRef.current.currents = currents;
       scene.add(currents.object);
       containerRef.current?.setAttribute('data-current-particles', String(currents.seeds.length));
