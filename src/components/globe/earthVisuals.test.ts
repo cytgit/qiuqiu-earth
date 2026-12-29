@@ -412,6 +412,52 @@ describe('CMEMS ocean-current rendering', () => {
     system.material.dispose();
     system.trailMaterial.dispose();
   });
+
+  it('keeps the system trail clock advancing when a current particle respawns', () => {
+    const grid = {
+      nx: 4,
+      ny: 4,
+      lon0: -180,
+      lat0: 90,
+      dx: 90,
+      dy: -60,
+      scale: 1000,
+      fillValue: -32767,
+      u: Array.from({ length: 16 }, () => 160),
+      v: Array.from({ length: 16 }, () => 80),
+    };
+    const globe = {
+      getCoords: (lat: number, lng: number, altitude: number) => new THREE.Vector3(lng, lat, altitude),
+    } as unknown as GlobeMethods;
+    const system = createOceanCurrentParticleSystem(grid, globe, { count: 1, random: () => 0.35 });
+
+    updateOceanCurrentParticleSystem(system, globe, 0);
+    updateOceanCurrentParticleSystem(system, globe, 16);
+    system.seeds[0].age = 10;
+    grid.u.fill(grid.fillValue);
+    grid.v.fill(grid.fillValue);
+    updateOceanCurrentParticleSystem(system, globe, 32);
+
+    grid.u.fill(160);
+    grid.v.fill(80);
+    for (let time = 200; time <= 1000; time += 100) {
+      updateOceanCurrentParticleSystem(system, globe, time);
+    }
+
+    expect(system.respawnCountdown[0]).toBe(0);
+    expect(system.trailLastTime).toBe(0);
+    const oldestHistoryPoint = [...system.histories[0][0]];
+
+    updateOceanCurrentParticleSystem(system, globe, 8000);
+    expect(system.trailLastTime).toBe(8000);
+    expect(system.histories[0][0]).not.toEqual(oldestHistoryPoint);
+
+    system.points.geometry.dispose();
+    system.trails.geometry.dispose();
+    system.fieldTrails.geometry.dispose();
+    system.material.dispose();
+    system.trailMaterial.dispose();
+  });
 });
 
 describe('cloud and water path rendering', () => {

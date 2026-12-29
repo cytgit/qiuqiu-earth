@@ -956,7 +956,6 @@ export function updateFlowFieldParticleSystem(system: FlowFieldParticleSystem, g
       system.respawnCountdown[index] = remaining;
       if (remaining <= 0) {
         ({ seed } = respawnFlowParticle(system, index));
-        system.trailLastTime = time;
         system.alphas[index] = 0;
         writeFlowPosition(system, index, seed, globe);
         writeFlowTrail(system, index, globe, 0, true, 0, 1);
@@ -998,7 +997,6 @@ export function updateFlowFieldParticleSystem(system: FlowFieldParticleSystem, g
     if (reset) {
       ({ seed, sample } = respawnFlowParticle(system, index));
       lifecycleAlpha = system.mode === 'current' ? 0 : 1;
-      system.trailLastTime = time;
     } else {
       seed = { lat: stepped.lat, lng: stepped.lng, age: stepped.age, lifetime: seed.lifetime, phase: seed.phase };
       lifecycleAlpha = system.mode === 'current' ? getCurrentTrailLifecycleAlpha(seed.age, seed.lifetime) : 1;
