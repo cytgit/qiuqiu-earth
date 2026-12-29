@@ -26,6 +26,7 @@ export const EARTH_CURRENT_MIN_SPEED = 0.05;
 export const EARTH_CURRENT_PARTICLE_COUNT = 2_400;
 export const EARTH_CURRENT_FIELD_SEED_COUNT = 1_600;
 export const EARTH_CURRENT_SEED_WEIGHT_REFERENCE = 0.65;
+export const EARTH_CURRENT_EQUATOR_DENSITY_FACTOR = 0.65;
 export const EARTH_CLOUD_LAYER_RENDER_ORDER = 1;
 export const EARTH_ATMOSPHERE_LAYER_RENDER_ORDER = 2;
 export const EARTH_FLOW_FIELD_RENDER_ORDER = { field: 0.2, trails: 0.3, heads: 0.4 } as const;
@@ -433,8 +434,14 @@ function createDeterministicRandom(seed: number): () => number {
   };
 }
 
-function getCurrentSeedWeight(speed: number) {
-  return Math.min(1, Math.max(0, speed / EARTH_CURRENT_SEED_WEIGHT_REFERENCE) ** 1.25);
+export function getCurrentLatitudeDensityFactor(lat: number) {
+  const transition = THREE.MathUtils.smoothstep(Math.abs(lat), 6, 24);
+  return THREE.MathUtils.lerp(EARTH_CURRENT_EQUATOR_DENSITY_FACTOR, 1, transition);
+}
+
+export function getCurrentSeedWeight(speed: number, lat: number) {
+  const speedWeight = Math.min(1, Math.max(0, speed / EARTH_CURRENT_SEED_WEIGHT_REFERENCE) ** 1.25);
+  return speedWeight * getCurrentLatitudeDensityFactor(lat);
 }
 
 function createFlowSeed(mode: FlowFieldMode, grid: EarthWindVectorGrid, random: () => number): WindParticleState {
@@ -451,7 +458,7 @@ function createFlowSeed(mode: FlowFieldMode, grid: EarthWindVectorGrid, random: 
     };
     const speed = sampleFlowGrid(mode, grid, seed.lat, seed.lng).speed;
     if (speed < minimumSpeed) continue;
-    if (mode === 'wind' || random() <= getCurrentSeedWeight(speed)) break;
+    if (mode === 'wind' || random() <= getCurrentSeedWeight(speed, seed.lat)) break;
   }
   return seed;
 }

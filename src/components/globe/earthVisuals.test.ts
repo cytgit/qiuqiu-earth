@@ -22,6 +22,7 @@ import {
   EARTH_CURRENT_FIELD_SEED_COUNT,
   EARTH_CURRENT_MIN_SPEED,
   EARTH_CURRENT_PARTICLE_COUNT,
+  EARTH_CURRENT_EQUATOR_DENSITY_FACTOR,
   EARTH_DAY_CYCLE_MS,
   EARTH_LAKE_STROKE_COLOR,
   EARTH_RIVER_GLOW_STROKE,
@@ -36,6 +37,8 @@ import {
   getEarthPathMotion,
   getEarthPathStrokeWidth,
   getEarthSunDirectionAt,
+  getCurrentLatitudeDensityFactor,
+  getCurrentSeedWeight,
   interpolateFlowTrailPoint,
   updateWindParticleSystem,
 } from './earthVisuals';
@@ -176,6 +179,11 @@ describe('GFS wind particle rendering', () => {
     expect(EARTH_CURRENT_MIN_SPEED).toBe(0.05);
     expect(EARTH_CURRENT_PARTICLE_COUNT).toBe(2_400);
     expect(EARTH_CURRENT_FIELD_SEED_COUNT).toBe(1_600);
+    expect(EARTH_CURRENT_EQUATOR_DENSITY_FACTOR).toBe(0.65);
+    expect(getCurrentLatitudeDensityFactor(0)).toBeCloseTo(0.65, 5);
+    expect(getCurrentLatitudeDensityFactor(18)).toBeCloseTo(0.91, 2);
+    expect(getCurrentLatitudeDensityFactor(40)).toBeCloseTo(1, 5);
+    expect(getCurrentSeedWeight(0.65, 0)).toBeLessThan(getCurrentSeedWeight(0.65, 40));
     expect(EARTH_CURRENT_ALTITUDE).toBeLessThan(EARTH_WIND_ALTITUDE);
     expect(EARTH_WIND_ALTITUDE).toBeLessThan(EARTH_CLOUD_ALTITUDE);
     expect(EARTH_FLOW_FIELD_RENDER_ORDER.heads).toBeLessThan(EARTH_CLOUD_LAYER_RENDER_ORDER);
