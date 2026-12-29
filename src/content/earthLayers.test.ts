@@ -32,4 +32,14 @@ describe('earth science layer preferences', () => {
     writeEarthLayerState(next);
     expect(readEarthLayerState().clouds).toBe(false);
   });
+
+  it('keeps atmosphere enabled even when old storage tries to disable it', () => {
+    window.localStorage.setItem(
+      'earth-spin:science-layers:v2',
+      JSON.stringify({ ...defaultEarthLayerState, atmosphere: false }),
+    );
+
+    expect(readEarthLayerState().atmosphere).toBe(true);
+    expect(toggleEarthLayer(defaultEarthLayerState, 'atmosphere').atmosphere).toBe(true);
+  });
 });

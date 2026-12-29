@@ -21,13 +21,6 @@ export const dayNightLayerDefinition: EarthLayerDefinition = {
 
 export const earthLayerDefinitions: EarthLayerDefinition[] = [
   {
-    id: 'atmosphere',
-    label: '大气层',
-    shortLabel: '大气',
-    description: '一层会散射阳光的薄薄空气，让地球边缘发出柔和的蓝光。',
-    accent: '#72d6ff',
-  },
-  {
     id: 'clouds',
     label: '云层',
     shortLabel: '云层',
@@ -80,9 +73,10 @@ const LEGACY_STORAGE_KEY = 'earth-spin:science-layers:v1';
 function sanitizeLayers(value: unknown): EarthLayerState {
   if (!value || typeof value !== 'object') return { ...defaultEarthLayerState };
   const input = value as Partial<Record<EarthLayerId, unknown>>;
-  return Object.fromEntries(
+  const layers = Object.fromEntries(
     earthLayerIds.map((id) => [id, typeof input[id] === 'boolean' ? input[id] : defaultEarthLayerState[id]]),
   ) as EarthLayerState;
+  return { ...layers, atmosphere: true };
 }
 
 export function readEarthLayerState(): EarthLayerState {
@@ -105,5 +99,6 @@ export function writeEarthLayerState(state: EarthLayerState): void {
 }
 
 export function toggleEarthLayer(state: EarthLayerState, id: EarthLayerId): EarthLayerState {
+  if (id === 'atmosphere') return { ...state, atmosphere: true };
   return { ...state, [id]: !state[id] };
 }

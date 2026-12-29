@@ -1,5 +1,5 @@
 import * as Switch from '@radix-ui/react-switch';
-import { Building2, Cloud, CloudSun, Droplets, SunMoon, Waves, Wind, type LucideIcon } from 'lucide-react';
+import { Building2, Cloud, Droplets, SunMoon, Waves, Wind, type LucideIcon } from 'lucide-react';
 import {
   dayNightLayerDefinition,
   earthLayerDefinitions,
@@ -12,8 +12,7 @@ type EarthLayerDockProps = {
   onToggle: (id: EarthLayerId) => void;
 };
 
-const layerIcons: Record<Exclude<EarthLayerId, 'dayNight'>, LucideIcon> = {
-  atmosphere: CloudSun,
+const layerIcons: Record<Exclude<EarthLayerId, 'dayNight' | 'atmosphere'>, LucideIcon> = {
   clouds: Cloud,
   currents: Waves,
   rivers: Droplets,
@@ -31,7 +30,9 @@ export function EarthLayerDock({ layers, onToggle }: EarthLayerDockProps) {
       <div className="earth-layer-dock__heading">
         <span className="earth-layer-dock__heading-label">
           <span>科学图层</span>
-          <small>{activeCount}/6</small>
+          <small>
+            {activeCount}/{earthLayerDefinitions.length}
+          </small>
         </span>
         <label className="earth-day-night" htmlFor="earth-layer-dayNight" title={dayNightLayerDefinition.description}>
           <SunMoon size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -50,7 +51,7 @@ export function EarthLayerDock({ layers, onToggle }: EarthLayerDockProps) {
       </div>
       <div className="earth-layer-dock__items">
         {earthLayerDefinitions.map((layer) => {
-          const Icon = layerIcons[layer.id as Exclude<EarthLayerId, 'dayNight'>];
+          const Icon = layerIcons[layer.id as Exclude<EarthLayerId, 'dayNight' | 'atmosphere'>];
           const switchId = `earth-layer-${layer.id}`;
           return (
             <div

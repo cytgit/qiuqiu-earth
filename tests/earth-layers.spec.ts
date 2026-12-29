@@ -11,6 +11,10 @@ test('science layers load locally, toggle, and persist between visits', async ({
   test.skip(Boolean(process.env.CI), 'Full WebGL layer persistence is covered by local browser acceptance.');
 
   await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem('earth-spin:science-layers:v2', JSON.stringify({ atmosphere: false }));
+  });
+  await page.reload();
   const scienceData = page.waitForResponse(
     (response) => response.url().endsWith('/earth/science-layers.json') && response.status() === 200,
   );
@@ -18,6 +22,9 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await scienceData;
 
   const globe = page.getByTestId('earth-globe');
+  await expect(page.getByTestId('earth-layer-dock')).toBeVisible();
+  await expect(page.getByTestId('earth-layer-toggle-atmosphere')).toHaveCount(0);
+  await expect(page.getByRole('switch')).toHaveCount(6);
   await expect(globe).toHaveAttribute('data-day-night', 'on');
   await expect(globe).toHaveAttribute('data-day-night-cycle', '50s');
   await expect(globe).toHaveAttribute('data-day-night-motion', 'simulated');
@@ -88,7 +95,9 @@ test('layer controls stay usable without horizontal page overflow on portrait', 
   }));
   expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
 
-  await expect(page.getByRole('switch', { name: '大气层图层' })).toBeVisible();
+  await expect(page.getByTestId('earth-layer-dock')).toBeVisible();
+  await expect(page.getByRole('switch', { name: '大气层图层' })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: '云层图层' })).toBeVisible();
   await expect(page.getByRole('switch', { name: '城市灯光图层' })).toBeVisible();
   await page.getByTestId('earth-layer-toggle-clouds').click();
   await expect(page.getByTestId('earth-globe')).toHaveAttribute('data-clouds', 'off');
