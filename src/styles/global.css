@@ -3808,25 +3808,29 @@ button {
 }
 
 .earth-science-sources {
-  position: absolute;
-  top: calc(var(--space-4) + 54px);
-  left: var(--space-8);
+  position: relative;
   z-index: 9;
-  max-width: min(620px, calc(100% - 32px));
+  max-width: 100%;
+  align-self: flex-end;
+  pointer-events: auto;
+}
+
+.earth-science-sources[open] {
+  width: min(440px, 100%);
 }
 
 .earth-science-sources summary {
   display: inline-flex;
-  min-height: 28px;
+  min-height: 24px;
   align-items: center;
-  gap: 5px;
-  padding: 0 8px;
+  gap: 4px;
+  padding: 0 6px;
   border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
   border-radius: 7px;
   background: rgba(13, 43, 48, 0.82);
   color: var(--earth-muted, #9bbcb6);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   list-style: none;
 }
@@ -3849,19 +3853,19 @@ button {
 
 .earth-science-sources__panel {
   display: grid;
-  max-width: min(620px, calc(100vw - 32px));
-  max-height: min(38vh, 320px);
-  gap: 7px;
+  max-width: 100%;
+  max-height: min(32vh, 280px);
+  gap: 5px;
   overflow: auto;
-  margin-top: 6px;
-  padding: 10px 12px;
+  margin-top: 5px;
+  padding: 8px 10px;
   border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
   border-radius: 8px;
   background: rgba(7, 26, 32, 0.96);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
   color: var(--earth-muted, #9bbcb6);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 10px;
+  line-height: 1.45;
 }
 
 .earth-science-sources__item {
@@ -3907,17 +3911,17 @@ button {
 .earth-layer-dock__items {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  gap: 5px;
 }
 
 .earth-layer-item {
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 48px;
+  min-height: 42px;
   align-items: center;
-  gap: 4px;
-  padding: 6px 7px 7px;
+  gap: 3px;
+  padding: 4px 6px;
   border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
   border-radius: 8px;
   background: #0d2b30;

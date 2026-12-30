@@ -1,9 +1,10 @@
-import { BookOpen, Minimize2, Settings2, Volume2, VolumeX } from 'lucide-react';
+import { BookOpen, Info, Minimize2, Settings2, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SkyOrrery, type CosmicBody } from '../components/cosmos/SkyOrrery';
 import { EarthGlobe } from '../components/globe/EarthGlobe';
 import { EarthLayerDock } from '../components/globe/EarthLayerDock';
 import { useEarthLayerState } from '../components/globe/useEarthLayerState';
+import type { EarthScienceAttribution } from '../components/globe/earthScience';
 import { GuideOverlay } from '../components/guide/GuideOverlay';
 import { KnowledgePanel } from '../components/knowledge/KnowledgePanel';
 import { ParentGate } from '../components/parent/ParentGate';
@@ -40,6 +41,7 @@ export function App() {
   const [parentOpen, setParentOpen] = useState(false);
   const [guideSpotId, setGuideSpotId] = useState<string | null>(null);
   const [cosmosReturnActive, setCosmosReturnActive] = useState(false);
+  const [scienceAttributions, setScienceAttributions] = useState<EarthScienceAttribution[]>([]);
   const { layers: earthLayers, toggleLayer: toggleEarthLayer } = useEarthLayerState();
   const parentHoldTimer = useRef<number | null>(null);
 
@@ -302,6 +304,7 @@ export function App() {
                 cosmosReturnActive={cosmosReturnActive}
                 onCosmosReturnRequest={requestEarthReturn}
                 onCosmosReturnComplete={completeEarthReturn}
+                onScienceAttributionsChange={setScienceAttributions}
               />
             </>
           )
@@ -322,6 +325,26 @@ export function App() {
             <Minimize2 size={16} strokeWidth={1.75} aria-hidden="true" />
             <span>{cosmosReturnActive ? '正在返回日地月' : '缩小地球返回日地月'}</span>
           </button>
+          {scienceAttributions.length ? (
+            <details className="earth-science-sources earth-science-sources--dock">
+              <summary data-testid="earth-science-sources-toggle">
+                <Info size={12} strokeWidth={1.75} aria-hidden="true" />
+                <span>数据来源</span>
+              </summary>
+              <div className="earth-science-sources__panel" role="region" aria-label="科学数据来源">
+                {scienceAttributions.map((attribution) => (
+                  <div className="earth-science-sources__item" key={attribution.id}>
+                    <span>{attribution.text}</span>
+                    {attribution.link ? (
+                      <a href={attribution.link.url} target="_blank" rel="noreferrer">
+                        {attribution.link.label}
+                      </a>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </details>
+          ) : null}
           {!activeSpot && !guideSpotId ? <EarthLayerDock layers={earthLayers} onToggle={toggleEarthLayer} /> : null}
         </div>
       ) : null}

@@ -100,6 +100,7 @@ for (const viewport of viewports) {
 
     await enterEarth(page);
     await expect(page.getByTestId('earth-layer-dock')).toBeVisible();
+    await expect(page.getByTestId('earth-science-sources-toggle')).toBeVisible();
     const layout = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
@@ -120,6 +121,20 @@ for (const viewport of viewports) {
         document.querySelector<HTMLElement>('[data-testid="earth-layer-dock"]')?.getBoundingClientRect().width ?? 0,
       dockHeight:
         document.querySelector<HTMLElement>('[data-testid="earth-layer-dock"]')?.getBoundingClientRect().height ?? 0,
+      cardHeight: document.querySelector<HTMLElement>('.earth-layer-item')?.getBoundingClientRect().height ?? 0,
+      dataSourceFontSize: Number.parseFloat(
+        getComputedStyle(
+          document.querySelector<HTMLElement>('[data-testid="earth-science-sources-toggle"]') ?? document.body,
+        ).fontSize,
+      ),
+      dataSourceRightDelta: (() => {
+        const dock = document.querySelector<HTMLElement>('[data-testid="earth-layer-dock"]')?.getBoundingClientRect();
+        const source = document
+          .querySelector<HTMLElement>('[data-testid="earth-science-sources-toggle"]')
+          ?.getBoundingClientRect();
+        if (!dock || !source) return Number.POSITIVE_INFINITY;
+        return Math.abs(dock.right - source.right);
+      })(),
       stackCenterOffset: (() => {
         const stack = document
           .querySelector<HTMLElement>('[data-testid="earth-bottom-stack"]')
@@ -137,7 +152,10 @@ for (const viewport of viewports) {
     expect(layout.dockBottom).toBeGreaterThanOrEqual(4);
     expect(layout.dockBottom).toBeLessThanOrEqual(12);
     expect(layout.hintToDockGap).toBeGreaterThanOrEqual(6);
-    expect(layout.dockHeight).toBeLessThanOrEqual(125);
+    expect(layout.dockHeight).toBeLessThanOrEqual(115);
+    expect(layout.cardHeight).toBeLessThanOrEqual(42);
+    expect(layout.dataSourceFontSize).toBe(10);
+    expect(layout.dataSourceRightDelta).toBeLessThanOrEqual(1);
     expect(layout.stackCenterOffset).toBeLessThanOrEqual(1);
     if (viewport.width > 900) expect(layout.dockWidth).toBeLessThanOrEqual(540);
     await page.screenshot({

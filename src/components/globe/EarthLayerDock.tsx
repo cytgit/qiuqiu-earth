@@ -67,7 +67,7 @@ export function EarthLayerDock({ layers, onToggle }: EarthLayerDockProps) {
               title={layer.description}
               data-testid={`earth-layer-toggle-${layer.id}`}
             >
-              <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+              <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
               <span>{layer.shortLabel}</span>
             </button>
           );

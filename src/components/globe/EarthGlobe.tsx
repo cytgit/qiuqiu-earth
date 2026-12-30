@@ -1,6 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Globe, { type GlobeMethods } from 'react-globe.gl';
-import { Info } from 'lucide-react';
 import * as THREE from 'three';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -22,6 +21,7 @@ import {
   type EarthCityLight,
   type EarthPathDatum,
   type EarthPathPoint,
+  type EarthScienceAttribution,
 } from './earthScience';
 import {
   createAtmosphereMaterial,
@@ -70,6 +70,7 @@ type EarthGlobeProps = {
   cosmosReturnActive?: boolean;
   onCosmosReturnRequest?: () => void;
   onCosmosReturnComplete?: () => void;
+  onScienceAttributionsChange?: (attributions: EarthScienceAttribution[]) => void;
 };
 
 type HotspotDatum = KnowledgeSpot & { location: NonNullable<KnowledgeSpot['location']> };
@@ -92,7 +93,7 @@ export const EARTH_COSMOS_RETURN_ALTITUDE = 2.8;
 export const EARTH_COSMOS_RETURN_FINAL_ALTITUDE = 5;
 export const EARTH_COSMOS_RETURN_MAX_ALTITUDE = 5.2;
 export const EARTH_COSMOS_RETURN_SETTLE_MS = 260;
-export const EARTH_COSMOS_RETURN_DURATION_MS = 720;
+export const EARTH_COSMOS_RETURN_DURATION_MS = 1050;
 export const EARTH_COSMOS_RETURN_REDUCED_DURATION_MS = 140;
 
 export function getEarthCosmosReturnTargetAltitude(currentAltitude: number) {
@@ -194,6 +195,7 @@ export function EarthGlobe({
   cosmosReturnActive = false,
   onCosmosReturnRequest,
   onCosmosReturnComplete,
+  onScienceAttributionsChange,
 }: EarthGlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
@@ -363,6 +365,11 @@ export function EarthGlobe({
     () => (scienceData ? getEarthScienceAttributions(scienceData, layers) : []),
     [layers, scienceData],
   );
+
+  useEffect(() => {
+    onScienceAttributionsChange?.(scienceAttributions);
+    return () => onScienceAttributionsChange?.([]);
+  }, [onScienceAttributionsChange, scienceAttributions]);
 
   useEffect(
     () => () => {
@@ -1070,6 +1077,8 @@ export function EarthGlobe({
       data-city-light-motion={reducedMotion ? 'static' : 'breathing'}
       data-earth-zoom-altitude="1.65"
       data-cosmos-return={cosmosReturnActive ? 'active' : 'idle'}
+      data-cosmos-return-duration={EARTH_COSMOS_RETURN_DURATION_MS}
+      data-cosmos-return-reduced-duration={EARTH_COSMOS_RETURN_REDUCED_DURATION_MS}
       data-cosmos-return-threshold={EARTH_COSMOS_RETURN_ALTITUDE}
       data-cosmos-return-armed="false"
     >
@@ -1181,31 +1190,12 @@ export function EarthGlobe({
         fallback
       )}
 
-      {showScienceLayers && (layers.clouds || layers.currents || layers.rivers || layers.wind || layers.cityLights) ? (
-        scienceError || !scienceData ? (
-          <p className={`earth-layer-status ${scienceError ? 'is-error' : ''}`.trim()} role="status">
-            {scienceError ?? '正在准备科学图层…'}
-          </p>
-        ) : scienceAttributions.length ? (
-          <details className="earth-science-sources">
-            <summary data-testid="earth-science-sources-toggle">
-              <Info size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>数据来源</span>
-            </summary>
-            <div className="earth-science-sources__panel" role="region" aria-label="科学数据来源">
-              {scienceAttributions.map((attribution) => (
-                <div className="earth-science-sources__item" key={attribution.id}>
-                  <span>{attribution.text}</span>
-                  {attribution.link ? (
-                    <a href={attribution.link.url} target="_blank" rel="noreferrer">
-                      {attribution.link.label}
-                    </a>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </details>
-        ) : null
+      {showScienceLayers &&
+      (layers.clouds || layers.currents || layers.rivers || layers.wind || layers.cityLights) &&
+      (scienceError || !scienceData) ? (
+        <p className={`earth-layer-status ${scienceError ? 'is-error' : ''}`.trim()} role="status">
+          {scienceError ?? '正在准备科学图层…'}
+        </p>
       ) : null}
 
       <div className="globe-hotspot-overlay" aria-label="地球知识点">
