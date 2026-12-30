@@ -135,6 +135,18 @@ for (const viewport of viewports) {
         if (!dock || !source) return Number.POSITIVE_INFINITY;
         return Math.abs(dock.right - source.right);
       })(),
+      layerCardJustifyContent: getComputedStyle(
+        document.querySelector<HTMLElement>('.earth-layer-item') ?? document.body,
+      ).justifyContent,
+      layerCardTextAlign: getComputedStyle(document.querySelector<HTMLElement>('.earth-layer-item') ?? document.body)
+        .textAlign,
+      layerCardContentCenterOffset: (() => {
+        const card = document.querySelector<HTMLElement>('.earth-layer-item')?.getBoundingClientRect();
+        const icon = document.querySelector<SVGElement>('.earth-layer-item svg')?.getBoundingClientRect();
+        const text = document.querySelector<HTMLElement>('.earth-layer-item span')?.getBoundingClientRect();
+        if (!card || !icon || !text) return Number.POSITIVE_INFINITY;
+        return Math.abs((icon.left + text.right) / 2 - (card.left + card.width / 2));
+      })(),
       stackCenterOffset: (() => {
         const stack = document
           .querySelector<HTMLElement>('[data-testid="earth-bottom-stack"]')
@@ -156,6 +168,9 @@ for (const viewport of viewports) {
     expect(layout.cardHeight).toBeLessThanOrEqual(42);
     expect(layout.dataSourceFontSize).toBe(10);
     expect(layout.dataSourceRightDelta).toBeLessThanOrEqual(1);
+    expect(layout.layerCardJustifyContent).toBe('center');
+    expect(layout.layerCardTextAlign).toBe('center');
+    expect(layout.layerCardContentCenterOffset).toBeLessThanOrEqual(1);
     expect(layout.stackCenterOffset).toBeLessThanOrEqual(1);
     if (viewport.width > 900) expect(layout.dockWidth).toBeLessThanOrEqual(540);
     await page.screenshot({

@@ -3920,6 +3920,7 @@ button {
   min-width: 0;
   min-height: 42px;
   align-items: center;
+  justify-content: center;
   gap: 3px;
   padding: 4px 6px;
   border: 1px solid var(--earth-line, rgba(172, 222, 214, 0.26));
@@ -3931,7 +3932,7 @@ button {
   font-size: 10px;
   font-weight: 700;
   line-height: 1.2;
-  text-align: left;
+  text-align: center;
   transition:
     border-color 160ms ease,
     background-color 160ms ease,
