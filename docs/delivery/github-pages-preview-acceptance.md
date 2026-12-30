@@ -12,6 +12,7 @@
 - PWA 的 `start_url`、`scope` 和图标同步使用 Pages 子路径。
 - CI 拆分为静态检查 Job 和两个 Playwright shard。
 - CI Playwright 单测超时提高到 `150s`，断言超时提高到 `20s`。
+- GPU 依赖的自动返回动画用例保留本地验收，在 CI 中跳过并记录原因。
 - 新增 Pages 工作流，CI 在 `master` 成功后自动部署，也支持手动触发。
 
 ## 本地验证
@@ -22,6 +23,8 @@
 | `/qiuqiu-earth/` 子路径 build | 通过                                             |
 | Vitest                        | 当前工作区 `92/92`；提交树 `90/90`               |
 | Playwright                    | `45/45`                                          |
+| CI shard 1                    | `18 passed`，`8 skipped`                         |
+| CI shard 2                    | `18 passed`，`1 skipped`                         |
 | PWA manifest                  | `start_url`、`scope` 和图标均为 `/qiuqiu-earth/` |
 | 子路径 HTML/CSS/JS            | 均带 `/qiuqiu-earth/` 前缀                       |
 | 子路径纹理、图标、科学数据    | 均返回 HTTP `200`                                |
