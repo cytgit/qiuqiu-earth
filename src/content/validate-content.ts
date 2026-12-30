@@ -7,7 +7,8 @@ function assertAsset(source: string, label: string) {
   if (!source.startsWith('/')) {
     throw new Error(`${label} must use a root-relative public path: ${source}`);
   }
-  const relativePath = source.replace(/^\//, '');
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const relativePath = source.startsWith(`${base}/`) ? source.slice(base.length + 1) : source.replace(/^\//, '');
   if (!existsSync(resolve('public', relativePath))) {
     throw new Error(`${label} asset is missing: ${source}`);
   }

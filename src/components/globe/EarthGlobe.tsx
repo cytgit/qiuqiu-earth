@@ -12,6 +12,7 @@ import {
 } from '../../content/countries';
 import { defaultEarthLayerState, type EarthLayerState } from '../../content/earthLayers';
 import type { KnowledgeSpot } from '../../content/schema';
+import { publicAssetUrl } from '../../lib/publicAssetUrl';
 import { speakPlaceName, stopPlaceSpeech } from '../../lib/speech';
 import { supportsWebGL } from '../../lib/webgl';
 import { WorldMapFallback } from './WorldMapFallback';
@@ -228,11 +229,11 @@ export function EarthGlobe({
   const suppressGlobeClickRef = useRef(false);
   const globeTextures = useMemo(() => {
     const loader = new THREE.TextureLoader();
-    const day = loader.load('/textures/earth-day-2k.jpg');
-    const night = loader.load('/textures/earth-lights-2k.png');
-    const clouds = loader.load('/textures/earth-clouds-2k.jpg');
-    const normal = loader.load('/textures/earth-normal-2k.jpg');
-    const specular = loader.load('/textures/earth-specular-2k.jpg');
+    const day = loader.load(publicAssetUrl('/textures/earth-day-2k.jpg'));
+    const night = loader.load(publicAssetUrl('/textures/earth-lights-2k.png'));
+    const clouds = loader.load(publicAssetUrl('/textures/earth-clouds-2k.jpg'));
+    const normal = loader.load(publicAssetUrl('/textures/earth-normal-2k.jpg'));
+    const specular = loader.load(publicAssetUrl('/textures/earth-specular-2k.jpg'));
     for (const texture of [day, night, clouds, normal, specular]) texture.anisotropy = 8;
     day.colorSpace = THREE.SRGBColorSpace;
     night.colorSpace = THREE.SRGBColorSpace;

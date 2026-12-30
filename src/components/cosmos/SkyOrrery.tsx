@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { publicAssetUrl } from '../../lib/publicAssetUrl';
 import { supportsWebGL } from '../../lib/webgl';
 
 export type CosmicBody = 'sun' | 'earth' | 'moon';
@@ -490,7 +491,7 @@ export function SkyOrrery({
     // Photosphere and K-corona response adapted from Solar Wanderer (MIT).
     // Source and license: docs/delivery/space-assets.md.
     const mapMean = { value: 0.34 };
-    const sunTexture = textureLoader.load('/textures/sun-2k.jpg', (texture) => {
+    const sunTexture = textureLoader.load(publicAssetUrl('/textures/sun-2k.jpg'), (texture) => {
       estimateTextureLuminance(texture, mapMean);
     });
     sunTexture.colorSpace = THREE.SRGBColorSpace;
@@ -882,12 +883,12 @@ export function SkyOrrery({
     earthTilt.rotation.z = THREE.MathUtils.degToRad(23.4);
     earthGroup.add(earthTilt);
 
-    const earthTexture = textureLoader.load('/textures/earth-day-2k.jpg');
+    const earthTexture = textureLoader.load(publicAssetUrl('/textures/earth-day-2k.jpg'));
     earthTexture.colorSpace = THREE.SRGBColorSpace;
-    const earthNightTexture = textureLoader.load('/textures/earth-lights-2k.png');
+    const earthNightTexture = textureLoader.load(publicAssetUrl('/textures/earth-lights-2k.png'));
     earthNightTexture.colorSpace = THREE.SRGBColorSpace;
-    const earthCloudTexture = textureLoader.load('/textures/earth-clouds-2k.png');
-    const earthNormalTexture = textureLoader.load('/textures/earth-normal-2k.jpg');
+    const earthCloudTexture = textureLoader.load(publicAssetUrl('/textures/earth-clouds-2k.jpg'));
+    const earthNormalTexture = textureLoader.load(publicAssetUrl('/textures/earth-normal-2k.jpg'));
     const textureAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
     for (const texture of [earthTexture, earthNightTexture, earthCloudTexture, earthNormalTexture]) {
       texture.wrapS = THREE.RepeatWrapping;
@@ -1053,7 +1054,7 @@ export function SkyOrrery({
     moonOrbit.rotation.y = -0.65;
     earthGroup.add(moonOrbit);
     moonOrbit.add(createOrbit(2.15, '#c2ddd5', 0.28));
-    const moonTexture = textureLoader.load('/textures/moon-albedo-1k.jpg');
+    const moonTexture = textureLoader.load(publicAssetUrl('/textures/moon-albedo-1k.jpg'));
     moonTexture.colorSpace = THREE.SRGBColorSpace;
     moonTexture.wrapS = THREE.RepeatWrapping;
     moonTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -1550,8 +1551,8 @@ export function SkyOrrery({
               className="celestial-target__shape"
               style={
                 challengeBody === 'moon'
-                  ? { backgroundImage: "url('/textures/moon-albedo-1k.jpg')" }
-                  : { backgroundImage: "url('/textures/sun-2k.jpg')" }
+                  ? { backgroundImage: `url('${publicAssetUrl('/textures/moon-albedo-1k.jpg')}')` }
+                  : { backgroundImage: `url('${publicAssetUrl('/textures/sun-2k.jpg')}')` }
               }
               aria-hidden="true"
             />

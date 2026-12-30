@@ -1,5 +1,6 @@
 import type { KnowledgeSpot, Section } from './schema';
 import { knowledgeSpotSchema } from './schema';
+import { publicAssetUrl } from '../lib/publicAssetUrl';
 
 const rawKnowledgeSpots = [
   {
@@ -673,7 +674,31 @@ export function parseKnowledgeSpots(input: unknown): KnowledgeSpot[] {
   return parsed;
 }
 
-export const knowledgeSpots = parseKnowledgeSpots(rawKnowledgeSpots);
+function withPublicAssetBase(spot: KnowledgeSpot): KnowledgeSpot {
+  return {
+    ...spot,
+    narration: { ...spot.narration, src: publicAssetUrl(spot.narration.src) },
+    scene: {
+      ...spot.scene,
+      background: spot.scene.background
+        ? { ...spot.scene.background, src: publicAssetUrl(spot.scene.background.src) }
+        : undefined,
+      successBackground: spot.scene.successBackground
+        ? { ...spot.scene.successBackground, src: publicAssetUrl(spot.scene.successBackground.src) }
+        : undefined,
+      thumbnail: spot.scene.thumbnail ? publicAssetUrl(spot.scene.thumbnail) : undefined,
+    },
+    interaction: {
+      ...spot.interaction,
+      object: {
+        ...spot.interaction.object,
+        imageSrc: spot.interaction.object.imageSrc ? publicAssetUrl(spot.interaction.object.imageSrc) : undefined,
+      },
+    },
+  };
+}
+
+export const knowledgeSpots = parseKnowledgeSpots(rawKnowledgeSpots).map(withPublicAssetBase);
 export const earthSpots = knowledgeSpots.filter((spot) => spot.section === 'earth');
 export const skySpots = knowledgeSpots.filter((spot) => spot.section === 'sky');
 

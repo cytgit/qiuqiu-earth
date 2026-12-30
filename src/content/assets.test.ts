@@ -3,25 +3,29 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { knowledgeSpots } from './spots';
 
+function assetPath(source: string) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  return source.startsWith(`${base}/`) ? source.slice(base.length + 1) : source.replace(/^\//, '');
+}
+
 describe('local assets', () => {
   it('has narration, scene backgrounds and object images for every spot', () => {
     for (const spot of knowledgeSpots) {
-      expect(existsSync(resolve('public', spot.narration.src.replace(/^\//, ''))), spot.narration.src).toBe(true);
+      expect(existsSync(resolve('public', assetPath(spot.narration.src))), spot.narration.src).toBe(true);
       if (spot.scene.background) {
-        expect(
-          existsSync(resolve('public', spot.scene.background.src.replace(/^\//, ''))),
-          spot.scene.background.src,
-        ).toBe(true);
+        expect(existsSync(resolve('public', assetPath(spot.scene.background.src))), spot.scene.background.src).toBe(
+          true,
+        );
         if (spot.scene.successBackground) {
           expect(
-            existsSync(resolve('public', spot.scene.successBackground.src.replace(/^\//, ''))),
+            existsSync(resolve('public', assetPath(spot.scene.successBackground.src))),
             spot.scene.successBackground.src,
           ).toBe(true);
         }
       }
       if (spot.interaction.object.imageSrc) {
         expect(
-          existsSync(resolve('public', spot.interaction.object.imageSrc.replace(/^\//, ''))),
+          existsSync(resolve('public', assetPath(spot.interaction.object.imageSrc))),
           spot.interaction.object.imageSrc,
         ).toBe(true);
       }
@@ -32,9 +36,9 @@ describe('local assets', () => {
     const animals = knowledgeSpots.filter((spot) => spot.section === 'earth' && spot.id !== 'earth-rotation');
     expect(animals).toHaveLength(18);
     for (const spot of animals) {
-      expect(spot.interaction.object.imageSrc).toMatch(/^\/cutouts\//);
+      expect(spot.interaction.object.imageSrc).toMatch(/\/cutouts\//);
       expect(
-        existsSync(resolve('public', spot.interaction.object.imageSrc!.replace(/^\//, ''))),
+        existsSync(resolve('public', assetPath(spot.interaction.object.imageSrc!))),
         spot.interaction.object.imageSrc,
       ).toBe(true);
     }

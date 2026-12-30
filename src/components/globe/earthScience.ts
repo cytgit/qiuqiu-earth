@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { EarthLayerState } from '../../content/earthLayers';
+import { publicAssetUrl } from '../../lib/publicAssetUrl';
 
 export type EarthPathPoint = [lat: number, lng: number, altitude: number];
 
@@ -311,11 +312,11 @@ let scienceDataPromise: Promise<EarthScienceData> | null = null;
 
 function loadScienceData(signal: AbortSignal): Promise<EarthScienceData> {
   scienceDataPromise ??= Promise.all([
-    fetch('/earth/science-layers.json'),
-    fetch('/earth/city-lights.json'),
-    fetch('/earth/gfs-wind-snapshot.json'),
-    fetch('/earth/visual-wind-field.json'),
-    fetch('/earth/ocean-currents.json'),
+    fetch(publicAssetUrl('/earth/science-layers.json')),
+    fetch(publicAssetUrl('/earth/city-lights.json')),
+    fetch(publicAssetUrl('/earth/gfs-wind-snapshot.json')),
+    fetch(publicAssetUrl('/earth/visual-wind-field.json')),
+    fetch(publicAssetUrl('/earth/ocean-currents.json')),
   ]).then(async ([scienceResponse, cityResponse, windResponse, visualWindResponse, oceanCurrentsResponse]) => {
     if (!scienceResponse.ok) throw new Error(`Earth science layer data failed: ${scienceResponse.status}`);
     if (!cityResponse.ok) throw new Error(`Earth city light data failed: ${cityResponse.status}`);

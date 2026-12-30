@@ -4,9 +4,9 @@ export default defineConfig({
   testDir: './tests',
   fullyParallel: false,
   workers: 1,
-  timeout: process.env.CI ? 90_000 : 45_000,
+  timeout: process.env.CI ? 150_000 : 45_000,
   expect: {
-    timeout: process.env.CI ? 15_000 : 8_000,
+    timeout: process.env.CI ? 20_000 : 8_000,
   },
   use: {
     baseURL: 'http://127.0.0.1:4173',

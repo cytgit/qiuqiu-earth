@@ -39,7 +39,7 @@ describe('knowledge spots', () => {
     for (const id of animalIds) {
       const spot = knowledgeSpots.find((candidate) => candidate.id === id);
       expect(spot?.scene.kind).toBe('photo-diorama');
-      expect(spot?.scene.background?.src).toMatch(/^\/scenes\//);
+      expect(spot?.scene.background?.src).toMatch(/\/scenes\//);
       expect(spot?.interaction.target.shape).toBeTruthy();
       expect(spot?.interaction.target.shape).toBe(spot?.interaction.object.shape);
     }
