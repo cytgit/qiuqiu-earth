@@ -66,6 +66,9 @@ type EarthGlobeProps = {
   showScienceLayers?: boolean;
   guideSpotId?: string | null;
   activeSpotId?: string | null;
+  cosmosReturnActive?: boolean;
+  onCosmosReturnRequest?: () => void;
+  onCosmosReturnComplete?: () => void;
 };
 
 type HotspotDatum = KnowledgeSpot & { location: NonNullable<KnowledgeSpot['location']> };
@@ -84,6 +87,20 @@ type CountryOrLakePolygon = CountryPolygon & {
   __waterName?: string;
 };
 const customLayerData: Array<{ kind: SurfaceLayerKind }> = [{ kind: 'cloud' }, { kind: 'atmosphere' }];
+export const EARTH_COSMOS_RETURN_ALTITUDE = 2.8;
+export const EARTH_COSMOS_RETURN_FINAL_ALTITUDE = 5;
+export const EARTH_COSMOS_RETURN_MAX_ALTITUDE = 5.2;
+export const EARTH_COSMOS_RETURN_SETTLE_MS = 260;
+export const EARTH_COSMOS_RETURN_DURATION_MS = 720;
+export const EARTH_COSMOS_RETURN_REDUCED_DURATION_MS = 140;
+
+export function getEarthCosmosReturnTargetAltitude(currentAltitude: number) {
+  return Math.min(EARTH_COSMOS_RETURN_MAX_ALTITUDE, Math.max(EARTH_COSMOS_RETURN_FINAL_ALTITUDE, currentAltitude));
+}
+
+export function shouldArmEarthCosmosReturn(altitude: number, zoomOutObserved: boolean) {
+  return zoomOutObserved && altitude >= EARTH_COSMOS_RETURN_ALTITUDE;
+}
 
 function getWaterKey(kind: EarthWaterKind, name: string) {
   return `${kind}:${name}`;
@@ -141,6 +158,7 @@ function useElementSize(ref: React.RefObject<HTMLElement | null>) {
 type GlobeBoundaryProps = {
   fallback: ReactNode;
   children: ReactNode;
+  onFailure?: () => void;
 };
 
 class GlobeBoundary extends Component<GlobeBoundaryProps, { failed: boolean }> {
@@ -152,6 +170,7 @@ class GlobeBoundary extends Component<GlobeBoundaryProps, { failed: boolean }> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Globe rendering failed; using the 2D fallback.', error, info.componentStack);
+    this.props.onFailure?.();
   }
 
   render() {
@@ -171,12 +190,27 @@ export function EarthGlobe({
   showScienceLayers = true,
   guideSpotId,
   activeSpotId,
+  cosmosReturnActive = false,
+  onCosmosReturnRequest,
+  onCosmosReturnComplete,
 }: EarthGlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
+  const cosmosReturnActiveRef = useRef(cosmosReturnActive);
+  const onCosmosReturnRequestRef = useRef(onCosmosReturnRequest);
+  const onCosmosReturnCompleteRef = useRef(onCosmosReturnComplete);
+  const zoomInteractionRef = useRef({
+    gestureActive: false,
+    zoomOutObserved: false,
+    lastAltitude: 1.65,
+    currentAltitude: 1.65,
+  });
+  const returnSettleTimerRef = useRef<number | null>(null);
+  const returnCompleteTimerRef = useRef<number | null>(null);
   const size = useElementSize(containerRef);
   const [webglAvailable] = useState(() => supportsWebGL());
   const [globeReady, setGlobeReady] = useState(false);
+  const [globeFailed, setGlobeFailed] = useState(false);
   const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [selectedCountryId, setSelectedCountryId] = useState<string | null>(null);
   const [hoveredCountryId, setHoveredCountryId] = useState<string | null>(null);
@@ -302,6 +336,15 @@ export function EarthGlobe({
   const cityLightSystemRef = useRef<ReturnType<typeof createCityLightsPoints> | null>(null);
   layerStateRef.current = layers;
 
+  useEffect(() => {
+    cosmosReturnActiveRef.current = cosmosReturnActive;
+  }, [cosmosReturnActive]);
+
+  useEffect(() => {
+    onCosmosReturnRequestRef.current = onCosmosReturnRequest;
+    onCosmosReturnCompleteRef.current = onCosmosReturnComplete;
+  }, [onCosmosReturnComplete, onCosmosReturnRequest]);
+
   const sciencePaths = useMemo(() => {
     const paths: EarthPathDatum[] = [];
     if (!showScienceLayers || !layers.rivers) return paths;
@@ -313,7 +356,7 @@ export function EarthGlobe({
       paths.push(...scienceData.lakes.paths.map((path) => ({ ...path, layer: 'lakes' as const })));
     }
     return paths;
-  }, [layers.rivers, scienceData, showScienceLayers]);
+  }, [layers.currents, layers.rivers, scienceData, showScienceLayers]);
 
   const scienceAttributions = useMemo(
     () => (scienceData ? getEarthScienceAttributions(scienceData, layers) : []),
@@ -338,6 +381,14 @@ export function EarthGlobe({
       cloudMaterial.dispose();
     },
     [atmosphereMaterial, cloudMaterial, globeMaterial],
+  );
+
+  useEffect(
+    () => () => {
+      if (returnSettleTimerRef.current !== null) window.clearTimeout(returnSettleTimerRef.current);
+      if (returnCompleteTimerRef.current !== null) window.clearTimeout(returnCompleteTimerRef.current);
+    },
+    [],
   );
 
   useEffect(
@@ -541,6 +592,74 @@ export function EarthGlobe({
     hasHoveredWater: Boolean(hoveredWaterKey),
     reducedMotion,
   });
+  const canRequestCosmosReturn = !activeSpotId && !focusSpot && !guideSpotId && !cosmosReturnActive;
+  const canRequestCosmosReturnRef = useRef(canRequestCosmosReturn);
+
+  useEffect(() => {
+    canRequestCosmosReturnRef.current = canRequestCosmosReturn;
+  }, [canRequestCosmosReturn]);
+
+  const clearReturnSettleTimer = useCallback(() => {
+    if (returnSettleTimerRef.current === null) return;
+    window.clearTimeout(returnSettleTimerRef.current);
+    returnSettleTimerRef.current = null;
+  }, []);
+
+  const cancelArmedReturn = useCallback(() => {
+    clearReturnSettleTimer();
+    containerRef.current?.setAttribute('data-cosmos-return-armed', 'false');
+  }, [clearReturnSettleTimer]);
+
+  const armReturnAfterSettle = useCallback(() => {
+    clearReturnSettleTimer();
+    const state = zoomInteractionRef.current;
+    if (
+      cosmosReturnActiveRef.current ||
+      !canRequestCosmosReturnRef.current ||
+      !shouldArmEarthCosmosReturn(state.currentAltitude, state.zoomOutObserved)
+    ) {
+      containerRef.current?.setAttribute('data-cosmos-return-armed', 'false');
+      return;
+    }
+
+    containerRef.current?.setAttribute('data-cosmos-return-armed', 'true');
+    returnSettleTimerRef.current = window.setTimeout(() => {
+      returnSettleTimerRef.current = null;
+      const latest = zoomInteractionRef.current;
+      if (
+        cosmosReturnActiveRef.current ||
+        !canRequestCosmosReturnRef.current ||
+        !shouldArmEarthCosmosReturn(latest.currentAltitude, latest.zoomOutObserved)
+      ) {
+        containerRef.current?.setAttribute('data-cosmos-return-armed', 'false');
+        return;
+      }
+      containerRef.current?.setAttribute('data-cosmos-return-armed', 'consumed');
+      onCosmosReturnRequestRef.current?.();
+    }, EARTH_COSMOS_RETURN_SETTLE_MS);
+  }, [clearReturnSettleTimer]);
+
+  const handleGlobeZoom = useCallback(
+    (point: { altitude: number }) => {
+      const state = zoomInteractionRef.current;
+      const altitude = Number.isFinite(point.altitude) ? point.altitude : state.currentAltitude;
+      state.currentAltitude = altitude;
+      containerRef.current?.setAttribute('data-earth-zoom-altitude', altitude.toFixed(2));
+
+      if (cosmosReturnActiveRef.current) return;
+      const delta = altitude - state.lastAltitude;
+      if (delta > 0.005) {
+        state.zoomOutObserved = true;
+        armReturnAfterSettle();
+      } else if (delta < -0.005) {
+        state.zoomOutObserved = false;
+        cancelArmedReturn();
+      }
+      if (altitude < EARTH_COSMOS_RETURN_ALTITUDE) state.zoomOutObserved = false;
+      state.lastAltitude = altitude;
+    },
+    [armReturnAfterSettle, cancelArmedReturn],
+  );
 
   useEffect(() => {
     if (!selectedCountry || !focusEntryAfterSelection.current) return;
@@ -556,7 +675,113 @@ export function EarthGlobe({
     controls.enablePan = false;
     controls.minDistance = 220;
     controls.maxDistance = 620;
-  }, [canAutoRotate, size.width]);
+
+    const handleStart = () => {
+      if (cosmosReturnActiveRef.current) return;
+      cancelArmedReturn();
+      const state = zoomInteractionRef.current;
+      state.gestureActive = true;
+      if (state.currentAltitude < EARTH_COSMOS_RETURN_ALTITUDE) state.zoomOutObserved = false;
+      state.lastAltitude = globeRef.current?.pointOfView().altitude ?? state.currentAltitude;
+    };
+    const handleEnd = () => {
+      const state = zoomInteractionRef.current;
+      state.gestureActive = false;
+      armReturnAfterSettle();
+    };
+
+    controls.addEventListener('start', handleStart);
+    controls.addEventListener('end', handleEnd);
+    return () => {
+      controls.removeEventListener('start', handleStart);
+      controls.removeEventListener('end', handleEnd);
+    };
+  }, [armReturnAfterSettle, canAutoRotate, cancelArmedReturn, size.width]);
+
+  const handleNativeWheel = useCallback(
+    (event: WheelEvent) => {
+      if (cosmosReturnActiveRef.current || event.deltaY === 0) return;
+      const state = zoomInteractionRef.current;
+      if (event.deltaY > 0) {
+        state.zoomOutObserved = true;
+        armReturnAfterSettle();
+        return;
+      }
+      state.zoomOutObserved = false;
+      cancelArmedReturn();
+    },
+    [armReturnAfterSettle, cancelArmedReturn],
+  );
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    element.addEventListener('wheel', handleNativeWheel, { passive: true });
+    return () => element.removeEventListener('wheel', handleNativeWheel);
+  }, [handleNativeWheel]);
+
+  useEffect(() => {
+    if (!cosmosReturnActive) {
+      cancelArmedReturn();
+      return;
+    }
+
+    clearReturnSettleTimer();
+    if (returnCompleteTimerRef.current !== null) {
+      window.clearTimeout(returnCompleteTimerRef.current);
+      returnCompleteTimerRef.current = null;
+    }
+
+    const completeReturn = () => {
+      onCosmosReturnCompleteRef.current?.();
+    };
+
+    if (!webglAvailable || globeFailed) {
+      returnCompleteTimerRef.current = window.setTimeout(completeReturn, 0);
+      return () => {
+        if (returnCompleteTimerRef.current !== null) {
+          window.clearTimeout(returnCompleteTimerRef.current);
+          returnCompleteTimerRef.current = null;
+        }
+      };
+    }
+
+    const globe = globeRef.current;
+    if (!globeReady || !globe) return;
+    const controls = globe.controls();
+    controls.enabled = false;
+    controls.autoRotate = false;
+    const currentPoint = globe.pointOfView();
+    const targetAltitude = getEarthCosmosReturnTargetAltitude(currentPoint.altitude);
+    const duration = reducedMotion ? EARTH_COSMOS_RETURN_REDUCED_DURATION_MS : EARTH_COSMOS_RETURN_DURATION_MS;
+    const cameraMoves = targetAltitude > currentPoint.altitude + 0.01;
+    if (cameraMoves) {
+      globe.pointOfView(
+        {
+          lat: currentPoint.lat,
+          lng: currentPoint.lng,
+          altitude: targetAltitude,
+        },
+        duration,
+      );
+    }
+    returnCompleteTimerRef.current = window.setTimeout(completeReturn, (cameraMoves ? duration : 220) + 30);
+
+    return () => {
+      if (returnCompleteTimerRef.current !== null) {
+        window.clearTimeout(returnCompleteTimerRef.current);
+        returnCompleteTimerRef.current = null;
+      }
+    };
+  }, [
+    cancelArmedReturn,
+    clearReturnSettleTimer,
+    cosmosReturnActive,
+    globeFailed,
+    globeReady,
+    reducedMotion,
+    webglAvailable,
+  ]);
 
   useEffect(() => {
     if (!focusSpot?.location || !globeRef.current) return;
@@ -657,6 +882,8 @@ export function EarthGlobe({
 
   const selectCountry = (country: CountryDatum, focusEntry = false) => {
     if (!enableCountrySelection) return;
+    cancelArmedReturn();
+    zoomInteractionRef.current.zoomOutObserved = false;
     focusEntryAfterSelection.current = focusEntry;
     setHoveredWaterKey(null);
     setSelectedWater(null);
@@ -666,6 +893,8 @@ export function EarthGlobe({
 
   const selectWater = (water: EarthWaterSelection) => {
     if (!enableCountrySelection) return;
+    cancelArmedReturn();
+    zoomInteractionRef.current.zoomOutObserved = false;
     if (selectedWater?.key === water.key) {
       setSelectedWater(null);
       setSpeechHint(null);
@@ -679,6 +908,8 @@ export function EarthGlobe({
   };
 
   const clearSurfaceSelection = () => {
+    cancelArmedReturn();
+    zoomInteractionRef.current.zoomOutObserved = false;
     setHoveredCountryId(null);
     setHoveredWaterKey(null);
     setSelectedCountryId(null);
@@ -759,14 +990,27 @@ export function EarthGlobe({
   const pathAnimationTime = (item: object) => pathMotion(item).animationTime;
 
   const fallback = (
-    <WorldMapFallback
-      spots={spots}
-      onSelectSpot={onSelectSpot}
-      onSelectCountry={selectCountry}
-      selectedCountryId={selectedCountryId}
-      selectableCountries={enableCountrySelection}
-      activeSpotId={activeSpotId}
-    />
+    <>
+      <WorldMapFallback
+        spots={spots}
+        onSelectSpot={onSelectSpot}
+        onSelectCountry={selectCountry}
+        selectedCountryId={selectedCountryId}
+        selectableCountries={enableCountrySelection}
+        activeSpotId={activeSpotId}
+      />
+      {onCosmosReturnRequest ? (
+        <button
+          type="button"
+          className="earth-fallback-return"
+          aria-label="返回太阳—地球—月球"
+          onClick={onCosmosReturnRequest}
+          disabled={cosmosReturnActive}
+        >
+          {cosmosReturnActive ? '正在返回日地月' : '返回日地月'}
+        </button>
+      ) : null}
+    </>
   );
 
   return (
@@ -823,9 +1067,13 @@ export function EarthGlobe({
       data-day-night-cycle={`${EARTH_DAY_CYCLE_MS / 1000}s`}
       data-day-night-motion={reducedMotion ? 'static' : 'simulated'}
       data-city-light-motion={reducedMotion ? 'static' : 'breathing'}
+      data-earth-zoom-altitude="1.65"
+      data-cosmos-return={cosmosReturnActive ? 'active' : 'idle'}
+      data-cosmos-return-threshold={EARTH_COSMOS_RETURN_ALTITUDE}
+      data-cosmos-return-armed="false"
     >
       {webglAvailable ? (
-        <GlobeBoundary fallback={fallback}>
+        <GlobeBoundary fallback={fallback} onFailure={() => setGlobeFailed(true)}>
           <Globe
             ref={globeRef}
             width={size.width || 900}
@@ -851,6 +1099,9 @@ export function EarthGlobe({
             pathLabel={(item) => (item as EarthPathDatum).name ?? ''}
             lineHoverPrecision={EARTH_WATER_PATH_HOVER_PRECISION}
             onPathClick={(item) => {
+              if (cosmosReturnActive) return;
+              cancelArmedReturn();
+              zoomInteractionRef.current.zoomOutObserved = false;
               const water = getEarthWaterSelectionFromPath(item as EarthPathDatum);
               if (water) {
                 suppressNextGlobeClick();
@@ -858,12 +1109,13 @@ export function EarthGlobe({
               }
             }}
             onPathHover={(item) => {
-              if (!enableCountrySelection) return;
+              if (!enableCountrySelection || cosmosReturnActive) return;
               const water = getEarthWaterSelectionFromPath(item as EarthPathDatum | null);
               setHoveredWaterKey(water?.key ?? null);
               if (water) setHoveredCountryId(null);
             }}
             pointerEventsFilter={(_object, data) => {
+              if (cosmosReturnActive) return false;
               if (!data || typeof data !== 'object') return true;
               const datum = data as { layer?: string; kind?: string };
               return (!datum.layer && !datum.kind) || datum.layer === 'rivers' || datum.layer === 'lakes';
@@ -882,7 +1134,10 @@ export function EarthGlobe({
             }}
             polygonsTransitionDuration={0}
             onPolygonClick={(polygon) => {
-              if (!enableCountrySelection) return;
+              if (!enableCountrySelection || cosmosReturnActive) return;
+              cancelArmedReturn();
+              zoomInteractionRef.current.zoomOutObserved = false;
+              suppressNextGlobeClick();
               const candidate = polygon as CountryOrLakePolygon;
               if (candidate.__layer === 'lake' && candidate.__waterId && candidate.__waterName) {
                 selectWater({ key: candidate.__waterId, name: candidate.__waterName, kind: 'lake' });
@@ -892,7 +1147,7 @@ export function EarthGlobe({
               if (country) selectCountry(country);
             }}
             onPolygonHover={(polygon) => {
-              if (!enableCountrySelection) {
+              if (!enableCountrySelection || cosmosReturnActive) {
                 setHoveredCountryId(null);
                 setHoveredWaterKey(null);
                 return;
@@ -907,6 +1162,7 @@ export function EarthGlobe({
               setHoveredCountryId(getCountryForPolygon(polygon as CountryPolygon | null)?.id ?? null);
             }}
             onGlobeClick={handleGlobeClick}
+            onZoom={handleGlobeZoom}
             onGlobeReady={() => {
               if (!globeRef.current) return;
               const controls = globeRef.current.controls();
@@ -914,6 +1170,8 @@ export function EarthGlobe({
               controls.autoRotateSpeed = 0.55;
               controls.enablePan = false;
               globeRef.current.pointOfView({ lat: 18, lng: -25, altitude: 1.65 }, 0);
+              zoomInteractionRef.current.lastAltitude = 1.65;
+              zoomInteractionRef.current.currentAltitude = 1.65;
               setGlobeReady(true);
             }}
           />
@@ -960,7 +1218,12 @@ export function EarthGlobe({
             type="button"
             className={`globe-hotspot globe-hotspot--${spot.section} ${guideSpotId === spot.id ? 'is-guided' : ''} ${activeSpotId === spot.id ? 'is-active' : ''}`.trim()}
             aria-label={`探索${spot.title}`}
-            onClick={() => onSelectSpot(spot)}
+            disabled={cosmosReturnActive}
+            onClick={() => {
+              cancelArmedReturn();
+              zoomInteractionRef.current.zoomOutObserved = false;
+              onSelectSpot(spot);
+            }}
             style={
               {
                 '--float-delay': `${-([...spot.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 32) / 10}s`,
@@ -993,7 +1256,7 @@ export function EarthGlobe({
             className="country-selection__enter"
             aria-label={`进入${selectedCountry.name}`}
             onClick={() => onEnterCountry?.(selectedCountry)}
-            disabled={!onEnterCountry}
+            disabled={!onEnterCountry || cosmosReturnActive}
           >
             进入
           </button>

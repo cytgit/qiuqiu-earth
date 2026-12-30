@@ -7,6 +7,17 @@ async function enterEarth(page: Page) {
   await expect(page.getByText('现在探索')).toBeVisible();
 }
 
+async function zoomOutForCosmosReturn(page: Page) {
+  const globe = page.getByTestId('earth-globe');
+  const canvas = globe.locator('canvas');
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return globe;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 1200);
+  return globe;
+}
+
 async function selectCountryOnGlobe(page: Page, globe: Locator, canvas: Locator, candidates: Array<[number, number]>) {
   const box = await canvas.boundingBox();
   expect(box).not.toBeNull();
@@ -44,10 +55,133 @@ test('cosmic entrance opens Earth and returns to the system', async ({ page }) =
   await page.goto('/');
   await expect(page.getByRole('region', { name: '太阳—地球—月球三维场景' })).toBeVisible();
   await enterEarth(page);
-  await expect(page.getByRole('navigation', { name: '地球探索主题' })).toBeVisible();
+  await expect(page.getByTestId('earth-return-hint')).toBeVisible();
 
-  await page.getByRole('button', { name: '返回太阳—地球—月球' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: '太阳—地球—月球三维场景' })).toBeVisible();
+});
+
+test('zooming out waits for gesture settle before returning to the cosmos', async ({ page }) => {
+  await page.goto('/');
+  await enterEarth(page);
+  const globe = await zoomOutForCosmosReturn(page);
+
+  await expect(globe).toHaveAttribute('data-cosmos-return-armed', 'true');
+  await expect(globe).toBeVisible();
+  await expect(page.getByTestId('earth-return-hint')).toContainText('缩小地球返回日地月');
+  await expect(page.getByText('正在返回日地月')).toBeVisible();
+  await expect(page.getByRole('region', { name: '太阳—地球—月球三维场景' })).toBeVisible();
+  await expect(page.getByTestId('earth-globe')).toHaveCount(0);
+});
+
+test('zooming back in cancels a pending cosmos return', async ({ page }) => {
+  await page.goto('/');
+  await enterEarth(page);
+  const globe = page.getByTestId('earth-globe');
+  const canvas = globe.locator('canvas');
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 1200);
+  await page.mouse.wheel(0, -1200);
+  await page.waitForTimeout(420);
+
+  await expect(globe).toBeVisible();
+  await expect(globe).toHaveAttribute('data-cosmos-return-armed', 'false');
+  await expect(page.getByTestId('earth-return-hint')).toContainText('缩小地球返回日地月');
+  await expect(page.getByRole('region', { name: '太阳—地球—月球三维场景' })).toHaveCount(0);
+});
+
+test('continued trackpad zoom events at max altitude still trigger the return', async ({ page }) => {
+  await page.goto('/');
+  await enterEarth(page);
+  const globe = page.getByTestId('earth-globe');
+  const canvas = globe.locator('canvas');
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let index = 0; index < 4; index += 1) {
+    await page.mouse.wheel(0, 1200);
+    await page.waitForTimeout(50);
+  }
+
+  await expect(globe).toHaveAttribute('data-earth-zoom-altitude', '5.20');
+  await expect(page.getByRole('region', { name: '太阳—地球—月球三维场景' })).toBeVisible();
+});
+
+test('an existing country selection does not block the cosmos return', async ({ page }) => {
+  await page.goto('/');
+  await enterEarth(page);
+  const globe = page.getByTestId('earth-globe');
+  const canvas = globe.locator('canvas');
+  await selectCountryOnGlobe(page, globe, canvas, [
+    [0.66, 0.3],
+    [0.64, 0.32],
+    [0.68, 0.28],
+    [0.62, 0.35],
+    [0.7, 0.25],
+  ]);
+  await expect(page.getByTestId('selected-country')).toBeVisible();
+
+  await zoomOutForCosmosReturn(page);
+  await expect(page.getByRole('region', { name: '太阳—地球—月球三维场景' })).toBeVisible();
+});
+
+test('fallback Earth keeps an explicit return path and Escape works with a selection', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      configurable: true,
+      value: () => null,
+    });
+  });
+  await page.goto('/');
+  await enterEarth(page);
+
+  const france = page.getByRole('button', { name: '选择国家：法国', exact: true });
+  await france.dispatchEvent('click');
+  await expect(page.getByTestId('selected-country')).toContainText('法国');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: '太阳—地球—月球场景' })).toBeVisible();
+
+  await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
+  await page.getByText('现在探索').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: '返回太阳—地球—月球' }).click({ force: true });
+  await expect(page.getByRole('region', { name: '太阳—地球—月球场景' })).toBeVisible();
+});
+
+test('returning restores the paused cosmos camera frame and pause source', async ({ page }) => {
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
+  await page.getByRole('button', { name: '暂停运动' }).click();
+  await page.waitForTimeout(200);
+
+  const scene = page.locator('.cosmos-scene');
+  const earthLabel = page.getByRole('button', { name: '进入家园：地球' });
+  const regionBefore = await scene.getAttribute('data-solar-active-region');
+  const facingBefore = await scene.getAttribute('data-solar-active-facing');
+  const labelBefore = await earthLabel.boundingBox();
+  await earthLabel.click({ force: true });
+  await page.getByText('现在探索').waitFor({ state: 'visible' });
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Escape');
+  await expect(scene).toBeVisible();
+  await page.waitForTimeout(1000);
+
+  expect(await scene.getAttribute('data-motion-state')).toBe('paused');
+  expect(await scene.getAttribute('data-pause-source')).toBe('user');
+  expect(await scene.getAttribute('data-solar-active-region')).toBe(regionBefore);
+  expect(await scene.getAttribute('data-solar-active-facing')).toBe(facingBefore);
+  const labelAfter = await earthLabel.boundingBox();
+  expect(labelBefore).not.toBeNull();
+  expect(labelAfter).not.toBeNull();
+  if (!labelBefore || !labelAfter) return;
+  expect(Math.abs(labelAfter.x - labelBefore.x)).toBeLessThanOrEqual(8);
+  expect(Math.abs(labelAfter.y - labelBefore.y)).toBeLessThanOrEqual(8);
 });
 
 test('first guide drags water to the elephant and grants a stamp', async ({ page }) => {
@@ -90,13 +224,27 @@ test('sun and moon open their tasks from the cosmic system', async ({ page }) =>
 
   await page.getByRole('button', { name: '探索恒星：太阳' }).click({ force: true });
   await expect(page.getByRole('complementary', { name: '太阳知识卡' })).toBeVisible();
+  await expect(page.locator('.cosmos-scene')).not.toHaveAttribute('data-earth-transition', 'active');
+  const lockedEarth = page.getByRole('button', { name: '进入家园：地球' });
+  await expect(lockedEarth).toBeDisabled();
+  await expect(page.locator('.cosmos-scene')).toHaveAttribute('data-earth-entry-locked', 'true');
+  const lockedEarthBox = await lockedEarth.boundingBox();
+  if (lockedEarthBox) {
+    await page.mouse.click(
+      lockedEarthBox.x + lockedEarthBox.width / 2 + 34,
+      lockedEarthBox.y + lockedEarthBox.height / 2 - 62,
+    );
+    await expect(page.locator('.cosmos-scene')).not.toHaveAttribute('data-earth-transition', 'active');
+  }
   await page.getByRole('button', { name: '回到地球' }).click();
 
   await page.getByRole('button', { name: '探索卫星：月球' }).click({ force: true });
   await expect(page.getByRole('complementary', { name: '月球知识卡' })).toBeVisible();
+  await expect(page.locator('.cosmos-scene')).not.toHaveAttribute('data-earth-transition', 'active');
   await page.getByTestId('scene-object-moon').click();
   await page.locator('[data-scene-target="moon"]').click();
   await expect(page.getByText(/月球进入轨道/)).toBeVisible();
+  await expect(page.getByRole('button', { name: '进入家园：地球' })).toBeEnabled();
   await page.getByRole('button', { name: '打开印章册' }).click();
   await expect(page.getByTestId('stamp-slot-moon')).toHaveAttribute('data-discovered', 'true');
 });
@@ -137,9 +285,9 @@ test('core content is available offline after the first load', async ({ page, co
 test('earth has no category filters and marine scenes use the same puzzle interaction', async ({ page }) => {
   await page.goto('/');
   await enterEarth(page);
-  await expect(page.getByRole('navigation', { name: '地球探索主题' })).toBeVisible();
+  await expect(page.getByTestId('earth-return-hint')).toBeVisible();
   await expect(page.getByRole('button', { name: /只看/ })).toHaveCount(0);
-  await expect(page.locator('button[aria-label^="探索"]')).toHaveCount(19);
+  await expect(page.locator('.globe-hotspot[aria-label^="探索"]')).toHaveCount(19);
 
   await page.locator('button[aria-label="探索蓝鲸"]').dispatchEvent('click');
   await expect(page.getByRole('complementary', { name: '蓝鲸知识卡' })).toBeVisible();

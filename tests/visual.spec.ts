@@ -10,9 +10,58 @@ async function enterEarth(page: Page) {
   const skip = page.getByRole('button', { name: '跳过引导' });
   if (await skip.isVisible()) await skip.click();
   await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
-  await page.waitForTimeout(720);
   await expect(page.getByText('现在探索')).toBeVisible();
 }
+
+test('earth entrance pushes the real 3D camera into the globe', async ({ page }) => {
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
+
+  const scene = page.locator('.cosmos-scene');
+  await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
+
+  await expect(scene).toHaveAttribute('data-earth-transition', 'active');
+  await expect(scene).toHaveAttribute('data-earth-transition-duration', '1600');
+  await expect(scene).toHaveAttribute('data-earth-entry-motion', 'frozen');
+  await expect(scene).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('.earth-portal-transition')).toHaveCount(0);
+  await expect(page.getByText('现在探索')).toBeVisible();
+  await expect(scene).toBeHidden();
+});
+
+test('reduced motion completes the earth entrance without a static loading page', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
+
+  await page.getByRole('button', { name: '进入家园：地球' }).click({ force: true });
+  await expect(page.getByText('现在探索')).toBeVisible();
+  await expect(page.locator('.earth-portal-transition')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: '太阳—地球—月球三维场景' })).toBeVisible();
+});
+
+test('clicking the 3D earth sphere starts the same camera entrance', async ({ page }) => {
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: '跳过引导' });
+  if (await skip.isVisible()) await skip.click();
+
+  const earthLabel = page.getByRole('button', { name: '进入家园：地球' });
+  await expect(earthLabel).toBeVisible();
+  const labelBox = await earthLabel.boundingBox();
+  expect(labelBox).not.toBeNull();
+  if (!labelBox) return;
+
+  const x = labelBox.x + labelBox.width / 2 + 34;
+  const y = labelBox.y + labelBox.height / 2 - 62;
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, { x, y })).toBe('CANVAS');
+  await page.mouse.click(x, y);
+
+  await expect(page.locator('.cosmos-scene')).toHaveAttribute('data-earth-transition', 'active');
+  await expect(page.getByText('现在探索')).toBeVisible();
+});
 
 async function expectUnifiedSansTypography(page: Page) {
   const families = await page.evaluate(() => {
@@ -50,18 +99,25 @@ for (const viewport of viewports) {
     });
 
     await enterEarth(page);
+    await expect(page.getByTestId('earth-layer-dock')).toBeVisible();
     const layout = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
-      minButtonHeight: Math.min(
-        ...Array.from(document.querySelectorAll<HTMLElement>('.theme-dock__item')).map(
-          (element) => element.getBoundingClientRect().height,
-        ),
-      ),
+      hintHeight:
+        document.querySelector<HTMLElement>('[data-testid="earth-return-hint"]')?.getBoundingClientRect().height ?? 0,
+      dockBottom:
+        window.innerHeight -
+        (document.querySelector<HTMLElement>('[data-testid="earth-layer-dock"]')?.getBoundingClientRect().bottom ?? 0),
+      hintToDockGap:
+        (document.querySelector<HTMLElement>('[data-testid="earth-layer-dock"]')?.getBoundingClientRect().top ?? 0) -
+        (document.querySelector<HTMLElement>('[data-testid="earth-return-hint"]')?.getBoundingClientRect().bottom ?? 0),
     }));
 
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
-    expect(layout.minButtonHeight).toBeGreaterThanOrEqual(56);
+    expect(layout.hintHeight).toBeGreaterThanOrEqual(40);
+    expect(layout.dockBottom).toBeGreaterThanOrEqual(4);
+    expect(layout.dockBottom).toBeLessThanOrEqual(12);
+    expect(layout.hintToDockGap).toBeGreaterThanOrEqual(6);
     await page.screenshot({
       path: `output/playwright/screenshots/${viewport.name}.png`,
       fullPage: true,
@@ -338,6 +394,13 @@ test('selected country card fits the portrait layout', async ({ page }) => {
 
   const card = page.getByTestId('selected-country');
   await expect(card).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator('.globe-stage')
+        .evaluate((element) => element.getAnimations().every((animation) => animation.playState === 'finished')),
+    )
+    .toBe(true);
   const layout = await page.evaluate(() => {
     const cardElement = document.querySelector<HTMLElement>('[data-testid="selected-country"]');
     const enterButton = cardElement?.querySelector<HTMLButtonElement>('button');

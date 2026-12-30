@@ -12,6 +12,7 @@ export type CosmicBody = 'sun' | 'earth' | 'moon';
 
 type SkyOrreryProps = {
   onSelectBody: (body: CosmicBody) => void;
+  isActive?: boolean;
   activeBody?: CosmicBody | null;
   challengeBody?: CosmicBody | null;
   objectPicked?: boolean;
@@ -29,6 +30,10 @@ const SOLAR_FLARE_LATITUDE_LIMIT_DEG = 60;
 const SOLAR_FLARE_BURST_INTERVAL = 1.433;
 const SOLAR_FLARE_BURST_DURATION = 4.2;
 const SOLAR_FLARE_PARTICLES_PER_BURST = 76;
+const EARTH_ENTRY_DURATION_MS = 1600;
+const EARTH_ENTRY_REDUCED_DURATION_MS = 180;
+const EARTH_ENTRY_TARGET_DISTANCE = 3.2;
+const EARTH_ENTRY_END_FOV = 36;
 
 function seededRandom(seed: number) {
   let state = seed >>> 0;
@@ -174,6 +179,24 @@ type SolarFlareBurst = {
   particleMaterial: THREE.PointsMaterial;
   random: () => number;
   age: number;
+};
+
+type EarthEntryTransition = {
+  startedAt: number;
+  duration: number;
+  startCameraPosition: THREE.Vector3;
+  startTarget: THREE.Vector3;
+  approachDirection: THREE.Vector3;
+  startFov: number;
+  completed: boolean;
+};
+
+type EarthReturnSnapshot = {
+  cameraPosition: THREE.Vector3;
+  controlsTarget: THREE.Vector3;
+  fov: number;
+  paused: boolean;
+  pauseSource: 'user' | 'reduced-motion' | null;
 };
 
 export function getTidalLockedMoonRotation(simulationTime: number) {
@@ -337,6 +360,7 @@ function FallbackScene({ onSelectBody }: Pick<SkyOrreryProps, 'onSelectBody'>) {
 
 export function SkyOrrery({
   onSelectBody,
+  isActive = true,
   activeBody,
   challengeBody = null,
   objectPicked = false,
@@ -344,16 +368,58 @@ export function SkyOrrery({
 }: SkyOrreryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const labelRefs = useRef(new Map<CosmicBody, HTMLButtonElement>());
+  const onSelectBodyRef = useRef(onSelectBody);
   const pausedRef = useRef(false);
   const challengeBodyRef = useRef<CosmicBody | null>(challengeBody);
   const resetCameraRef = useRef<(() => void) | null>(null);
-  const sceneTargetRef = useRef<HTMLButtonElement>(null);
-  const [paused, setPaused] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const beginEarthTransitionRef = useRef<(() => void) | null>(null);
+  const earthTransitionRef = useRef<EarthEntryTransition | null>(null);
+  const earthTransitionLockedRef = useRef(false);
+  const earthReturnSnapshotRef = useRef<EarthReturnSnapshot | null>(null);
+  const sceneActivityRef = useRef<(active: boolean) => void>(() => undefined);
+  const isActiveRef = useRef(isActive);
+  const prefersReducedMotionRef = useRef(
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
+  const pauseSourceRef = useRef<'user' | 'reduced-motion' | null>(
+    prefersReducedMotionRef.current ? 'reduced-motion' : null,
+  );
+  const sceneTargetRef = useRef<HTMLButtonElement>(null);
+  const [paused, setPaused] = useState(() => prefersReducedMotionRef.current);
   const [webglAvailable] = useState(() => supportsWebGL());
   const [failed, setFailed] = useState(false);
   const [targetHint, setTargetHint] = useState('');
+  const [earthTransitioning, setEarthTransitioning] = useState(false);
+  const [earthTransitionDuration, setEarthTransitionDuration] = useState(EARTH_ENTRY_DURATION_MS);
+  const earthEntryLocked = Boolean(challengeBody);
+
+  const selectBody = (body: CosmicBody) => {
+    if (earthTransitionLockedRef.current) return;
+    if (body === 'earth' && challengeBodyRef.current) return;
+    if (body !== 'earth' || !webglAvailable || failed || !beginEarthTransitionRef.current) {
+      onSelectBody(body);
+      return;
+    }
+    beginEarthTransitionRef.current();
+  };
+
+  const togglePaused = () => {
+    setPaused((value) => {
+      const next = !value;
+      if (next) pauseSourceRef.current = 'user';
+      else pauseSourceRef.current = null;
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    onSelectBodyRef.current = onSelectBody;
+  }, [onSelectBody]);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    sceneActivityRef.current(isActive);
+  }, [isActive]);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -409,6 +475,7 @@ export function SkyOrrery({
     controls.target.set(2.3, 0.8, 0);
 
     resetCameraRef.current = () => {
+      if (earthTransitionRef.current) return;
       camera.position.copy(homeCamera);
       controls.target.set(challengeBodyRef.current === 'sun' ? -1.2 : 2.3, 0.8, 0);
       controls.update();
@@ -1108,9 +1175,51 @@ export function SkyOrrery({
       }
     };
 
+    const beginEarthTransition = () => {
+      if (earthTransitionRef.current || challengeBodyRef.current) return;
+
+      earthTransitionLockedRef.current = true;
+      earthReturnSnapshotRef.current = {
+        cameraPosition: camera.position.clone(),
+        controlsTarget: controls.target.clone(),
+        fov: camera.fov,
+        paused: pausedRef.current,
+        pauseSource: pauseSourceRef.current,
+      };
+      const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? EARTH_ENTRY_REDUCED_DURATION_MS
+        : EARTH_ENTRY_DURATION_MS;
+      const earthCenter = new THREE.Vector3();
+      earth.getWorldPosition(earthCenter);
+      const approachDirection = camera.position.clone().sub(earthCenter);
+      if (approachDirection.lengthSq() < 1e-4) approachDirection.set(0, 0, 1);
+      approachDirection.normalize();
+
+      earthTransitionRef.current = {
+        startedAt: performance.now(),
+        duration,
+        startCameraPosition: camera.position.clone(),
+        startTarget: controls.target.clone(),
+        approachDirection,
+        startFov: camera.fov,
+        completed: false,
+      };
+      controls.enabled = false;
+      controls.enableDamping = false;
+      pointerStart = null;
+      setEarthTransitionDuration(duration);
+      setEarthTransitioning(true);
+      sceneRoot?.setAttribute('data-earth-transition', 'active');
+      sceneRoot?.setAttribute('data-earth-transition-duration', String(duration));
+      sceneRoot?.setAttribute('data-earth-entry-motion', 'frozen');
+      sceneRoot?.setAttribute('aria-busy', 'true');
+    };
+    beginEarthTransitionRef.current = beginEarthTransition;
+
     const resize = () => {
       const width = container.clientWidth;
       const height = container.clientHeight;
+      if (width <= 0 || height <= 0) return;
       renderer.setSize(width, height, false);
       composer.setSize(width, height);
       camera.aspect = width / Math.max(height, 1);
@@ -1137,7 +1246,7 @@ export function SkyOrrery({
       raycaster.setFromCamera(pointer, camera);
       const hit = raycaster.intersectObjects([sun, earth, moon], false)[0];
       const body = hit?.object.userData.body;
-      if (body === 'sun' || body === 'earth' || body === 'moon') onSelectBody(body);
+      if (body === 'sun' || body === 'earth' || body === 'moon') selectBody(body);
     };
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
@@ -1145,7 +1254,13 @@ export function SkyOrrery({
     let simulationTime = 0;
     let activeChallenge: CosmicBody | null = null;
     let previousFrameTime = performance.now();
+    let animationRunning = false;
+    const earthWorldPosition = new THREE.Vector3();
+    const moonWorldPosition = new THREE.Vector3();
+    const transitionEarthPosition = new THREE.Vector3();
+    const transitionEndPosition = new THREE.Vector3();
     const animate = (frameTime: number) => {
+      if (!animationRunning) return;
       const delta = Math.min((frameTime - previousFrameTime) / 1000, 0.05);
       previousFrameTime = frameTime;
       const challenge = challengeBodyRef.current;
@@ -1164,7 +1279,8 @@ export function SkyOrrery({
       cloudMaterial.uniforms.sunEnergy.value = sunMissing ? 0.12 : 1;
       moonMaterial.uniforms.sunEnergy.value = sunMissing ? 0.08 : 1;
       sunlight.intensity = sunMissing ? 0 : 3.68;
-      if (!pausedRef.current && !challenge) {
+      const earthTransition = earthTransitionRef.current;
+      if (!pausedRef.current && !challenge && !earthTransition) {
         simulationTime += delta;
         sunMaterial.uniforms.time.value = simulationTime;
         coronaMaterial.uniforms.time.value = simulationTime;
@@ -1247,22 +1363,95 @@ export function SkyOrrery({
           sceneRoot?.setAttribute('data-flare-active-bursts', String(activeBurstCount));
         }
       }
-      const earthWorldPosition = new THREE.Vector3();
-      const moonWorldPosition = new THREE.Vector3();
       earth.getWorldPosition(earthWorldPosition);
       moon.getWorldPosition(moonWorldPosition);
       earthSunDirection.copy(sun.position).sub(earthWorldPosition).normalize();
       moonSunDirection.copy(sun.position).sub(moonWorldPosition).normalize();
       moonEarthDirection.copy(earthWorldPosition).sub(moonWorldPosition).normalize();
+
+      if (earthTransition && !earthTransition.completed) {
+        const progress = THREE.MathUtils.clamp(
+          (frameTime - earthTransition.startedAt) / earthTransition.duration,
+          0,
+          1,
+        );
+        const easedProgress =
+          progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+        transitionEarthPosition.copy(earthWorldPosition);
+        transitionEndPosition
+          .copy(transitionEarthPosition)
+          .addScaledVector(earthTransition.approachDirection, EARTH_ENTRY_TARGET_DISTANCE);
+        camera.position.lerpVectors(earthTransition.startCameraPosition, transitionEndPosition, easedProgress);
+        controls.target.lerpVectors(earthTransition.startTarget, transitionEarthPosition, easedProgress);
+        camera.fov = THREE.MathUtils.lerp(earthTransition.startFov, EARTH_ENTRY_END_FOV, easedProgress);
+        camera.updateProjectionMatrix();
+
+        if (progress >= 1) {
+          earthTransition.completed = true;
+          onSelectBodyRef.current('earth');
+        }
+      }
       controls.update();
       updateLabels();
       composer.render();
       animationFrame = window.requestAnimationFrame(animate);
     };
-    animationFrame = window.requestAnimationFrame(animate);
+
+    const startAnimation = () => {
+      if (animationRunning) return;
+      animationRunning = true;
+      previousFrameTime = performance.now();
+      animationFrame = window.requestAnimationFrame(animate);
+    };
+
+    const stopAnimation = () => {
+      animationRunning = false;
+      window.cancelAnimationFrame(animationFrame);
+    };
+
+    const restoreEarthReturnSnapshot = () => {
+      const snapshot = earthReturnSnapshotRef.current;
+      if (!snapshot) return;
+
+      earthReturnSnapshotRef.current = null;
+      camera.position.copy(snapshot.cameraPosition);
+      controls.target.copy(snapshot.controlsTarget);
+      camera.fov = snapshot.fov;
+      camera.updateProjectionMatrix();
+      controls.enabled = true;
+      controls.enableDamping = true;
+      controls.update();
+      pausedRef.current = snapshot.paused;
+      pauseSourceRef.current = snapshot.pauseSource;
+      setPaused(snapshot.paused);
+      earthTransitionRef.current = null;
+      earthTransitionLockedRef.current = false;
+      pointerStart = null;
+      setEarthTransitioning(false);
+      sceneRoot?.removeAttribute('data-earth-transition');
+      sceneRoot?.removeAttribute('data-earth-transition-duration');
+      sceneRoot?.removeAttribute('data-earth-entry-motion');
+      sceneRoot?.removeAttribute('aria-busy');
+    };
+
+    sceneActivityRef.current = (active) => {
+      if (active) {
+        restoreEarthReturnSnapshot();
+        startAnimation();
+        return;
+      }
+      stopAnimation();
+    };
+
+    if (isActiveRef.current) startAnimation();
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      stopAnimation();
+      sceneActivityRef.current = () => undefined;
+      beginEarthTransitionRef.current = null;
+      earthTransitionRef.current = null;
+      earthReturnSnapshotRef.current = null;
+      earthTransitionLockedRef.current = false;
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
@@ -1286,10 +1475,10 @@ export function SkyOrrery({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [onSelectBody, webglAvailable]);
+  }, [webglAvailable]);
 
   if (!webglAvailable || failed) {
-    return <FallbackScene onSelectBody={onSelectBody} />;
+    return <FallbackScene onSelectBody={selectBody} />;
   }
 
   return (
@@ -1306,8 +1495,19 @@ export function SkyOrrery({
       data-flare-particles-per-burst={SOLAR_FLARE_PARTICLES_PER_BURST}
       data-moon-lock="tidal"
       data-moon-libration-deg="1.5,0.8"
+      data-motion-state={challengeBody ? 'challenge-paused' : paused ? 'paused' : 'running'}
+      data-pause-source={paused ? (pauseSourceRef.current ?? 'paused') : 'none'}
+      data-earth-entry-locked={earthEntryLocked ? 'true' : 'false'}
+      data-scene-active={isActive ? 'true' : 'false'}
+      data-earth-entry-motion={earthTransitioning ? 'frozen' : undefined}
+      data-earth-transition={earthTransitioning ? 'active' : undefined}
+      data-earth-transition-duration={earthTransitioning ? earthTransitionDuration : undefined}
+      aria-busy={earthTransitioning || undefined}
     >
       <div ref={containerRef} className="cosmos-canvas-host" />
+      <p className="sr-only" role="status" aria-live="polite">
+        {earthTransitioning ? '正在靠近地球，即将进入地球场景。' : ''}
+      </p>
       <div className="cosmos-title">
         <span>天体运行系统</span>
         <strong>太阳 · 地球 · 月球</strong>
@@ -1324,7 +1524,8 @@ export function SkyOrrery({
             type="button"
             className={`cosmos-body-label cosmos-body-label--${body} ${activeBody === body ? 'is-active' : ''}`.trim()}
             aria-label={`${bodyLabels[body].hint}：${bodyLabels[body].label}`}
-            onClick={() => onSelectBody(body)}
+            disabled={earthTransitioning || (body === 'earth' && earthEntryLocked)}
+            onClick={() => selectBody(body)}
           >
             <strong>{bodyLabels[body].label}</strong>
             <span>{bodyLabels[body].hint}</span>
@@ -1372,7 +1573,7 @@ export function SkyOrrery({
             type="button"
             aria-label={paused ? '继续运动' : '暂停运动'}
             disabled={Boolean(challengeBody)}
-            onClick={() => setPaused((value) => !value)}
+            onClick={togglePaused}
           >
             {paused ? <Play size={17} strokeWidth={1.8} /> : <Pause size={17} strokeWidth={1.8} />}
           </button>
