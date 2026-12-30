@@ -111,6 +111,17 @@ for (const viewport of viewports) {
       hintToDockGap:
         (document.querySelector<HTMLElement>('[data-testid="earth-layer-dock"]')?.getBoundingClientRect().top ?? 0) -
         (document.querySelector<HTMLElement>('[data-testid="earth-return-hint"]')?.getBoundingClientRect().bottom ?? 0),
+      dockWidth:
+        document.querySelector<HTMLElement>('[data-testid="earth-layer-dock"]')?.getBoundingClientRect().width ?? 0,
+      dockHeight:
+        document.querySelector<HTMLElement>('[data-testid="earth-layer-dock"]')?.getBoundingClientRect().height ?? 0,
+      stackCenterOffset: (() => {
+        const stack = document
+          .querySelector<HTMLElement>('[data-testid="earth-bottom-stack"]')
+          ?.getBoundingClientRect();
+        if (!stack) return Number.POSITIVE_INFINITY;
+        return Math.abs(stack.left + stack.width / 2 - window.innerWidth / 2);
+      })(),
     }));
 
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
@@ -118,6 +129,9 @@ for (const viewport of viewports) {
     expect(layout.dockBottom).toBeGreaterThanOrEqual(4);
     expect(layout.dockBottom).toBeLessThanOrEqual(12);
     expect(layout.hintToDockGap).toBeGreaterThanOrEqual(6);
+    expect(layout.dockHeight).toBeLessThanOrEqual(125);
+    expect(layout.stackCenterOffset).toBeLessThanOrEqual(1);
+    if (viewport.width > 900) expect(layout.dockWidth).toBeLessThanOrEqual(540);
     await page.screenshot({
       path: `output/playwright/screenshots/${viewport.name}.png`,
       fullPage: true,

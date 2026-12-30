@@ -61,8 +61,8 @@ export function EarthLayerDock({ layers, onToggle }: EarthLayerDockProps) {
               title={layer.description}
             >
               <label className="earth-layer-item__label" htmlFor={switchId}>
-                <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                <span>{layer.label}</span>
+                <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>{layer.shortLabel}</span>
               </label>
               <Switch.Root
                 id={switchId}
