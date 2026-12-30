@@ -310,15 +310,18 @@ export function App() {
 
       {view === 'earth' ? (
         <div className="earth-bottom-stack" data-testid="earth-bottom-stack">
-          <div
+          <button
+            type="button"
             className={`earth-return-hint ${cosmosReturnActive ? 'is-active' : ''}`.trim()}
-            role="status"
+            onClick={requestEarthReturn}
+            disabled={cosmosReturnActive || Boolean(activeSpot) || Boolean(guideSpotId) || stampBookOpen || parentOpen}
             aria-live="polite"
+            aria-busy={cosmosReturnActive}
             data-testid="earth-return-hint"
           >
-            <Minimize2 size={19} strokeWidth={1.75} aria-hidden="true" />
+            <Minimize2 size={16} strokeWidth={1.75} aria-hidden="true" />
             <span>{cosmosReturnActive ? '正在返回日地月' : '缩小地球返回日地月'}</span>
-          </div>
+          </button>
           {!activeSpot && !guideSpotId ? <EarthLayerDock layers={earthLayers} onToggle={toggleEarthLayer} /> : null}
         </div>
       ) : null}

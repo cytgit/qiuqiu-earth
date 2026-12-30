@@ -105,6 +105,11 @@ for (const viewport of viewports) {
       clientWidth: document.documentElement.clientWidth,
       hintHeight:
         document.querySelector<HTMLElement>('[data-testid="earth-return-hint"]')?.getBoundingClientRect().height ?? 0,
+      headerHeight: document.querySelector<HTMLElement>('.explorer-header')?.getBoundingClientRect().height ?? 0,
+      brandTitleFontSize: Number.parseFloat(
+        getComputedStyle(document.querySelector<HTMLElement>('.explorer-shell--earth .brand-title') ?? document.body)
+          .fontSize,
+      ),
       dockBottom:
         window.innerHeight -
         (document.querySelector<HTMLElement>('[data-testid="earth-layer-dock"]')?.getBoundingClientRect().bottom ?? 0),
@@ -125,7 +130,10 @@ for (const viewport of viewports) {
     }));
 
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
-    expect(layout.hintHeight).toBeGreaterThanOrEqual(40);
+    expect(layout.hintHeight).toBeGreaterThanOrEqual(32);
+    expect(layout.hintHeight).toBeLessThanOrEqual(40);
+    expect(layout.headerHeight).toBeLessThanOrEqual(80);
+    expect(layout.brandTitleFontSize).toBeLessThanOrEqual(28);
     expect(layout.dockBottom).toBeGreaterThanOrEqual(4);
     expect(layout.dockBottom).toBeLessThanOrEqual(12);
     expect(layout.hintToDockGap).toBeGreaterThanOrEqual(6);
@@ -217,6 +225,7 @@ test('earth renders the bundled natural clouds and flowing blue rivers', async (
   await expect(globe).toHaveAttribute('data-wind-level', '10m');
   await expect(globe).toHaveAttribute('data-wind-source', 'gfs-10m');
   await expect(globe).toHaveAttribute('data-wind-grid', '36x18');
+  await page.getByTestId('earth-science-sources-toggle').click();
   await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toBeVisible();
   await page.waitForTimeout(900);
   await page.screenshot({
@@ -307,6 +316,7 @@ test('earth currents use the GLORYS12V1 surface vector field', async ({ page }) 
   await expect(globe).toHaveAttribute('data-cloud-altitude', '0.016');
   await expect(globe).toHaveAttribute('data-water-interaction', 'disabled');
   await expect(globe).not.toHaveAttribute('data-current-path-count');
+  await page.getByTestId('earth-science-sources-toggle').click();
   await expect(page.getByRole('link', { name: 'E.U. Copernicus Marine Service Information (CMEMS)' })).toBeVisible();
   await page.waitForTimeout(1400);
   await page.screenshot({

@@ -12,7 +12,10 @@ describe('EarthLayerDock', () => {
     expect(screen.getAllByRole('switch')).toHaveLength(6);
     expect(screen.getByRole('switch', { name: '昼夜显示开关' })).toBeChecked();
     expect(screen.queryByRole('switch', { name: '大气层图层' })).not.toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: '云层图层' })).toBeChecked();
+    const clouds = screen.getByRole('switch', { name: '云层图层' });
+    expect(clouds.tagName).toBe('BUTTON');
+    expect(clouds).toHaveAttribute('aria-checked', 'true');
+    expect(clouds.querySelector('.earth-layer-switch')).toBeNull();
     expect(screen.getByRole('switch', { name: '河流与湖泊图层' })).not.toBeChecked();
 
     fireEvent.click(screen.getByRole('switch', { name: '河流与湖泊图层' }));

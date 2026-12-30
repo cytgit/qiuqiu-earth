@@ -55,9 +55,11 @@ test('cosmic entrance opens Earth and returns to the system', async ({ page }) =
   await page.goto('/');
   await expect(page.getByRole('region', { name: '太阳—地球—月球三维场景' })).toBeVisible();
   await enterEarth(page);
-  await expect(page.getByTestId('earth-return-hint')).toBeVisible();
+  const returnButton = page.getByTestId('earth-return-hint');
+  await expect(returnButton).toBeVisible();
+  await expect(returnButton).toBeEnabled();
 
-  await page.keyboard.press('Escape');
+  await returnButton.click();
   await expect(page.getByRole('region', { name: '太阳—地球—月球三维场景' })).toBeVisible();
 });
 
@@ -379,6 +381,7 @@ test('country and water picker is absent while source attribution remains condit
 
   const globe = page.getByTestId('earth-globe');
   await expect(page.getByRole('combobox', { name: '选择国家或水体' })).toHaveCount(0);
+  await page.getByTestId('earth-science-sources-toggle').click();
   await expect(page.getByText('河流与湖泊 · HydroRIVERS / HydroLAKES · HydroSHEDS')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toHaveCount(0);
 
@@ -491,7 +494,7 @@ test('webgl lakes take priority over countries and expose stable selection state
   if (!box) return;
 
   let lakeClickPoint: { x: number; y: number; name: string; key: string } | null = null;
-  outer: for (let y = 0.14; y <= 0.62; y += 0.008) {
+  outer: for (let y = 0.08; y <= 0.62; y += 0.008) {
     for (let x = 0.32; x <= 0.74; x += 0.008) {
       const px = box.x + box.width * x;
       const py = box.y + box.height * y;

@@ -33,6 +33,7 @@ test('science layers load locally, toggle, and persist between visits', async ({
   await expect(globe).toHaveAttribute('data-cloud-render', 'single-layer');
   await expect(globe).toHaveAttribute('data-cloud-content', 'bundled-static');
   await expect(globe).toHaveAttribute('data-cloud-motion', 'globe-rotation');
+  await page.getByTestId('earth-science-sources-toggle').click();
   await expect(page.getByRole('link', { name: 'Solar System Scope · CC BY 4.0' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toHaveCount(0);
   await expect(globe).toHaveAttribute('data-currents', 'on');

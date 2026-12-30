@@ -52,31 +52,24 @@ export function EarthLayerDock({ layers, onToggle }: EarthLayerDockProps) {
       <div className="earth-layer-dock__items">
         {earthLayerDefinitions.map((layer) => {
           const Icon = layerIcons[layer.id as Exclude<EarthLayerId, 'dayNight' | 'atmosphere'>];
-          const switchId = `earth-layer-${layer.id}`;
           return (
-            <div
+            <button
+              type="button"
+              role="switch"
               className={`earth-layer-item ${layers[layer.id] ? 'is-active' : ''}`.trim()}
               key={layer.id}
+              aria-checked={layers[layer.id]}
+              aria-label={`${layer.label}图层`}
+              aria-description={layer.id === 'cityLights' && !layers.dayNight ? '需要先开启昼夜显示' : undefined}
+              disabled={layer.id === 'cityLights' && !layers.dayNight}
+              onClick={() => onToggle(layer.id)}
               style={{ '--layer-accent': layer.accent } as React.CSSProperties}
               title={layer.description}
+              data-testid={`earth-layer-toggle-${layer.id}`}
             >
-              <label className="earth-layer-item__label" htmlFor={switchId}>
-                <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span>{layer.shortLabel}</span>
-              </label>
-              <Switch.Root
-                id={switchId}
-                className="earth-layer-switch"
-                checked={layers[layer.id]}
-                onCheckedChange={() => onToggle(layer.id)}
-                aria-label={`${layer.label}图层`}
-                aria-description={layer.id === 'cityLights' && !layers.dayNight ? '需要先开启昼夜显示' : undefined}
-                disabled={layer.id === 'cityLights' && !layers.dayNight}
-                data-testid={`earth-layer-toggle-${layer.id}`}
-              >
-                <Switch.Thumb className="earth-layer-switch__thumb" />
-              </Switch.Root>
-            </div>
+              <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>{layer.shortLabel}</span>
+            </button>
           );
         })}
       </div>

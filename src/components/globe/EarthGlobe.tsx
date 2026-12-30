@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Globe, { type GlobeMethods } from 'react-globe.gl';
+import { Info } from 'lucide-react';
 import * as THREE from 'three';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -1186,24 +1187,24 @@ export function EarthGlobe({
             {scienceError ?? '正在准备科学图层…'}
           </p>
         ) : scienceAttributions.length ? (
-          <p className="earth-layer-status" role="status">
-            <span className="earth-layer-status__line">
-              {scienceAttributions.map((attribution, index) => (
-                <span className="earth-layer-status__item" key={attribution.id}>
-                  {index > 0 ? <span aria-hidden="true"> · </span> : null}
-                  {attribution.text}
+          <details className="earth-science-sources">
+            <summary data-testid="earth-science-sources-toggle">
+              <Info size={14} strokeWidth={1.75} aria-hidden="true" />
+              <span>数据来源</span>
+            </summary>
+            <div className="earth-science-sources__panel" role="region" aria-label="科学数据来源">
+              {scienceAttributions.map((attribution) => (
+                <div className="earth-science-sources__item" key={attribution.id}>
+                  <span>{attribution.text}</span>
                   {attribution.link ? (
-                    <>
-                      <span aria-hidden="true"> · </span>
-                      <a href={attribution.link.url} target="_blank" rel="noreferrer">
-                        {attribution.link.label}
-                      </a>
-                    </>
+                    <a href={attribution.link.url} target="_blank" rel="noreferrer">
+                      {attribution.link.label}
+                    </a>
                   ) : null}
-                </span>
+                </div>
               ))}
-            </span>
-          </p>
+            </div>
+          </details>
         ) : null
       ) : null}
 
