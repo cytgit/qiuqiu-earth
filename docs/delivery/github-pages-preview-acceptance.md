@@ -2,7 +2,7 @@
 
 - 日期：2026-12-30
 - 目标地址：`https://cytgit.github.io/qiuqiu-earth/`
-- 当前结论：本地验证通过，待推送和线上部署
+- 当前结论：已上线并通过验收
 
 ## 已实现
 
@@ -33,8 +33,15 @@
 
 ## 待完成
 
-- 推送包含 Pages 工作流的提交。
-- 在 GitHub 仓库设置中将 Pages 发布源设为 `GitHub Actions`。
-- 等待 CI 静态检查和两个浏览器 shard 成功。
-- 等待 Pages 部署成功。
-- 执行线上首屏、资源、PWA 和科学图层冒烟并更新最终结论。
+- 无。
+
+## 部署结果
+
+- 线上地址：<https://cytgit.github.io/qiuqiu-earth/>
+- 部署版本：`835fe3e`
+- CI 运行：`#20` 成功
+- Pages 部署：`#2` 成功
+- 发布源：GitHub Actions
+- 回滚基线：`9afe54b`
+
+线上首屏、地球入口、科学图层、数据来源和 PWA 资源冒烟均通过。

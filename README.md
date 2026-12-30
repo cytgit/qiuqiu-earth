@@ -63,6 +63,10 @@ pnpm preview
 
 生产预览同样固定为 <http://127.0.0.1:4176/>。
 
+## 在线预览
+
+GitHub Pages：<https://cytgit.github.io/qiuqiu-earth/>
+
 ## 项目结构
 
 ```text
