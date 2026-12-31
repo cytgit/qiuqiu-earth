@@ -888,6 +888,7 @@ export function SkyOrrery({
     const earthNightTexture = textureLoader.load(publicAssetUrl('/textures/earth-lights-2k.png'));
     earthNightTexture.colorSpace = THREE.SRGBColorSpace;
     const earthCloudTexture = textureLoader.load(publicAssetUrl('/textures/earth-clouds-2k.jpg'));
+    earthCloudTexture.colorSpace = THREE.NoColorSpace;
     const earthNormalTexture = textureLoader.load(publicAssetUrl('/textures/earth-normal-2k.jpg'));
     const textureAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
     for (const texture of [earthTexture, earthNightTexture, earthCloudTexture, earthNormalTexture]) {
@@ -981,8 +982,7 @@ export function SkyOrrery({
         varying vec2 vUv;
         varying vec3 vWorldNormal;
         void main() {
-          vec4 cloudSample = texture2D(cloudMap, vUv);
-          float cloudCoverage = smoothstep(0.035, 0.72, cloudSample.a);
+          float cloudCoverage = smoothstep(0.035, 0.82, texture2D(cloudMap, vUv).r);
           float lightAmount = smoothstep(-0.18, 0.28, dot(normalize(vWorldNormal), normalize(sunDirection)));
           vec3 cloudColor = mix(vec3(0.10, 0.15, 0.22), vec3(0.82, 0.88, 0.95), lightAmount);
           float polarCloudFade = 1.0 - smoothstep(0.80, 0.985, abs(vUv.y * 2.0 - 1.0)) * 0.78;

@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getTidalLockedMoonRotation, SkyOrrery } from './SkyOrrery';
+
+const skyOrrerySource = readFileSync(resolve('src/components/cosmos/SkyOrrery.tsx'), 'utf8');
 
 describe('SkyOrrery', () => {
   it('offers sun, earth and moon in the static fallback', () => {
@@ -27,5 +31,10 @@ describe('SkyOrrery', () => {
     expect(Math.abs(later.y - Math.PI)).toBeLessThanOrEqual((1.5 * Math.PI) / 180);
     expect(Math.abs(later.x)).toBeLessThanOrEqual((0.8 * Math.PI) / 180);
     expect(start.y - rightAngle).toBeGreaterThan(1);
+  });
+
+  it('samples cloud luminance instead of the JPEG alpha channel', () => {
+    expect(skyOrrerySource).toContain('texture2D(cloudMap, vUv).r');
+    expect(skyOrrerySource).not.toContain('cloudSample.a');
   });
 });
